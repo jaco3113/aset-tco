@@ -1,0 +1,123 @@
+# P5 – Termico o elettrico
+
+Configuratore che confronta il costo totale di possesso (TCO) di due auto del catalogo in base
+all'uso dell'utente, con verdetto, intervallo di incertezza e punto di pareggio D* in km/anno.
+La specifica completa è in [`docs/specifica_v2.md`](docs/specifica_v2.md).
+
+## Stato
+
+| Milestone | Contenuto | Stato |
+|---|---|---|
+| **M1** | Libreria del modello di costo, caricamento del catalogo, test | **fatto** (in attesa del catalogo v0.2) |
+| M2 | Configuratore Streamlit, modalità Veloce, grafici | da fare |
+| M3 | Clima γ(T), territorio (bollo, RC auto), modalità Guidata | da fare |
+| M4 | Sensibilità, verdetto robusto, fattibilità invernale, valore della ricarica a casa | da fare |
+| M5 | Import GPX/CSV, modello fisico, calibrazione WLTP, modalità Precisa | da fare |
+| M6 | V2G e degradazione batteria (opzionale) | da fare |
+
+**Per chiudere M1 manca un file:** le voci di `P5_catalogo_veicoli_v0.2.yaml` vanno copiate in
+`data/catalog.yaml`. Fino ad allora i test del catalogo (§14.3) girano su
+`tests/fixtures/catalog_test.yaml`, un catalogo di prova con la stessa struttura e numeri
+dichiaratamente inventati, e il test sul catalogo vero viene saltato con un messaggio.
+
+## Avvio
+
+Dalla cartella `p5_v2`:
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest
+```
+
+## Struttura
+
+```
+p5_v2/
+├── docs/specifica_v2.md          # specifica di riferimento
+├── data/
+│   ├── catalog.yaml              # catalogo veicoli (da compilare)
+│   ├── parameters.yaml           # parametri con min/base/max/source
+│   └── images/                   # foto locali + CREDITS.md (da M2)
+├── p5/                           # pacchetto Python
+│   ├── model.py                  # formule §5.3: F, c, TCO, D*
+│   ├── catalog.py                # caricamento catalogo §7 e consumi per classe di strada §5.4
+│   └── parameters.py             # parametri da YAML
+├── app/                          # interfaccia Streamlit (da M2)
+└── tests/                        # pytest, casi della §14
+```
+
+## Uso della libreria
+
+```python
+from p5 import (CommonParams, VehicleParams, breakeven, breakdown, sweep_alpha,
+                load_catalog, load_parameters, road_class_consumption)
+
+params = load_parameters("data/parameters.yaml")
+catalog = load_catalog("data/catalog.yaml")
+
+cons = road_class_consumption(catalog.by_id("..."), params)   # consumi per urbano/extra/autostrada
+cons.mild, cons.cold, cons.notes                               # notes: es. «consumo non distinto per tipo di strada»
+
+common = CommonParams(r=..., T=..., adt_km=..., alpha_urban=..., alpha_extra=..., alpha_highway=...,
+                      beta=..., fuel_price=..., price_home=..., price_public=...,
+                      eta_home=..., eta_public=..., pv_share=0)
+thermal = VehicleParams(kind="thermal", list_price=..., registration_cost=..., residual_value=...,
+                        insurance=..., road_tax_schedule=..., maintenance_per_km=..., fe=cons.mild)
+...
+breakeven(thermal, electric, common)      # BreakevenResult(status, d_star, delta_f, delta_c)
+breakdown(electric, common)               # voci in €/anno, totale, €/km
+sweep_alpha(thermal, electric, common)    # curva D*(alpha_urban)
+```
+
+Gli input non validi lanciano `ValueError` con un messaggio in italiano. Un dato mancante
+(`null` nel catalogo o nei parametri) lancia `MissingDataError`: il codice non lo sostituisce mai.
+
+## Scelte di implementazione (M1)
+
+- **Tre classi di strada.** `alpha_urban + alpha_extra + alpha_highway = 1`, altrimenti errore.
+  La curva D*(α) varia la quota urbana tenendo fissa quella autostradale.
+- **Bollo per anno.** `road_tax_schedule` accetta un valore costante o un valore per ciascuno dei
+  T anni; F usa la media (§5.5). Le regole regionali arrivano con `territory.yaml` a M3.
+- **Temperatura.** `energy_per_km` accetta già i fattori g_k per classe (default 1); il loro
+  calcolo dalle temperature del comune arriva a M3. La termica non ha fattore di temperatura.
+- **Fotovoltaico.** `pv_share` azzera il costo dell'energia domestica autoconsumata.
+- **Catalogo.** Il caricatore valida lo schema, elenca i campi `null` di ogni voce (senza contare
+  quelli che non si applicano, come il serbatoio di un'elettrica) e raggruppa le versioni per modello.
+- **Consumi WLTP.** Le distanze delle fasi Low e Medium e il parametro di interpolazione
+  `extra_interp` stanno in `data/parameters.yaml`, non nel codice.
+- **Unici numeri nel codice:** conversioni di unità (per 100 km, Wh/km → kWh/100 km, 12 mesi),
+  una tolleranza numerica e il numero predefinito di punti della curva.
+
+## Ipotesi (da riportare nel paper)
+
+Vedi §13 della specifica: prezzi e tariffe costanti; costi operativi costanti tranne il bollo;
+assicurazione e manutenzione indipendenti da α e dai km; valore residuo indipendente dai km;
+fattore di temperatura lineare tra i punti di ancoraggio e assente per la termica; consumo
+extraurbano dell'elettrica interpolato tra città e 110 km/h; il fotovoltaico azzera il costo
+dell'energia autoconsumata.
+
+## Come è stato usato l'agente
+
+*(Da completare dal gruppo con la propria esperienza; sotto, il registro dell'agente.)*
+
+**Strumento:** Claude Code, in una sessione su questa repository.
+
+**Prompt dati.** Specifica `P5_specifica_v2_per_claude_code.md` caricata in chat, con la richiesta
+di decidere in autonomia l'impostazione ("fai tu").
+
+**Decisioni prese dall'agente**
+1. Lavorare un milestone alla volta, come chiede la specifica: per ora solo M1.
+2. Nuova cartella `p5_v2/` con la struttura della §4, invece di modificare la versione precedente
+   (`p5_tco/`, basata sulla prima specifica e sul report), che resta come riferimento.
+3. Il catalogo v0.2 citato dalla specifica non era disponibile. Invece di ricostruirlo, l'agente ha
+   scritto il caricatore secondo lo schema della §7 e un catalogo di prova con numeri inventati che
+   riproduce i casi della §14.3 (7 voci, 3 elettriche, Sandero senza WLTP, Yaris con il solo combinato).
+4. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
+   `data/parameters.yaml`: vanno compilati dal gruppo con la fonte.
+5. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
+   `low/medium/high/extra_high/combined`, consumi reali `city_mild/highway_mild/...`): scelti dall'agente
+   seguendo la §5.4. **Da confrontare con il file v0.2**: se i nomi differiscono, va adattato il caricatore.
+
+**Cosa verificare o correggere a mano**
+- Le distanze delle fasi WLTC (3,095 e 4,756 km) sono riportate dalla specifica con «da verificare».
+- Lo schema del catalogo rispetto al file v0.2 (punto 5).

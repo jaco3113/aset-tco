@@ -1,0 +1,31 @@
+# Parametri del progetto P5 (specifica v2). Ogni voce: min, base, max, unit, source.
+#
+# Regola: un valore che non conosciamo resta `null`. Il codice non lo sostituisce mai:
+# chi lo usa riceve "parametro da compilare" (principio 2 della specifica).
+
+# Ipotesi del modello (dalla specifica, §5.4).
+model:
+  extra_interp:
+    min: 0.3
+    base: 0.5
+    max: 0.7
+    unit: "-"
+    source: "Specifica v2 §5.4: interpolazione tra consumo in città e a 110 km/h (ipotesi da dichiarare)"
+  wltc_low_distance_km:
+    base: 3.095
+    unit: km
+    source: "Specifica v2 §5.4: distanza della fase Low del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
+  wltc_medium_distance_km:
+    base: 4.756
+    unit: km
+    source: "Specifica v2 §5.4: distanza della fase Medium del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
+
+# Valori di contesto e profilo: da compilare dal gruppo con la fonte.
+common:
+  r:            {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
+  T:            {min: null, base: null, max: null, unit: anni,    source: "da compilare"}
+  fuel_price:   {min: null, base: null, max: null, unit: "€/l",   source: "da compilare"}
+  price_home:   {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
+  price_public: {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
+  eta_home:     {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
+  eta_public:   {min: null, base: null, max: null, unit: "-",     source: "da compilare"}

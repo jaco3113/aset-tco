@@ -1,0 +1,13 @@
+[project]
+name = "p5"
+version = "0.1.0"
+description = "P5 – Termico o elettrico: modello di costo e configuratore"
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6"]
+
+[tool.setuptools]
+packages = ["p5"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,36 @@
+# Catalogo dei veicoli (specifica v2, §7).
+#
+# DA COMPILARE: copiare qui le voci di P5_catalogo_veicoli_v0.2.yaml (7 voci, segmento B)
+# e poi estendere a 20-24 veicoli. Nessun valore va inventato: un dato che non si conosce resta null.
+#
+# Schema di una voce (i campi non noti restano null):
+#
+#   - id: marca_modello_versione          # univoco
+#     brand: ...
+#     model: ...                          # nome e foto sono del modello
+#     version: ...                        # prezzo e consumi sono della versione
+#     powertrain: ice_petrol              # ice_petrol | ice_diesel | ice_hybrid_mild | ice_hybrid_full | bev
+#     segment: B
+#     body_type: berlina                  # citycar, berlina, SUV, ... (per la silhouette)
+#     price: {list_eur: null, date: null, source: null, caveat: null}
+#     power_kw: null
+#     fuel_tank_l: null                   # solo termiche
+#     battery_usable_kwh: null            # solo elettriche
+#     battery_chemistry: null             # solo elettriche
+#     mass_kg: null
+#     cd: null
+#     frontal_area_m2: null
+#     wltp_l_100km:                       # solo termiche, l/100 km per fase
+#       {low: null, medium: null, high: null, extra_high: null, combined: null}
+#     wltp: null                          # solo elettriche: dati di omologazione
+#     real_world_wh_km:                   # solo elettriche, Wh/km alla batteria
+#       {city_mild: null, highway_mild: null, combined_mild: null,
+#        city_cold: null, highway_cold: null, combined_cold: null}
+#     data_quality: null
+#     sources: []
+#     verified_by: null
+#     image_file: null                    # file in data/images/, mai link esterni
+#     image_credit: null
+#     image_license: null
+
+vehicles: []
