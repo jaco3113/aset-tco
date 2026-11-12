@@ -1,0 +1,27 @@
+# Parametri DI PROVA per far girare il configuratore finché data/parameters.yaml ha valori null.
+# TUTTI I NUMERI SONO INVENTATI (stessi ordini di grandezza dei test della specifica, §14.1).
+# Non vanno usati come parametri del progetto né riportati nel paper.
+
+common:
+  r:            {min: 0.0,  base: 0.01, max: 0.03, unit: "-",     source: "DATO DI PROVA INVENTATO"}
+  fuel_price:   {min: 1.6,  base: 1.8,  max: 2.0,  unit: "€/l",   source: "DATO DI PROVA INVENTATO"}
+  price_home:   {min: 0.18, base: 0.22, max: 0.30, unit: "€/kWh", source: "DATO DI PROVA INVENTATO"}
+  price_public: {min: 0.40, base: 0.45, max: 0.70, unit: "€/kWh", source: "DATO DI PROVA INVENTATO"}
+  eta_home:     {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO"}
+  eta_public:   {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO"}
+
+category:
+  registration_cost:      {base: 600,   unit: "€",      source: "DATO DI PROVA INVENTATO"}
+  wallbox_cost:           {base: 1000,  unit: "€",      source: "DATO DI PROVA INVENTATO"}
+  insurance_ice:          {base: 600,   unit: "€/anno", source: "DATO DI PROVA INVENTATO"}
+  insurance_bev:          {base: 650,   unit: "€/anno", source: "DATO DI PROVA INVENTATO"}
+  road_tax_ice:           {base: 200,   unit: "€/anno", source: "DATO DI PROVA INVENTATO"}
+  road_tax_bev:           {base: 150,   unit: "€/anno", source: "DATO DI PROVA INVENTATO"}
+  maintenance_per_km_ice: {base: 0.04,  unit: "€/km",   source: "DATO DI PROVA INVENTATO"}
+  maintenance_per_km_bev: {base: 0.025, unit: "€/km",   source: "DATO DI PROVA INVENTATO"}
+  residual_share_ice_3y:  {base: 0.55,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}
+  residual_share_ice_5y:  {base: 0.40,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}
+  residual_share_ice_8y:  {base: 0.25,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}
+  residual_share_bev_3y:  {base: 0.50,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}
+  residual_share_bev_5y:  {base: 0.37,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}
+  residual_share_bev_8y:  {base: 0.22,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO"}

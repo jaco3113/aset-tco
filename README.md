@@ -9,7 +9,7 @@ La specifica completa è in [`docs/specifica_v2.md`](docs/specifica_v2.md).
 | Milestone | Contenuto | Stato |
 |---|---|---|
 | **M1** | Libreria del modello di costo, caricamento del catalogo, test | **fatto** (in attesa del catalogo v0.2) |
-| M2 | Configuratore Streamlit, modalità Veloce, grafici | da fare |
+| **M2** | Configuratore Streamlit, modalità Veloce, grafici | **fatto** (con dati di prova) |
 | M3 | Clima γ(T), territorio (bollo, RC auto), modalità Guidata | da fare |
 | M4 | Sensibilità, verdetto robusto, fattibilità invernale, valore della ricarica a casa | da fare |
 | M5 | Import GPX/CSV, modello fisico, calibrazione WLTP, modalità Precisa | da fare |
@@ -26,8 +26,15 @@ Dalla cartella `p5_v2`:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest
+python -m streamlit run app/streamlit_app.py
 ```
+
+Si apre il configuratore nel browser (di solito su http://localhost:8501). Per i test: `python -m pytest`.
+
+**Dati di prova.** Finché `data/catalog.yaml` è vuoto e `data/parameters.yaml` ha valori `null`,
+il configuratore usa i file in `data/demo/`, con numeri inventati, e lo dice con un avviso in cima
+alla pagina. Nella barra laterale si può spegnere l'interruttore «Completa i dati mancanti con i dati
+di prova»: allora i valori mancanti bloccano il calcolo con un messaggio, come chiede la specifica.
 
 ## Struttura
 
@@ -36,15 +43,46 @@ p5_v2/
 ├── docs/specifica_v2.md          # specifica di riferimento
 ├── data/
 │   ├── catalog.yaml              # catalogo veicoli (da compilare)
-│   ├── parameters.yaml           # parametri con min/base/max/source
+│   ├── parameters.yaml           # parametri con min/base/max/source (contesto e categoria)
+│   ├── profiles.yaml             # profili tipo del form («non so»): proposte da validare
+│   ├── demo/                     # catalogo e parametri DI PROVA, inventati
 │   └── images/                   # foto locali + CREDITS.md (da M2)
 ├── p5/                           # pacchetto Python
 │   ├── model.py                  # formule §5.3: F, c, TCO, D*
 │   ├── catalog.py                # caricamento catalogo §7 e consumi per classe di strada §5.4
-│   └── parameters.py             # parametri da YAML
-├── app/                          # interfaccia Streamlit (da M2)
+│   ├── parameters.py             # parametri da YAML
+│   └── configurator.py           # dalle risposte del form ai parametri del modello (M2)
+├── app/streamlit_app.py          # configuratore Streamlit (M2)
 └── tests/                        # pytest, casi della §14
 ```
+
+## Il configuratore (M2)
+
+Sei passi nell'area principale, con il riepilogo sempre visibile nella barra laterale (§9):
+
+1. **Auto**: schede con silhouette (o foto locale, se presente), nome, prezzo e alimentazione;
+   filtri per segmento, alimentazione e fascia di prezzo.
+2. **Versione**: scelta tra le versioni del modello, con i dati del catalogo e gli avvisi
+   («consumo non distinto per tipo di strada», «dato mancante»).
+3. **Il tuo uso**: km annui (fascia, numero esatto o «non so»), tipo di strade, parcheggio,
+   ricarica al lavoro, viaggi lunghi.
+4. **Opzioni**: wallbox, incentivo certo, anni di possesso (3/5/8), fotovoltaico, con l'effetto
+   di ciascuna sul costo annuo dell'elettrica.
+5. **Alternativa**: un'auto di alimentazione opposta, oppure «suggerisci l'equivalente»
+   (stesso segmento, carrozzeria, prezzo più vicino).
+6. **Risultato**: verdetto, costo annuo e €/km delle due auto, pareggio D*, grafico per voce,
+   rette F + c·km, curva D*(quota in città), tabella delle ipotesi e dei dati usati con la fonte,
+   riepilogo da scaricare.
+
+Scelte di M2:
+- Le risposte del form diventano parametri in `p5/configurator.py`, testato a parte: l'interfaccia
+  non contiene formule.
+- I valori «non so» vengono da `data/profiles.yaml`. **Sono proposte dell'agente, da validare.**
+- I km dei viaggi lunghi vanno in autostrada (con un tetto); il resto si divide tra città ed
+  extraurbano secondo il tipo di strade.
+- Valore residuo = listino × quota residua per alimentazione e anni (valori di categoria).
+- Ancora assenti, come da specifica: comune (clima, bollo, RC auto) a M3; intervallo di
+  incertezza, verdetto robusto e fattibilità invernale a M4.
 
 ## Uso della libreria
 
@@ -112,12 +150,15 @@ di decidere in autonomia l'impostazione ("fai tu").
 3. Il catalogo v0.2 citato dalla specifica non era disponibile. Invece di ricostruirlo, l'agente ha
    scritto il caricatore secondo lo schema della §7 e un catalogo di prova con numeri inventati che
    riproduce i casi della §14.3 (7 voci, 3 elettriche, Sandero senza WLTP, Yaris con il solo combinato).
-4. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
+4. M2 è partito prima di avere il catalogo v0.2, su richiesta del gruppo, usando dati di prova
+   dichiarati come tali nell'interfaccia.
+5. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
    `data/parameters.yaml`: vanno compilati dal gruppo con la fonte.
-5. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
+6. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
    `low/medium/high/extra_high/combined`, consumi reali `city_mild/highway_mild/...`): scelti dall'agente
    seguendo la §5.4. **Da confrontare con il file v0.2**: se i nomi differiscono, va adattato il caricatore.
 
 **Cosa verificare o correggere a mano**
 - Le distanze delle fasi WLTC (3,095 e 4,756 km) sono riportate dalla specifica con «da verificare».
-- Lo schema del catalogo rispetto al file v0.2 (punto 5).
+- Lo schema del catalogo rispetto al file v0.2 (punto 6).
+- I profili tipo in `data/profiles.yaml` (km per fascia, quote di strada, quote di ricarica).

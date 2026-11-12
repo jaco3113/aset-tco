@@ -1,0 +1,84 @@
+# Catalogo DI PROVA per far girare il configuratore finché data/catalog.yaml è vuoto.
+# È lo stesso catalogo usato dai test (specifica v2, §14.3).
+# TUTTI I NUMERI SONO INVENTATI: servono solo a verificare il codice, non sono dati reali.
+
+vehicles:
+  - id: test_sandero
+    brand: Dacia
+    model: Sandero
+    version: prova benzina
+    powertrain: ice_petrol
+    segment: B
+    body_type: berlina
+    price: {list_eur: 15000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    power_kw: 67
+    wltp_l_100km: {low: null, medium: null, high: null, extra_high: null, combined: null}
+
+  - id: test_yaris
+    brand: Toyota
+    model: Yaris
+    version: prova ibrida
+    powertrain: ice_hybrid_full
+    segment: B
+    body_type: berlina
+    price: {list_eur: 22000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    power_kw: 85
+    wltp_l_100km: {low: null, medium: null, high: null, extra_high: null, combined: 4.0}
+
+  - id: test_petrol_a
+    brand: Prova
+    model: Benzina A
+    version: base
+    powertrain: ice_petrol
+    segment: B
+    body_type: berlina
+    price: {list_eur: 18000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    power_kw: 74
+    wltp_l_100km: {low: 7.0, medium: 5.6, high: 4.9, extra_high: 6.1, combined: 5.8}
+
+  - id: test_petrol_a_plus
+    brand: Prova
+    model: Benzina A
+    version: potente
+    powertrain: ice_petrol
+    segment: B
+    body_type: berlina
+    price: {list_eur: 20000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    power_kw: 96
+    wltp_l_100km: {low: 7.4, medium: 5.9, high: 5.1, extra_high: 6.4, combined: 6.1}
+
+  - id: test_bev_a
+    brand: Prova
+    model: Elettrica A
+    version: batteria piccola
+    powertrain: bev
+    segment: B
+    body_type: berlina
+    price: {list_eur: 24000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    battery_usable_kwh: 40
+    real_world_wh_km: {city_mild: 110, highway_mild: 170, combined_mild: 140,
+                       city_cold: 165, highway_cold: 235, combined_cold: 200}
+
+  - id: test_bev_a_long
+    brand: Prova
+    model: Elettrica A
+    version: batteria grande
+    powertrain: bev
+    segment: B
+    body_type: berlina
+    price: {list_eur: 28000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    battery_usable_kwh: 50
+    real_world_wh_km: {city_mild: 115, highway_mild: 175, combined_mild: 145,
+                       city_cold: 170, highway_cold: 240, combined_cold: 205}
+
+  - id: test_bev_b
+    brand: Prova
+    model: Elettrica B
+    version: unica
+    powertrain: bev
+    segment: B
+    body_type: suv
+    price: {list_eur: 30000, date: "2026-01-01", source: "inventato per i test", caveat: null}
+    battery_usable_kwh: 52
+    real_world_wh_km: {city_mild: 120, highway_mild: null, combined_mild: null,
+                       city_cold: null, highway_cold: null, combined_cold: null}

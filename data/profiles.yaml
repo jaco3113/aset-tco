@@ -1,0 +1,41 @@
+# Profili tipo del form veloce (specifica v2, §9): cosa applicare quando l'utente risponde
+# con una fascia o con «non so».
+#
+# ATTENZIONE: sono PROPOSTE DELL'AGENTE, non dati misurati. Vanno validate dal gruppo e,
+# dove possibile, sostituite con una fonte (es. percorrenze medie ISTAT/ACI).
+
+source: "Proposta dell'agente di coding, da validare dal gruppo"
+
+km_bands:
+  default: medium
+  options:
+    low:       {label: "Poco · meno di 8.000 km/anno",       adt_km: 6000}
+    medium:    {label: "Nella media · 8.000–15.000 km/anno", adt_km: 11500}
+    high:      {label: "Tanto · 15.000–25.000 km/anno",      adt_km: 20000}
+    very_high: {label: "Moltissimo · oltre 25.000 km/anno",  adt_km: 30000}
+
+# Quote di km tra città ed extraurbano, prima di togliere la quota autostradale dei viaggi lunghi.
+road_mix:
+  default: mixed
+  options:
+    city:  {label: "Soprattutto città",       urban: 0.7,  extra: 0.3}
+    mixed: {label: "Mista",                   urban: 0.45, extra: 0.55}
+    extra: {label: "Soprattutto extraurbano", urban: 0.2,  extra: 0.8}
+
+# Dove si parcheggia la notte: quota di ricarica a casa e possibilità di installare la wallbox.
+parking:
+  default: street
+  options:
+    private_box: {label: "Box o posto auto privato", beta: 0.85, wallbox_possible: true}
+    shared:      {label: "Posto auto condominiale",  beta: 0.6,  wallbox_possible: true}
+    street:      {label: "In strada",                beta: 0.0,  wallbox_possible: false}
+
+# Ricarica al lavoro: quota aggiunta a beta (pagata come la ricarica di casa: ipotesi dichiarata).
+work_charging_beta: 0.2
+
+# Viaggi lunghi: i km dei viaggi lunghi vanno in autostrada, fino a questo tetto della percorrenza.
+max_highway_share: 0.8
+
+years:
+  default: 5
+  options: [3, 5, 8]

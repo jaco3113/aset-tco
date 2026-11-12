@@ -20,12 +20,30 @@ model:
     unit: km
     source: "Specifica v2 §5.4: distanza della fase Medium del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
 
-# Valori di contesto e profilo: da compilare dal gruppo con la fonte.
+# Valori di contesto: da compilare dal gruppo con la fonte.
 common:
   r:            {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
-  T:            {min: null, base: null, max: null, unit: anni,    source: "da compilare"}
   fuel_price:   {min: null, base: null, max: null, unit: "€/l",   source: "da compilare"}
   price_home:   {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
   price_public: {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
   eta_home:     {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
   eta_public:   {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
+
+# Valori di categoria (§6): da compilare dal gruppo con la fonte.
+# A M2 valgono per tutte le auto di un'alimentazione (ice = termiche e ibride, bev = elettriche);
+# la distinzione per segmento e il bollo/RC auto per territorio arrivano a M3.
+category:
+  registration_cost:        {min: null, base: null, max: null, unit: "€",      source: "da compilare"}
+  wallbox_cost:             {min: null, base: null, max: null, unit: "€",      source: "da compilare"}
+  insurance_ice:            {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: per provincia)"}
+  insurance_bev:            {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: per provincia)"}
+  road_tax_ice:             {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: da kW e Regione)"}
+  road_tax_bev:             {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: esenzioni regionali)"}
+  maintenance_per_km_ice:   {min: null, base: null, max: null, unit: "€/km",   source: "da compilare"}
+  maintenance_per_km_bev:   {min: null, base: null, max: null, unit: "€/km",   source: "da compilare"}
+  residual_share_ice_3y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  residual_share_ice_5y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  residual_share_ice_8y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  residual_share_bev_3y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  residual_share_bev_5y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  residual_share_bev_8y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
