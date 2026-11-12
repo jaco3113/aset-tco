@@ -73,6 +73,16 @@ class Parameters:
     def unsourced(self) -> list[str]:
         return [k for k, s in self.specs.items() if not s.source.strip()]
 
+    def with_base(self, key: str, value: float) -> "Parameters":
+        """Copia con il valore base di un parametro cambiato (per sensibilità e scenari)."""
+        from dataclasses import replace as _replace
+        self.spec(key)   # errore chiaro se il parametro non esiste
+        return Parameters([_replace(s, base=float(value)) if s.key == key else s for s in self.specs.values()])
+
+    def ranged(self) -> list[ParamSpec]:
+        """Parametri con valore base e intervallo min/max diverso da zero."""
+        return [s for s in self.specs.values() if s.base is not None and s.has_range]
+
 
 def load_parameters(path: Union[str, Path]) -> Parameters:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))

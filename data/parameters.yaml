@@ -19,6 +19,10 @@ model:
     base: 4.756
     unit: km
     source: "Specifica v2 §5.4: distanza della fase Medium del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
+  winter_reserve:
+    base: 0.8
+    unit: "-"
+    source: "Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi)"
 
 # Valori di contesto: da compilare dal gruppo con la fonte.
 common:

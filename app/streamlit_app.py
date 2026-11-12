@@ -17,6 +17,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from p5 import MissingDataError, load_catalog, load_parameters  # noqa: E402
+from p5.analysis import (  # noqa: E402
+    home_charging_value,
+    monte_carlo,
+    scenario_verdict,
+    sensitivity,
+    spider,
+    winter_feasibility,
+)
 from p5.configurator import (  # noqa: E402
     POWERTRAIN_LABELS,
     Answers,
@@ -32,7 +40,9 @@ from p5.configurator import (  # noqa: E402
 
 DATA = ROOT / "data"
 STEPS = ["Auto", "Versione", "Il tuo uso", "Opzioni", "Alternativa", "Risultato"]
-THERMAL_COLOR, ELECTRIC_COLOR = "#d9480f", "#0c8599"
+# Palette: blu chiaro per l'interfaccia, blu per l'elettrica, grigio ardesia per la termica.
+THERMAL_COLOR, ELECTRIC_COLOR = "#5c6b7a", "#1c7ed6"
+ACCENT, ACCENT_LIGHT, INK = "#339af0", "#a5d8ff", "#1b2733"
 STATUS_TEXT = {
     "ev_cheaper_above": "l'elettrica conviene sopra il pareggio",
     "ev_cheaper_below": "l'elettrica conviene sotto il pareggio",
@@ -126,7 +136,7 @@ def car_image(entry) -> None:
 
 def powertrain_badge(entry) -> str:
     color = ELECTRIC_COLOR if entry.is_electric else THERMAL_COLOR
-    return f":{'blue' if entry.is_electric else 'orange'}-badge[{POWERTRAIN_LABELS[entry.powertrain]}]"
+    return f":{'blue' if entry.is_electric else 'gray'}-badge[{POWERTRAIN_LABELS[entry.powertrain]}]"
 
 
 # ── Barra laterale: dati e riepilogo ────────────────────────────────────────
@@ -436,10 +446,12 @@ if S.step == 4:
 ITEM_LABELS = {"purchase": "Acquisto", "wallbox": "Wallbox", "incentive": "Incentivo", "energy": "Energia",
                "maintenance": "Manutenzione", "insurance": "Assicurazione", "road_tax": "Bollo",
                "resale": "Rivendita"}
-ITEM_COLORS = ["#4c6ef5", "#15aabf", "#37b24d", "#e8590c", "#868e96", "#ae3ec9", "#f59f00", "#1098ad"]
+ITEM_COLORS = ["#1864ab", "#74c0fc", "#3bc9db", "#339af0", "#adb5bd", "#5c7cfa", "#91a7ff", "#0b7285"]
+PHASE_COLORS = ["#1864ab", "#74c0fc", "#0b7285"]
 PHASE_LABELS = {"acquisition": "Acquisizione", "use": "Utilizzo", "end_of_ownership": "Fine possesso"}
 CAR_SCALE = alt.Scale(domain=["Termica", "Elettrica"], range=[THERMAL_COLOR, ELECTRIC_COLOR])
 CAR_LEGEND = alt.Legend(orient="top", title=None)
+CAR_SCALE_COST = alt.Scale(domain=["Termica", "Elettrica"], range=[THERMAL_COLOR, ELECTRIC_COLOR])
 
 
 def kpi_card(col, title: str, t_val: float, e_val: float, fmt) -> None:
@@ -497,7 +509,7 @@ def lines_chart(res) -> alt.Chart:
     if be.d_star is not None and 0 < be.d_star <= x_max:
         y = res["thermal"]["F"] + res["thermal"]["c"] * be.d_star
         marks.append(alt.Chart(pd.DataFrame([{"km/anno": be.d_star, "€/anno": y}]))
-                     .mark_point(shape="diamond", size=200, filled=True, color="#212529")
+                     .mark_point(shape="diamond", size=200, filled=True, color=INK)
                      .encode(x="km/anno:Q", y="€/anno:Q",
                              tooltip=[alt.Tooltip("km/anno:Q", title="D* km/anno", format=",.0f")]))
     return alt.layer(*marks).properties(height=300)
@@ -507,14 +519,80 @@ def alpha_chart(res) -> alt.Chart:
     df = pd.DataFrame([{"Quota in città": r["alpha_urban"], "D* (km/anno)": r["d_star"]}
                        for r in res["alpha_curve"] if r["d_star"] is not None])
     current = res["setup"].common.alpha_urban
-    line = alt.Chart(df).mark_line(strokeWidth=3, color="#3b5bdb").encode(
+    line = alt.Chart(df).mark_line(strokeWidth=3, color=ACCENT).encode(
         x=alt.X("Quota in città:Q", axis=alt.Axis(format="%")), y="D* (km/anno):Q")
     marks = [line]
     if res["breakeven"].d_star is not None:
         marks.append(alt.Chart(pd.DataFrame([{"Quota in città": current, "D* (km/anno)": res["breakeven"].d_star}]))
-                     .mark_point(shape="diamond", size=160, filled=True, color="#212529")
+                     .mark_point(shape="diamond", size=160, filled=True, color=INK)
                      .encode(x="Quota in città:Q", y="D* (km/anno):Q"))
     return alt.layer(*marks).properties(height=260)
+
+
+def smart(v: float) -> str:
+    """Numero con le cifre decimali adatte alla sua grandezza."""
+    a = abs(v)
+    return num(v, 0 if a >= 100 else 2 if a >= 1 else 3)
+
+
+def plabel(key: str) -> str:
+    """Etichetta leggibile di un parametro."""
+    if key in PARAM_LABELS:
+        return PARAM_LABELS[key]
+    name = key.split(".", 1)[1]
+    if name.startswith("residual_share_"):
+        _, _, kind, years = name.split("_")
+        return f"Quota residua {'elettrica' if kind == 'bev' else 'termica'} a {years.rstrip('y')} anni"
+    return {"extra_interp": "Interpolazione consumo extraurbano (elettrica)"}.get(name, name.replace("_", " "))
+
+
+def tornado_chart(rows: list, metric: str) -> alt.Chart:
+    low_k, high_k = ("low_tco_shift", "high_tco_shift") if metric == "tco" else ("low_d_shift", "high_d_shift")
+    impact = "impact_tco" if metric == "tco" else "impact_d_star"
+    rows = sorted([r for r in rows if r[impact] > 0.5], key=lambda r: -r[impact])[:12]
+    data = []
+    for r in rows:
+        for tag, key, value in (("al minimo", low_k, r["low_value"]), ("al massimo", high_k, r["high_value"])):
+            if r[key] is not None:
+                data.append({"Parametro": plabel(r["key"]), "Spostamento": r[key], "Valore": tag,
+                             "Valore del parametro": value})
+    order = [plabel(r["key"]) for r in rows]
+    return (alt.Chart(pd.DataFrame(data)).mark_bar(cornerRadius=2)
+            .encode(y=alt.Y("Parametro:N", sort=order, title=None, axis=alt.Axis(labelLimit=260, labelOverlap=False)),
+                    x=alt.X("Spostamento:Q", title="Δ ΔTCO (€)" if metric == "tco" else "Δ D* (km/anno)"),
+                    color=alt.Color("Valore:N", scale=alt.Scale(domain=["al minimo", "al massimo"],
+                                                                range=[ACCENT_LIGHT, "#1864ab"]),
+                                    legend=alt.Legend(orient="top", title="Parametro")),
+                    tooltip=["Parametro", "Valore", "Valore del parametro", alt.Tooltip("Spostamento:Q", format=",.0f")])
+            .properties(height=max(200, 28 * len(order))))
+
+
+def spider_chart(sp: dict) -> alt.Chart:
+    data = [{"Posizione": pt["position"], "ΔTCO (€)": pt["delta_tco"], "Parametro": plabel(sr["key"])}
+            for sr in sp["series"] for pt in sr["points"] if pt["delta_tco"] is not None]
+    blues = ["#1864ab", "#339af0", "#74c0fc", "#0b7285", "#3bc9db", "#5c7cfa", "#5c6b7a", "#adb5bd"]
+    return (alt.Chart(pd.DataFrame(data)).mark_line(point=True, strokeWidth=2)
+            .encode(x=alt.X("Posizione:Q", scale=alt.Scale(domain=[-1, 1]),
+                            axis=alt.Axis(values=[-1, 0, 1], labelExpr="datum.value == -1 ? 'min' : datum.value == 0 ? 'base' : 'max'"),
+                            title="posizione nell'intervallo del parametro"),
+                    y=alt.Y("ΔTCO (€):Q"),
+                    color=alt.Color("Parametro:N", scale=alt.Scale(range=blues), legend=alt.Legend(orient="bottom", columns=2, labelLimit=260)),
+                    tooltip=["Parametro", alt.Tooltip("ΔTCO (€):Q", format=",.0f")])
+            .properties(height=340))
+
+
+def histogram_chart(mc: dict) -> alt.Chart:
+    edges, counts = mc["histogram"]["edges"], mc["histogram"]["counts"]
+    data = [{"da": edges[i], "a": edges[i + 1], "Frequenza": c / mc["valid"],
+             "Chi costa meno": "Elettrica" if (edges[i] + edges[i + 1]) / 2 < 0 else "Termica"}
+            for i, c in enumerate(counts)]
+    return (alt.Chart(pd.DataFrame(data)).mark_rect(stroke="#ffffff", strokeWidth=1)
+            .encode(x=alt.X("da:Q", title="ΔTCO attualizzato, elettrica − termica (€)"), x2="a:Q",
+                    y=alt.Y("Frequenza:Q", axis=alt.Axis(format="%")), y2=alt.datum(0),
+                    color=alt.Color("Chi costa meno:N", scale=CAR_SCALE_COST, legend=alt.Legend(orient="top")),
+                    tooltip=[alt.Tooltip("da:Q", format=",.0f"), alt.Tooltip("a:Q", format=",.0f"),
+                             alt.Tooltip("Frequenza:Q", format=".1%")])
+            .properties(height=300))
 
 
 def items_table(res) -> pd.DataFrame:
@@ -575,7 +653,7 @@ if S.step == 5:
         with st.container(border=True):
             v1, v2 = st.columns(2)
             v1.caption(f"Differenza di costo in {int(c.T)} anni, in valore attuale (elettrica − termica)")
-            v1.markdown(f"<span style='font-size:2.2rem;font-weight:700;color:{'#2b8a3e' if delta < 0 else '#c92a2a'}'>"
+            v1.markdown(f"<span style='font-size:2.2rem;font-weight:700;color:{ELECTRIC_COLOR if delta < 0 else THERMAL_COLOR}'>"
                         f"{'+' if delta > 0 else ''}{eur(delta)}</span>", unsafe_allow_html=True)
             v2.caption("Punto di pareggio D*")
             v2.markdown(f"<span style='font-size:2.2rem;font-weight:700'>"
@@ -584,9 +662,14 @@ if S.step == 5:
             st.markdown(verdict_sentence(result) +
                         f" Differenza nominale: {'+' if result['delta_tco_nominal'] > 0 else ''}{eur(result['delta_tco_nominal'])}."
                         f" ΔF = {eur(be.delta_f)}/anno, Δc = {num(be.delta_c, 4)} €/km.")
-            st.caption("Valore unico con i parametri base: l'intervallo di incertezza e il verdetto robusto arrivano con M4.")
+            sv = scenario_verdict(t["entry"], e["entry"], answers(), params, profiles)
+            lo, hi = sv["interval"]
+            st.markdown(f"**{sv['verdict_text']}.** Tra gli scenari favorevole e sfavorevole all'elettrica la "
+                        f"differenza va da {'+' if lo > 0 else ''}{eur(lo)} a {'+' if hi > 0 else ''}{eur(hi)} "
+                        f"({len(sv['moved'])} parametri portati al loro min o max).")
 
-        tab_sum, tab_cf, tab_hyp = st.tabs(["Sintesi", "Flussi di cassa", "Ipotesi e dati"])
+        tab_sum, tab_unc, tab_mc, tab_trip, tab_cf, tab_hyp = st.tabs(
+            ["Sintesi", "Incertezza e sensibilità", "Monte Carlo", "Viaggi e ricarica", "Flussi di cassa", "Ipotesi e dati"])
 
         with tab_sum:
             k = st.columns(3)
@@ -617,7 +700,7 @@ if S.step == 5:
             with g2.container(border=True):
                 st.markdown("**TCO attualizzato per fase**")
                 st.caption("Acquisizione (anno 0), utilizzo (anni 1…T), fine possesso (rivendita).")
-                st.altair_chart(stacked_chart(result, "phases_pv", PHASE_LABELS, ["#4c6ef5", "#f59f00", "#1098ad"]),
+                st.altair_chart(stacked_chart(result, "phases_pv", PHASE_LABELS, PHASE_COLORS),
                                 width="stretch")
 
             with st.container(border=True):
@@ -628,6 +711,128 @@ if S.step == 5:
                 st.markdown("**Curva D\\*(quota in città)**")
                 st.caption("Pareggio al variare della quota di km in città; il rombo è la tua.")
                 st.altair_chart(alpha_chart(result), width="stretch")
+
+        with tab_unc:
+            with st.container(border=True):
+                st.markdown("**Scenari favorevole, base e sfavorevole all'elettrica**")
+                st.caption("Ogni parametro con un intervallo va al suo minimo o massimo, nella direzione che "
+                           "aiuta (o penalizza) l'elettrica.")
+                rows = []
+                for key, label in (("favourable", "Favorevole all'elettrica"), ("base", "Base"),
+                                   ("unfavourable", "Sfavorevole all'elettrica")):
+                    r = sv[key]
+                    rows.append({"Scenario": label, "Costo annuo termica": eur(r["annual_thermal"]),
+                                 "Costo annuo elettrica": eur(r["annual_electric"]),
+                                 "ΔTCO attualizzato": ("+" if r["delta_tco"] > 0 else "") + eur(r["delta_tco"]),
+                                 "Pareggio D*": f"{num(r['d_star'])} km/anno" if r["d_star"] is not None else "—",
+                                 "Stato": r["status"]})
+                st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+                st.markdown(f"**Verdetto robusto: {sv['verdict_text'].lower()}.**")
+
+            sens = sensitivity(t["entry"], e["entry"], answers(), params, profiles)
+            u1, u2 = st.columns(2)
+            with u1.container(border=True):
+                st.markdown("**Tornado: un parametro alla volta**")
+                metric = st.segmented_control("Metrica", ["ΔTCO", "D*"], default="ΔTCO", label_visibility="collapsed")
+                key = "tco" if metric != "D*" else "d"
+                if key == "d" and sens["base"]["d_star"] is None:
+                    st.info("Nel caso base il pareggio non esiste: guarda la tabella per i cambi di stato.")
+                else:
+                    base_txt = (f"{('+' if sens['base']['delta_tco'] > 0 else '')}{eur(sens['base']['delta_tco'])}"
+                                if key == "tco" else f"{num(sens['base']['d_star'])} km/anno")
+                    st.caption(f"Spostamento rispetto al caso base ({base_txt}) portando ogni parametro al suo min e max.")
+                    st.altair_chart(tornado_chart(sens["rows"], key), width="stretch")
+            with u2.container(border=True):
+                st.markdown("**Spider**")
+                st.caption("ΔTCO attualizzato quando un parametro va dal suo minimo al base al massimo.")
+                sp = spider(t["entry"], e["entry"], answers(), params, profiles)
+                if sp["series"]:
+                    st.altair_chart(spider_chart(sp), width="stretch")
+                else:
+                    st.info("Nessun parametro con intervallo sposta il risultato.")
+
+            with st.container(border=True):
+                st.markdown("**Tabella di sensibilità**")
+                table = []
+                for r in sens["rows"]:
+                    if r["impact_tco"] < 0.5 and r["impact_d_star"] < 0.5:
+                        continue
+                    table.append({
+                        "Parametro": plabel(r["key"]), "Base": smart(r["base_value"]), "Min": smart(r["low_value"]),
+                        "Δ ΔTCO al min": ("+" if (r["low_tco_shift"] or 0) > 0 else "") + eur(r["low_tco_shift"]) if r["low_tco_shift"] is not None else "errore",
+                        "D* al min": num(r["low_d_star"]) if r["low_d_star"] is not None else "—",
+                        "Max": smart(r["high_value"]),
+                        "Δ ΔTCO al max": ("+" if (r["high_tco_shift"] or 0) > 0 else "") + eur(r["high_tco_shift"]) if r["high_tco_shift"] is not None else "errore",
+                        "D* al max": num(r["high_d_star"]) if r["high_d_star"] is not None else "—",
+                        "Cambia lo stato": "sì" if r["status_change"] else "",
+                    })
+                st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
+                st.caption("Sono esclusi i parametri che con le tue scelte non contano (per esempio le quote "
+                           "residue di anni di possesso diversi dai tuoi).")
+
+        with tab_mc:
+            st.caption("Ogni parametro con un intervallo è estratto da una distribuzione triangolare (min, base, max), "
+                       "indipendente dagli altri. È un'estensione: le distribuzioni andrebbero motivate.")
+            m1, m2, m3 = st.columns([1, 1, 2])
+            samples = m1.number_input("Campioni", min_value=100, max_value=5000, value=500, step=100)
+            seed = m2.number_input("Seme", min_value=0, value=1, step=1)
+            if m3.button("Esegui la simulazione", type="primary"):
+                S.mc = monte_carlo(t["entry"], e["entry"], answers(), params, profiles, samples=int(samples), seed=int(seed))
+                S.mc_key = (t["entry"].id, e["entry"].id, tuple(sorted(S.answers.items())), use_demo)
+            mc = S.get("mc")
+            if mc and S.get("mc_key") == (t["entry"].id, e["entry"].id, tuple(sorted(S.answers.items())), use_demo):
+                d = mc["delta_tco"]
+                k = st.columns(3)
+                k[0].metric("Probabilità che l'elettrica costi meno", f"{num(mc['prob_ev_cheaper'] * 100, 1)}%")
+                k[1].metric("ΔTCO mediano", ("+" if d["p50"] > 0 else "") + eur(d["p50"]))
+                if mc["d_star"]:
+                    k[2].metric("D* mediano", f"{num(mc['d_star']['p50'])} km/anno")
+                st.markdown(f"Nel 90% dei casi la differenza sta tra **{eur(d['p5'])}** e **{eur(d['p95'])}**"
+                            + (f"; il pareggio tra **{num(mc['d_star']['p5'])}** e **{num(mc['d_star']['p95'])} km/anno**."
+                               if mc["d_star"] else "."))
+                st.altair_chart(histogram_chart(mc), width="stretch")
+                st.caption(f"{mc['valid']} campioni validi su {mc['samples']}, {len(mc['parameters'])} parametri incerti.")
+            else:
+                st.info("Premi «Esegui la simulazione» per calcolarla con le scelte attuali.")
+
+        with tab_trip:
+            w1, w2 = st.columns(2)
+            with w1.container(border=True):
+                st.markdown("**Il viaggio più lungo, d'inverno**")
+                default_leg = int(answers().long_trip_km / 2) if answers().long_trip_km else 0
+                leg = st.number_input("Tratta più lunga senza soste (km)", min_value=0, max_value=2000, step=10,
+                                      value=default_leg, help="Di default metà del viaggio lungo indicato al passo 3 (andata).")
+                if leg > 0:
+                    try:
+                        wf = winter_feasibility(e["entry"], leg, params)
+                        st.metric("Autonomia d'inverno in autostrada", f"{num(wf['range_winter_km'])} km",
+                                  f"usabile {num(wf['usable_km'])} km con riserva del {num(wf['reserve'] * 100)}%",
+                                  delta_color="off")
+                        if wf["needs_charging"]:
+                            st.warning(f"Per {num(leg)} km serve ricaricare durante il viaggio: circa {wf['stops']} "
+                                       f"sost{'a' if wf['stops'] == 1 else 'e'} con il consumo freddo di {num(wf['cold_wh_km'])} Wh/km.")
+                        else:
+                            st.success(f"{num(leg)} km si fanno senza ricaricare, anche d'inverno.")
+                        st.caption("Consumo a −10 °C con riscaldamento, a 110 km/h costanti: è un caso peggiore.")
+                    except MissingDataError as exc:
+                        st.error(f"Non si può calcolare: {exc}.")
+                else:
+                    st.info("Indica la tratta più lunga che fai senza soste.")
+            with w2.container(border=True):
+                st.markdown("**Quanto vale ricaricare a casa**")
+                try:
+                    hv = home_charging_value(t["entry"], e["entry"], answers(), params, profiles)
+                    if hv["beta"] == 0:
+                        st.info("Con le tue risposte non ricarichi a casa: il confronto usa solo la ricarica pubblica.")
+                    else:
+                        st.metric("Risparmio annuo rispetto alla sola ricarica pubblica",
+                                  ("+" if hv["annual_value"] > 0 else "") + eur(hv["annual_value"]) + "/anno",
+                                  f"{eur(hv['total_value'])} in {int(c.T)} anni", delta_color="off")
+                        st.caption(f"Elettrica con la tua ricarica ({num(hv['beta'] * 100)}% a casa e al lavoro): "
+                                   f"{eur(hv['annual_with'])}/anno, wallbox inclusa se installata. Con sola ricarica "
+                                   f"pubblica: {eur(hv['annual_without'])}/anno.")
+                except MissingDataError as exc:
+                    st.error(f"Non si può calcolare: {exc}.")
 
         with tab_cf:
             which = st.segmented_control("Auto", ["Termica", "Elettrica"], default="Termica",
@@ -641,7 +846,7 @@ if S.step == 5:
             setup = result["setup"]
             rows = []
             for u in setup.used_values + t["used"] + e["used"]:
-                label = PARAM_LABELS.get(u.label, u.label.replace("category.", "").replace("_", " "))
+                label = plabel(u.label) if "." in u.label else u.label
                 rows.append({"Dato": label, "Valore": num(u.value, 4 if abs(u.value) < 1 else 0), "Unità": u.unit,
                              "Fonte": ("⚠ " if u.label in borrowed else "") + u.source})
             st.dataframe(pd.DataFrame(rows).drop_duplicates(), hide_index=True, width="stretch")

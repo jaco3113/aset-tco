@@ -11,7 +11,7 @@ La specifica completa è in [`docs/specifica_v2.md`](docs/specifica_v2.md).
 | **M1** | Libreria del modello di costo, caricamento del catalogo, test | **fatto** (in attesa del catalogo v0.2) |
 | **M2** | Configuratore Streamlit, modalità Veloce, grafici | **fatto** (con dati di prova) |
 | M3 | Clima γ(T), territorio (bollo, RC auto), modalità Guidata | da fare |
-| M4 | Sensibilità, verdetto robusto, fattibilità invernale, valore della ricarica a casa | da fare |
+| **M4** | Sensibilità, verdetto robusto, fattibilità invernale, valore della ricarica a casa | **fatto** (con dati di prova; più spider e Monte Carlo) |
 | M5 | Import GPX/CSV, modello fisico, calibrazione WLTP, modalità Precisa | da fare |
 | M6 | V2G e degradazione batteria (opzionale) | da fare |
 
@@ -52,6 +52,7 @@ p5_v2/
 │   ├── catalog.py                # caricamento catalogo §7 e consumi per classe di strada §5.4
 │   ├── parameters.py             # parametri da YAML
 │   ├── cashflow.py               # flussi anno per anno, TCO nominale e attualizzato
+│   ├── analysis.py               # sensibilità, scenari, Monte Carlo, inverno, ricarica a casa (M4)
 │   └── configurator.py           # dalle risposte del form ai parametri del modello (M2)
 ├── app/streamlit_app.py          # configuratore Streamlit (M2)
 └── tests/                        # pytest, casi della §14
@@ -75,6 +76,11 @@ Sei passi nell'area principale, con il riepilogo sempre visibile nella barra lat
    - *Sintesi*: TCO attualizzato e nominale, costo annuo equivalente, costo per km, F e c; costo
      cumulato anno per anno, rette F + c·km con D*, TCO per voce e per fase, tabella delle voci,
      curva D*(quota in città);
+   - *Incertezza e sensibilità*: scenari favorevole, base e sfavorevole all'elettrica con il verdetto
+     robusto (§10.4), tornado su ΔTCO o D* (§10.5), spider, tabella di sensibilità;
+   - *Monte Carlo*: triangolari (min, base, max), probabilità che l'elettrica costi meno, istogramma;
+   - *Viaggi e ricarica*: autonomia d'inverno sulla tratta più lunga (§10.6) e valore della ricarica
+     a casa rispetto alla sola ricarica pubblica (§10.7);
    - *Flussi di cassa*: tabella anno per anno per ciascuna auto, con attualizzazione;
    - *Ipotesi e dati*: ogni valore usato con la sua fonte, avvisi sul catalogo, ipotesi.
    In fondo, il riepilogo da scaricare.
@@ -89,9 +95,15 @@ Scelte di M2:
 - Flussi di cassa (`p5/cashflow.py`): le stesse voci del modello annualizzato, anno per anno.
   Con bollo costante l'EAC coincide con F + c·km; con bollo variabile la specifica usa la media
   semplice, i flussi lo attualizzano anno per anno (differenza piccola, nulla con r = 0).
-- Sensibilità, scenari e tornado della versione precedente tornano con M4.
-- Ancora assenti, come da specifica: comune (clima, bollo, RC auto) a M3; intervallo di
-  incertezza, verdetto robusto e fattibilità invernale a M4.
+- Sensibilità, scenari, spider e Monte Carlo (`p5/analysis.py`) usano solo i parametri con un
+  intervallo `min`/`max` nei file YAML; gli altri restano fissi. Per lo scenario favorevole ogni
+  parametro va all'estremo che riduce ΔTCO, per lo sfavorevole a quello opposto.
+- Autonomia d'inverno: consumo a −10 °C in autostrada dal catalogo, riserva `model.winter_reserve`
+  (0,8 come nella specifica). La tratta più lunga è, di default, metà del viaggio lungo del passo 3.
+- Valore della ricarica a casa: costo annuo dell'elettrica con la ricarica indicata rispetto a
+  parcheggio in strada, senza ricarica al lavoro e senza wallbox.
+- Tema in toni di blu chiaro (`.streamlit/config.toml`): blu per l'elettrica, grigio ardesia per la termica.
+- Ancora assente: il comune (clima, bollo, RC auto) e la modalità Guidata, che sono M3.
 
 ## Uso della libreria
 
@@ -159,15 +171,17 @@ di decidere in autonomia l'impostazione ("fai tu").
 3. Il catalogo v0.2 citato dalla specifica non era disponibile. Invece di ricostruirlo, l'agente ha
    scritto il caricatore secondo lo schema della §7 e un catalogo di prova con numeri inventati che
    riproduce i casi della §14.3 (7 voci, 3 elettriche, Sandero senza WLTP, Yaris con il solo combinato).
-4. M2 è partito prima di avere il catalogo v0.2, su richiesta del gruppo, usando dati di prova
+4. M4 è stato fatto prima di M3 su richiesta del gruppo («aggiungi tutto»), per avere subito
+   tutti i grafici della versione precedente.
+5. M2 è partito prima di avere il catalogo v0.2, su richiesta del gruppo, usando dati di prova
    dichiarati come tali nell'interfaccia.
-5. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
+6. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
    `data/parameters.yaml`: vanno compilati dal gruppo con la fonte.
-6. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
+7. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
    `low/medium/high/extra_high/combined`, consumi reali `city_mild/highway_mild/...`): scelti dall'agente
    seguendo la §5.4. **Da confrontare con il file v0.2**: se i nomi differiscono, va adattato il caricatore.
 
 **Cosa verificare o correggere a mano**
 - Le distanze delle fasi WLTC (3,095 e 4,756 km) sono riportate dalla specifica con «da verificare».
-- Lo schema del catalogo rispetto al file v0.2 (punto 6).
+- Lo schema del catalogo rispetto al file v0.2 (punto 7).
 - I profili tipo in `data/profiles.yaml` (km per fascia, quote di strada, quote di ricarica).

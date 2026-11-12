@@ -1,0 +1,7 @@
+# Tema del configuratore: toni di blu chiaro (Streamlit legge questo file dalla cartella da cui si avvia).
+[theme]
+base = "light"
+primaryColor = "#339af0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef6fc"
+textColor = "#1b2733"
