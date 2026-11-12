@@ -51,6 +51,7 @@ p5_v2/
 │   ├── model.py                  # formule §5.3: F, c, TCO, D*
 │   ├── catalog.py                # caricamento catalogo §7 e consumi per classe di strada §5.4
 │   ├── parameters.py             # parametri da YAML
+│   ├── cashflow.py               # flussi anno per anno, TCO nominale e attualizzato
 │   └── configurator.py           # dalle risposte del form ai parametri del modello (M2)
 ├── app/streamlit_app.py          # configuratore Streamlit (M2)
 └── tests/                        # pytest, casi della §14
@@ -70,9 +71,13 @@ Sei passi nell'area principale, con il riepilogo sempre visibile nella barra lat
    di ciascuna sul costo annuo dell'elettrica.
 5. **Alternativa**: un'auto di alimentazione opposta, oppure «suggerisci l'equivalente»
    (stesso segmento, carrozzeria, prezzo più vicino).
-6. **Risultato**: verdetto, costo annuo e €/km delle due auto, pareggio D*, grafico per voce,
-   rette F + c·km, curva D*(quota in città), tabella delle ipotesi e dei dati usati con la fonte,
-   riepilogo da scaricare.
+6. **Risultato**: differenza di TCO attualizzato, pareggio D* con il suo stato e verdetto, poi tre schede:
+   - *Sintesi*: TCO attualizzato e nominale, costo annuo equivalente, costo per km, F e c; costo
+     cumulato anno per anno, rette F + c·km con D*, TCO per voce e per fase, tabella delle voci,
+     curva D*(quota in città);
+   - *Flussi di cassa*: tabella anno per anno per ciascuna auto, con attualizzazione;
+   - *Ipotesi e dati*: ogni valore usato con la sua fonte, avvisi sul catalogo, ipotesi.
+   In fondo, il riepilogo da scaricare.
 
 Scelte di M2:
 - Le risposte del form diventano parametri in `p5/configurator.py`, testato a parte: l'interfaccia
@@ -81,6 +86,10 @@ Scelte di M2:
 - I km dei viaggi lunghi vanno in autostrada (con un tetto); il resto si divide tra città ed
   extraurbano secondo il tipo di strade.
 - Valore residuo = listino × quota residua per alimentazione e anni (valori di categoria).
+- Flussi di cassa (`p5/cashflow.py`): le stesse voci del modello annualizzato, anno per anno.
+  Con bollo costante l'EAC coincide con F + c·km; con bollo variabile la specifica usa la media
+  semplice, i flussi lo attualizzano anno per anno (differenza piccola, nulla con r = 0).
+- Sensibilità, scenari e tornado della versione precedente tornano con M4.
 - Ancora assenti, come da specifica: comune (clima, bollo, RC auto) a M3; intervallo di
   incertezza, verdetto robusto e fattibilità invernale a M4.
 

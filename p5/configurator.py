@@ -13,6 +13,7 @@ from typing import Mapping, Optional, Union
 import yaml
 
 from .catalog import Catalog, CatalogEntry, road_class_consumption
+from .cashflow import tco_summary
 from .model import (
     CommonParams,
     MissingDataError,
@@ -284,7 +285,7 @@ def compare(entry_a: CatalogEntry, entry_b: CatalogEntry, answers: Answers,
     common = setup.common
     be = breakeven(thermal, electric, common)
     bd_t, bd_e = breakdown(thermal, common), breakdown(electric, common)
-    return {
+    out = {
         "setup": setup,
         "thermal": {"entry": thermal_entry, "params": thermal, "breakdown": bd_t, "used": used_t,
                     "notes": notes_t, "F": fixed_costs(thermal, common), "c": variable_cost(thermal, common)},
@@ -294,6 +295,11 @@ def compare(entry_a: CatalogEntry, entry_b: CatalogEntry, answers: Answers,
         "alpha_curve": sweep_alpha(thermal, electric, common, alpha_points),
         "annual_saving_ev": bd_t["total"] - bd_e["total"],
     }
+    out["thermal"]["tco"] = tco_summary(thermal, common)
+    out["electric"]["tco"] = tco_summary(electric, common)
+    out["delta_tco_pv"] = out["electric"]["tco"]["tco_pv"] - out["thermal"]["tco"]["tco_pv"]
+    out["delta_tco_nominal"] = out["electric"]["tco"]["tco_nominal"] - out["thermal"]["tco"]["tco_nominal"]
+    return out
 
 
 def option_effects(electric_entry: CatalogEntry, answers: Answers, params: Parameters,

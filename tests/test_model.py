@@ -219,3 +219,30 @@ def test_thermal_cannot_have_wallbox_or_incentive(thermal):
         replace(thermal, wallbox_cost=1000)
     with pytest.raises(ValueError):
         replace(thermal, incentive=1000)
+
+
+# --- Flussi di cassa (vista di dettaglio) --------------------------------------
+
+def test_cashflow_eac_matches_annual_tco(thermal, electric, common):
+    from p5 import annual_tco, tco_summary
+    for v in (thermal, electric):
+        assert tco_summary(v, common)["eac"] == pytest.approx(annual_tco(v, common))
+
+
+def test_cashflow_nominal_by_hand(thermal, common):
+    from p5 import tco_summary
+    s = tco_summary(thermal, common)
+    expected = 20000 + 6 * (600 + 200 + 0.148 * 10250) - 8000
+    assert s["tco_nominal"] == pytest.approx(expected)
+    assert s["cost_per_km_nominal"] == pytest.approx(expected / (6 * 10250))
+    assert sum(s["phases_pv"].values()) == pytest.approx(s["tco_pv"])
+    assert s["rows"][-1]["cumulative_pv"] == pytest.approx(s["tco_pv"])
+
+
+def test_cashflow_yearly_road_tax(thermal, common):
+    from p5 import cash_flows, tco_summary, annual_tco
+    yearly = replace(thermal, road_tax_schedule=[0, 0, 0, 0, 0, 30])
+    rows = cash_flows(yearly, common)
+    assert [r["road_tax"] for r in rows] == [0, 0, 0, 0, 0, 0, 30]
+    zero_rate = replace(common, r=0)
+    assert tco_summary(yearly, zero_rate)["eac"] == pytest.approx(annual_tco(yearly, zero_rate))

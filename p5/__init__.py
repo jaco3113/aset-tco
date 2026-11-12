@@ -1,4 +1,5 @@
 """P5 – Termico o elettrico: modello di costo e catalogo (specifica v2)."""
+from .cashflow import CASHFLOW_ITEMS, PHASES, cash_flows, tco_summary
 from .catalog import (
     NOTE_COMBINED_ONLY,
     POWERTRAINS,

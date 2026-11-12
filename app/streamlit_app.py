@@ -433,57 +433,132 @@ if S.step == 4:
 
 # ── 6. Risultato ────────────────────────────────────────────────────────────
 
-def breakdown_chart(res) -> alt.Chart:
-    labels = {"depreciation": "Svalutazione", "incentive": "Incentivo", "insurance": "Assicurazione",
-              "road_tax": "Bollo", "energy": "Energia", "maintenance": "Manutenzione"}
-    rows = []
-    for key, name, color in (("thermal", "Termica", THERMAL_COLOR), ("electric", "Elettrica", ELECTRIC_COLOR)):
-        for item, label in labels.items():
-            rows.append({"Voce": label, "Auto": name, "€/anno": res[key]["breakdown"][item]})
-    df = pd.DataFrame(rows)
-    return (alt.Chart(df).mark_bar(cornerRadius=3)
-            .encode(x=alt.X("€/anno:Q", title="€/anno"),
-                    y=alt.Y("Voce:N", sort=list(labels.values()), title=None),
-                    yOffset=alt.YOffset("Auto:N", sort=["Termica", "Elettrica"]),
-                    color=alt.Color("Auto:N", scale=alt.Scale(domain=["Termica", "Elettrica"],
-                                                              range=[THERMAL_COLOR, ELECTRIC_COLOR]),
-                                    legend=alt.Legend(orient="top", title=None)),
-                    tooltip=["Auto", "Voce", alt.Tooltip("€/anno:Q", format=",.0f")])
-            .properties(height=320))
+ITEM_LABELS = {"purchase": "Acquisto", "wallbox": "Wallbox", "incentive": "Incentivo", "energy": "Energia",
+               "maintenance": "Manutenzione", "insurance": "Assicurazione", "road_tax": "Bollo",
+               "resale": "Rivendita"}
+ITEM_COLORS = ["#4c6ef5", "#15aabf", "#37b24d", "#e8590c", "#868e96", "#ae3ec9", "#f59f00", "#1098ad"]
+PHASE_LABELS = {"acquisition": "Acquisizione", "use": "Utilizzo", "end_of_ownership": "Fine possesso"}
+CAR_SCALE = alt.Scale(domain=["Termica", "Elettrica"], range=[THERMAL_COLOR, ELECTRIC_COLOR])
+CAR_LEGEND = alt.Legend(orient="top", title=None)
+
+
+def kpi_card(col, title: str, t_val: float, e_val: float, fmt) -> None:
+    with col.container(border=True):
+        st.caption(title)
+        best_t, best_e = t_val < e_val - 1e-9, e_val < t_val - 1e-9
+        st.markdown(f"<div style='display:flex;justify-content:space-between'><span style='color:{THERMAL_COLOR};font-weight:600'>Termica</span>"
+                    f"<b>{fmt(t_val)}{' ▼' if best_t else ''}</b></div>"
+                    f"<div style='display:flex;justify-content:space-between'><span style='color:{ELECTRIC_COLOR};font-weight:600'>Elettrica</span>"
+                    f"<b>{fmt(e_val)}{' ▼' if best_e else ''}</b></div>", unsafe_allow_html=True)
+
+
+def cumulative_chart(res) -> alt.Chart:
+    rows = [{"Anno": r["t"], "€": r["cumulative_pv"], "Auto": name}
+            for key, name in (("thermal", "Termica"), ("electric", "Elettrica")) for r in res[key]["tco"]["rows"]]
+    return (alt.Chart(pd.DataFrame(rows)).mark_line(point=True, strokeWidth=3)
+            .encode(x=alt.X("Anno:Q", axis=alt.Axis(tickMinStep=1, format="d")),
+                    y=alt.Y("€:Q", title="€ (valore attuale cumulato)", scale=alt.Scale(zero=False)),
+                    color=alt.Color("Auto:N", scale=CAR_SCALE, legend=CAR_LEGEND),
+                    tooltip=["Auto", "Anno", alt.Tooltip("€:Q", format=",.0f")])
+            .properties(height=300))
+
+
+def stacked_chart(res, field: str, labels: dict, colors: list) -> alt.Chart:
+    rows = [{"Auto": name, "Voce": labels[k], "€": res[key]["tco"][field][k], "ord": i}
+            for key, name in (("thermal", "Termica"), ("electric", "Elettrica"))
+            for i, k in enumerate(labels) if abs(res[key]["tco"][field][k]) > 0.5]
+    present = [labels[k] for k in labels if any(r["Voce"] == labels[k] for r in rows)]
+    used_colors = [c for k, c in zip(labels, colors) if labels[k] in present]
+    return (alt.Chart(pd.DataFrame(rows)).mark_bar(cornerRadius=2)
+            .encode(y=alt.Y("Auto:N", sort=["Termica", "Elettrica"], title=None),
+                    x=alt.X("sum(€):Q", title="€ (valore attuale)"),
+                    color=alt.Color("Voce:N", scale=alt.Scale(domain=present, range=used_colors),
+                                    legend=alt.Legend(orient="top", title=None, columns=4)),
+                    order=alt.Order("ord:Q"),
+                    tooltip=["Auto", "Voce", alt.Tooltip("€:Q", format=",.0f")])
+            .properties(height=230))
 
 
 def lines_chart(res) -> alt.Chart:
     be, km = res["breakeven"], res["setup"].common.adt_km
-    x_max = max(km * 2, (be.d_star or 0) * 1.4, 20000)
-    rows = []
-    for key, name in (("thermal", "Termica"), ("electric", "Elettrica")):
-        for x in (0, x_max):
-            rows.append({"km/anno": x, "€/anno": res[key]["F"] + res[key]["c"] * x, "Auto": name})
-    df = pd.DataFrame(rows)
-    color = alt.Color("Auto:N", scale=alt.Scale(domain=["Termica", "Elettrica"], range=[THERMAL_COLOR, ELECTRIC_COLOR]),
-                      legend=alt.Legend(orient="top", title=None))
-    base = alt.Chart(df).mark_line(strokeWidth=3).encode(
-        x=alt.X("km/anno:Q", scale=alt.Scale(domain=[0, x_max])), y=alt.Y("€/anno:Q"), color=color)
+    x_max = max(km * 1.8, (be.d_star or 0) * 1.4, 20000)
+    rows = [{"km/anno": x, "€/anno": res[key]["F"] + res[key]["c"] * x, "Auto": name}
+            for key, name in (("thermal", "Termica"), ("electric", "Elettrica")) for x in (0, x_max)]
+    base = alt.Chart(pd.DataFrame(rows)).mark_line(strokeWidth=3).encode(
+        x=alt.X("km/anno:Q", scale=alt.Scale(domain=[0, x_max])),
+        y=alt.Y("€/anno:Q", scale=alt.Scale(zero=False)),
+        color=alt.Color("Auto:N", scale=CAR_SCALE, legend=CAR_LEGEND))
     marks = [base]
-    you = pd.DataFrame([{"km/anno": km, "label": "Tu"}])
-    marks.append(alt.Chart(you).mark_rule(strokeDash=[4, 4], color="#868e96").encode(x="km/anno:Q"))
+    you = pd.DataFrame([{"km/anno": km, "€/anno": res[k]["breakdown"]["total"], "Auto": n}
+                        for k, n in (("thermal", "Termica"), ("electric", "Elettrica"))])
+    marks.append(alt.Chart(you).mark_point(size=80, filled=True, color="#868e96")
+                 .encode(x="km/anno:Q", y="€/anno:Q", tooltip=[alt.Tooltip("€/anno:Q", format=",.0f")]))
+    marks.append(alt.Chart(you.head(1)).mark_rule(strokeDash=[4, 4], color="#868e96").encode(x="km/anno:Q"))
     if be.d_star is not None and 0 < be.d_star <= x_max:
         y = res["thermal"]["F"] + res["thermal"]["c"] * be.d_star
-        pt = pd.DataFrame([{"km/anno": be.d_star, "€/anno": y}])
-        marks.append(alt.Chart(pt).mark_point(shape="diamond", size=180, filled=True, color="#212529")
+        marks.append(alt.Chart(pd.DataFrame([{"km/anno": be.d_star, "€/anno": y}]))
+                     .mark_point(shape="diamond", size=200, filled=True, color="#212529")
                      .encode(x="km/anno:Q", y="€/anno:Q",
                              tooltip=[alt.Tooltip("km/anno:Q", title="D* km/anno", format=",.0f")]))
-    return alt.layer(*marks).properties(height=320)
+    return alt.layer(*marks).properties(height=300)
 
 
 def alpha_chart(res) -> alt.Chart:
-    df = pd.DataFrame([{"Quota in città": r["alpha_urban"], "D* (km/anno)": r["d_star"]} for r in res["alpha_curve"]
-                       if r["d_star"] is not None])
+    df = pd.DataFrame([{"Quota in città": r["alpha_urban"], "D* (km/anno)": r["d_star"]}
+                       for r in res["alpha_curve"] if r["d_star"] is not None])
     current = res["setup"].common.alpha_urban
     line = alt.Chart(df).mark_line(strokeWidth=3, color="#3b5bdb").encode(
         x=alt.X("Quota in città:Q", axis=alt.Axis(format="%")), y="D* (km/anno):Q")
-    rule = alt.Chart(pd.DataFrame([{"x": current}])).mark_rule(strokeDash=[4, 4], color="#868e96").encode(x="x:Q")
-    return alt.layer(line, rule).properties(height=260)
+    marks = [line]
+    if res["breakeven"].d_star is not None:
+        marks.append(alt.Chart(pd.DataFrame([{"Quota in città": current, "D* (km/anno)": res["breakeven"].d_star}]))
+                     .mark_point(shape="diamond", size=160, filled=True, color="#212529")
+                     .encode(x="Quota in città:Q", y="D* (km/anno):Q"))
+    return alt.layer(*marks).properties(height=260)
+
+
+def items_table(res) -> pd.DataFrame:
+    t, e = res["thermal"]["tco"], res["electric"]["tco"]
+    rows = [{"Voce (valore attuale)": label, "Termica": t["items_pv"][k], "Elettrica": e["items_pv"][k],
+             "Elettrica − Termica": e["items_pv"][k] - t["items_pv"][k]}
+            for k, label in ITEM_LABELS.items() if abs(t["items_pv"][k]) > 0.5 or abs(e["items_pv"][k]) > 0.5]
+    rows.append({"Voce (valore attuale)": "TCO attualizzato", "Termica": t["tco_pv"], "Elettrica": e["tco_pv"],
+                 "Elettrica − Termica": e["tco_pv"] - t["tco_pv"]})
+    rows.append({"Voce (valore attuale)": "TCO nominale", "Termica": t["tco_nominal"], "Elettrica": e["tco_nominal"],
+                 "Elettrica − Termica": e["tco_nominal"] - t["tco_nominal"]})
+    rows.append({"Voce (valore attuale)": "Svalutazione P − R (non sommata)", "Termica": t["depreciation"],
+                 "Elettrica": e["depreciation"], "Elettrica − Termica": e["depreciation"] - t["depreciation"]})
+    df = pd.DataFrame(rows)
+    for col in ("Termica", "Elettrica"):
+        df[col] = df[col].map(eur)
+    df["Elettrica − Termica"] = df["Elettrica − Termica"].map(lambda v: ("+" if v > 0 else "") + eur(v))
+    return df
+
+
+def cashflow_table(tco) -> pd.DataFrame:
+    rows = tco["rows"]
+    cols = [k for k in ITEM_LABELS if any(abs(r[k]) > 0.005 for r in rows)]
+    data = []
+    for r in rows:
+        d = {"Anno": str(r["t"]), "Km": r["km"]}
+        d.update({ITEM_LABELS[k]: r[k] for k in cols})
+        d.update({"Totale": r["total"], "1/(1+r)^t": r["discount_factor"], "Attualizzato": r["discounted"],
+                  "Cumulato attualizzato": r["cumulative_pv"]})
+        data.append(d)
+    total = {"Anno": "Somma", "Km": None}
+    total.update({ITEM_LABELS[k]: tco["items_nominal"][k] for k in cols})
+    total.update({"Totale": tco["tco_nominal"], "1/(1+r)^t": None, "Attualizzato": tco["tco_pv"],
+                  "Cumulato attualizzato": None})
+    data.append(total)
+    df = pd.DataFrame(data)
+    for col in df.columns:
+        if col == "Km":
+            df[col] = df[col].map(lambda v: "" if v is None or pd.isna(v) else num(v))
+        elif col == "1/(1+r)^t":
+            df[col] = df[col].map(lambda v: "" if v is None or pd.isna(v) else num(v, 4))
+        elif col != "Anno":
+            df[col] = df[col].map(lambda v: "" if v is None or pd.isna(v) or abs(v) < 0.005 else eur(v))
+    return df
 
 
 if S.step == 5:
@@ -494,46 +569,84 @@ if S.step == 5:
         st.info("Completa i passi precedenti.")
     else:
         t, e, be = result["thermal"], result["electric"], result["breakeven"]
-        saving = result["annual_saving_ev"]
-        winner = "elettrica" if saving > 0 else "termica" if saving < 0 else None
+        c = result["setup"].common
+        delta = result["delta_tco_pv"]
+
         with st.container(border=True):
-            st.markdown(f"### {'Conviene la ' + winner if winner else 'Costano uguale'}"
-                        f"{': ' + eur(abs(saving)) + ' all anno in meno' if winner else ''}".replace("all anno", "all'anno"))
-            st.markdown(verdict_sentence(result))
+            v1, v2 = st.columns(2)
+            v1.caption(f"Differenza di costo in {int(c.T)} anni, in valore attuale (elettrica − termica)")
+            v1.markdown(f"<span style='font-size:2.2rem;font-weight:700;color:{'#2b8a3e' if delta < 0 else '#c92a2a'}'>"
+                        f"{'+' if delta > 0 else ''}{eur(delta)}</span>", unsafe_allow_html=True)
+            v2.caption("Punto di pareggio D*")
+            v2.markdown(f"<span style='font-size:2.2rem;font-weight:700'>"
+                        f"{num(be.d_star) + ' km/anno' if be.d_star is not None else 'nessuno'}</span> "
+                        f"<code>{be.status}</code>", unsafe_allow_html=True)
+            st.markdown(verdict_sentence(result) +
+                        f" Differenza nominale: {'+' if result['delta_tco_nominal'] > 0 else ''}{eur(result['delta_tco_nominal'])}."
+                        f" ΔF = {eur(be.delta_f)}/anno, Δc = {num(be.delta_c, 4)} €/km.")
             st.caption("Valore unico con i parametri base: l'intervallo di incertezza e il verdetto robusto arrivano con M4.")
 
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric(f"Termica · {t['entry'].data['model']}", eur(t["breakdown"]["total"]) + "/anno",
-                  f"{num(t['breakdown']['per_km'], 3)} €/km", delta_color="off")
-        m2.metric(f"Elettrica · {e['entry'].data['model']}", eur(e["breakdown"]["total"]) + "/anno",
-                  f"{num(e['breakdown']['per_km'], 3)} €/km", delta_color="off")
-        m3.metric("Pareggio D*", f"{num(be.d_star)} km/anno" if be.d_star is not None else "—",
-                  STATUS_TEXT[be.status], delta_color="off")
-        m4.metric("I tuoi km", f"{num(result['setup'].common.adt_km)} km/anno",
-                  f"{int(result['setup'].common.T)} anni", delta_color="off")
+        tab_sum, tab_cf, tab_hyp = st.tabs(["Sintesi", "Flussi di cassa", "Ipotesi e dati"])
 
-        g1, g2 = st.columns(2)
-        with g1:
-            st.markdown("**Costo per voce**")
-            st.altair_chart(breakdown_chart(result), width="stretch")
-        with g2:
-            st.markdown("**Costo annuo in funzione dei km**")
-            st.altair_chart(lines_chart(result), width="stretch")
-            st.caption("Le rette sono F + c · km. Il rombo è il pareggio D*, la linea tratteggiata i tuoi km.")
+        with tab_sum:
+            k = st.columns(3)
+            kpi_card(k[0], "TCO attualizzato", t["tco"]["tco_pv"], e["tco"]["tco_pv"], eur)
+            kpi_card(k[1], "TCO nominale", t["tco"]["tco_nominal"], e["tco"]["tco_nominal"], eur)
+            kpi_card(k[2], "Costo annuo equivalente (EAC)", t["tco"]["eac"], e["tco"]["eac"], lambda v: eur(v) + "/anno")
+            k = st.columns(3)
+            kpi_card(k[0], "Costo per km (TCO nominale / km totali)", t["tco"]["cost_per_km_nominal"],
+                     e["tco"]["cost_per_km_nominal"], lambda v: num(v, 3) + " €/km")
+            kpi_card(k[1], "Costi fissi F", t["F"], e["F"], lambda v: eur(v) + "/anno")
+            kpi_card(k[2], "Costo per km variabile c", t["c"], e["c"], lambda v: num(v, 4) + " €/km")
 
-        st.markdown("**Cosa cambierebbe con più strade di città**")
-        st.altair_chart(alpha_chart(result), width="stretch")
-        st.caption("Pareggio D* al variare della quota di km in città (la linea tratteggiata è la tua).")
+            g1, g2 = st.columns(2)
+            with g1.container(border=True):
+                st.markdown("**Costo cumulato attualizzato**")
+                st.caption("Somma dei flussi attualizzati dall'acquisto (anno 0) alla rivendita.")
+                st.altair_chart(cumulative_chart(result), width="stretch")
+            with g2.container(border=True):
+                st.markdown("**Costo annuo in funzione dei km**")
+                st.caption("Rette F + c · km. Il rombo è il pareggio D*, i punti grigi sono i tuoi km.")
+                st.altair_chart(lines_chart(result), width="stretch")
 
-        with st.expander("Ipotesi e dati usati", expanded=False):
+            g1, g2 = st.columns(2)
+            with g1.container(border=True):
+                st.markdown("**TCO attualizzato per voce**")
+                st.caption("Incentivo e rivendita sono entrate (negative).")
+                st.altair_chart(stacked_chart(result, "items_pv", ITEM_LABELS, ITEM_COLORS), width="stretch")
+            with g2.container(border=True):
+                st.markdown("**TCO attualizzato per fase**")
+                st.caption("Acquisizione (anno 0), utilizzo (anni 1…T), fine possesso (rivendita).")
+                st.altair_chart(stacked_chart(result, "phases_pv", PHASE_LABELS, ["#4c6ef5", "#f59f00", "#1098ad"]),
+                                width="stretch")
+
+            with st.container(border=True):
+                st.markdown("**Scomposizione per voce**")
+                st.dataframe(items_table(result), hide_index=True, width="stretch")
+
+            with st.container(border=True):
+                st.markdown("**Curva D\\*(quota in città)**")
+                st.caption("Pareggio al variare della quota di km in città; il rombo è la tua.")
+                st.altair_chart(alpha_chart(result), width="stretch")
+
+        with tab_cf:
+            which = st.segmented_control("Auto", ["Termica", "Elettrica"], default="Termica",
+                                         label_visibility="collapsed")
+            tco = (e if which == "Elettrica" else t)["tco"]
+            st.caption("Uscite positive, entrate negative. TCO nominale = somma della colonna Totale; "
+                       "TCO attualizzato = somma della colonna Attualizzato.")
+            st.dataframe(cashflow_table(tco), hide_index=True, width="stretch")
+
+        with tab_hyp:
             setup = result["setup"]
             rows = []
             for u in setup.used_values + t["used"] + e["used"]:
-                key = u.label
-                label = PARAM_LABELS.get(key, key.replace("category.", "").replace("_", " "))
+                label = PARAM_LABELS.get(u.label, u.label.replace("category.", "").replace("_", " "))
                 rows.append({"Dato": label, "Valore": num(u.value, 4 if abs(u.value) < 1 else 0), "Unità": u.unit,
-                             "Fonte": ("⚠ " if key in borrowed else "") + u.source})
+                             "Fonte": ("⚠ " if u.label in borrowed else "") + u.source})
             st.dataframe(pd.DataFrame(rows).drop_duplicates(), hide_index=True, width="stretch")
+            if borrowed:
+                st.caption("⚠ = valore preso dai dati di prova inventati.")
             for note in setup.notes + [f"{t['entry'].display_name}: {n}" for n in t["notes"]] + \
                     [f"{e['entry'].display_name}: {n}" for n in e["notes"]]:
                 st.info(note)
