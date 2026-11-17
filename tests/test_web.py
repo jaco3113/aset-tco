@@ -68,3 +68,28 @@ def test_territory():
     t = client.get("/api/territory").json()
     assert "Lombardia" in t["regions"]
     assert t["rules"]["Lombardia"]["rule"].startswith("Esenzione permanente")
+
+
+def test_catalog_endpoint():
+    c = client.get("/api/catalog").json()
+    by_id = {v["id"]: v for v in c["vehicles"]}
+    if c["is_demo"]:
+        assert by_id["test_sandero"]["error"].startswith("consumo WLTP mancante")
+        assert "consumo non distinto per tipo di strada" in by_id["test_yaris"]["notes"]
+        assert by_id["test_bev_a"]["consumption"]["urbano"] == pytest.approx(11.0)
+        assert by_id["test_bev_a"]["consumption"]["misto"] == pytest.approx(12.5)
+
+
+def test_catalog_car_uses_route_consumption_and_season_only():
+    c = client.get("/api/catalog").json()
+    if not c["is_demo"]:
+        pytest.skip("test sul catalogo di prova")
+    b = body(route="urbano")
+    b["bev"]["catalog_id"] = "test_bev_a"
+    b["bev"]["consumption"] = 999          # ignorato: vale il catalogo
+    r = client.post("/api/compute", json=b).json()
+    # 11 kWh/100 km in città, correttivo di stagione 1, rendimento 90%
+    assert r["consumption"]["bev_kwh_100km_grid"] == pytest.approx(11.0 / 0.9)
+    wrong = body()
+    wrong["ice"]["catalog_id"] = "test_bev_a"
+    assert client.post("/api/compute", json=wrong).status_code == 422

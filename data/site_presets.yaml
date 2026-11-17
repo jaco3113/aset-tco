@@ -52,11 +52,13 @@ car_types_source: "DIMOSTRATIVO: prezzi, consumi di riferimento (WLTP) e assicur
 
 # Correttivi del consumo di riferimento per percorso e stagione (4 percorsi, 3 stagioni).
 # DIMOSTRATIVI: non sono una calibrazione sperimentale. Si possono disattivare dal calcolatore.
+# `alphas`: quote di strada usate per i consumi del catalogo (specifica v2, §5.4). Con un'auto del
+# catalogo il consumo tiene già conto del percorso: si applica solo il correttivo di stagione.
 routes:
-  urbano:       {label: "Urbano",        ice: 1.15, bev: 1.00}
-  misto:        {label: "Misto",         ice: 1.07, bev: 1.14}
-  extraurbano:  {label: "Extraurbano",   ice: 1.00, bev: 1.18}
-  autostradale: {label: "Autostradale",  ice: 1.12, bev: 1.35}
+  urbano:       {label: "Urbano",        ice: 1.15, bev: 1.00, alphas: {urban: 1.0, extra: 0.0, highway: 0.0}}
+  misto:        {label: "Misto",         ice: 1.07, bev: 1.14, alphas: {urban: 0.5, extra: 0.5, highway: 0.0}}
+  extraurbano:  {label: "Extraurbano",   ice: 1.00, bev: 1.18, alphas: {urban: 0.0, extra: 1.0, highway: 0.0}}
+  autostradale: {label: "Autostradale",  ice: 1.12, bev: 1.35, alphas: {urban: 0.0, extra: 0.0, highway: 1.0}}
 seasons:
   media:   {label: "Media annuale", ice: 1.00, bev: 1.00}
   inverno: {label: "Inverno",       ice: 1.05, bev: 1.25}

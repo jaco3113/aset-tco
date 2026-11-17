@@ -178,6 +178,46 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .submit-row .note { margin: 0; }
 .error { padding: 14px 18px; border-radius: var(--radius-sm); background: #f7e7e3; color: var(--error); }
 
+/* ── Catalogo ─────────────────────────────────────────────── */
+.catalog-head { display: flex; justify-content: space-between; gap: 20px; }
+.demo-banner { margin-top: 14px; padding: 12px 16px; border-radius: var(--radius-sm); background: #f4ead2; color: var(--warn); font-size: 14px; }
+.demo-banner code { font-size: 13px; }
+.slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.slot {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer;
+  padding: 16px 20px; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: #fdfdfa;
+  font: inherit; color: var(--text);
+}
+.slot.active { border-color: var(--green); box-shadow: 0 0 0 3px rgba(95, 138, 99, 0.18); }
+.slot-kind { font: 700 12px/1.3 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--green); }
+.slot-name { font: 600 19px/1.3 var(--font-display); color: var(--ink); }
+.slot-meta { font-size: 13px; color: var(--muted); }
+.catalog-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 16px; align-items: end; margin-top: 22px; }
+.tool-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.tool-buttons .btn { padding: 12px 18px; font-size: 14px; }
+.car-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 20px; }
+.car {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: #fdfdfa;
+}
+.car.picked { border-color: var(--green); box-shadow: 0 0 0 3px rgba(95, 138, 99, 0.18); }
+.car.blocked { opacity: .75; }
+.car-img { height: 92px; border-radius: 10px; background: var(--tint); display: grid; place-items: center; overflow: hidden; }
+.car-img img { width: 100%; height: 100%; object-fit: cover; }
+.car-img svg { width: 82%; height: 74px; }
+.car h4 { margin: 4px 0 0; font: 600 16px/1.3 var(--font-body); color: var(--ink); }
+.car .version { font-size: 13.5px; color: var(--muted); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { font: 600 11.5px/1 var(--font-body); padding: 5px 9px; border-radius: 999px; background: var(--tint); color: var(--green-4); }
+.badge.bev { background: #dfe9dc; }
+.car .price { font: 600 17px/1.3 var(--font-display); color: var(--ink); }
+.car .cons { font-size: 13px; color: var(--muted); }
+.car .flag { font-size: 12.5px; color: var(--warn); }
+.car .btn { justify-content: center; padding: 10px 14px; font-size: 14px; margin-top: auto; }
+.car .btn.picked-btn { background: var(--green); color: #fff; box-shadow: none; }
+.from-catalog { font-size: 12px; color: var(--green); }
+input[readonly] { background: var(--tint); color: var(--green-4); }
+
 /* ── Confronto ────────────────────────────────────────────── */
 .result-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
 .result-meta { max-width: 420px; color: var(--muted); }
@@ -254,6 +294,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .calc-top { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
+  .catalog-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool-buttons { grid-column: 1 / -1; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .vehicles { grid-template-columns: minmax(0, 1fr); }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -267,6 +309,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .footer-grid > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
+  .slots, .catalog-tools { grid-template-columns: minmax(0, 1fr); }
   .section { padding-block: 52px; }
   .hero { padding-block: 48px; }
   .grid-2, .grid-3, .vehicle { grid-template-columns: minmax(0, 1fr); }

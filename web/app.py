@@ -22,14 +22,21 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from p5.catalog import load_catalog, road_class_consumption  # noqa: E402
+from p5.configurator import POWERTRAIN_LABELS  # noqa: E402
+from p5.model import MissingDataError  # noqa: E402
+from p5.parameters import load_parameters  # noqa: E402
 from p5.site_model import GROUPS, ITEMS, CarInputs, Loan, SiteInputs, WallboxInputs, compare  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 PRESETS_FILE = ROOT / "data" / "site_presets.yaml"
 REQUESTS_DIR = ROOT / "data" / "richieste"
 
-app = FastAPI(title="Termico vs Elettrico – calcolatore TCO", version="1.0.0")
+IMAGES = ROOT / "data" / "images"
+
+app = FastAPI(title="Termico vs Elettrico – calcolatore TCO", version="1.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/images", StaticFiles(directory=IMAGES), name="images")
 
 
 def load_presets() -> dict:
@@ -62,6 +69,7 @@ class CarIn(BaseModel):
     extraordinary_year: int = 1
     road_tax: list[float] = Field(default_factory=list)
     loan: Optional[LoanIn] = None
+    catalog_id: Optional[str] = None     # auto scelta dal catalogo: consumo per percorso dal catalogo
 
 
 class WallboxIn(BaseModel):
@@ -102,7 +110,7 @@ def _car(c: CarIn, financing: bool) -> CarInputs:
     loan = None
     if financing and c.loan and c.loan.capital > 0:
         loan = Loan(capital=c.loan.capital, rate=c.loan.rate_pct / 100, years=c.loan.years, fees=c.loan.fees)
-    data = c.model_dump(exclude={"loan", "road_tax"})
+    data = c.model_dump(exclude={"loan", "road_tax", "catalog_id"})
     return CarInputs(**data, road_tax=tuple(c.road_tax), loan=loan)
 
 
@@ -113,17 +121,50 @@ def build_inputs(body: ComputeIn, presets: dict) -> SiteInputs:
     if body.season not in seasons:
         raise ValueError(f"stagione non prevista: {body.season}")
     route, season = routes[body.route], seasons[body.season]
+    ice_car, bev_car = body.ice, body.bev
+    corrective = {"ice": route["ice"] * season["ice"], "bev": route["bev"] * season["bev"]}
+    if body.ice.catalog_id or body.bev.catalog_id:
+        catalog, _ = load_vehicle_catalog()
+        for kind, car in (("ice", body.ice), ("bev", body.bev)):
+            if not car.catalog_id:
+                continue
+            entry = catalog.by_id(car.catalog_id)
+            if entry.is_electric != (kind == "bev"):
+                raise ValueError(f"{entry.display_name} non è un'auto {'elettrica' if kind == 'bev' else 'termica'}")
+            consumption = catalog_consumption(entry, route["alphas"])
+            if kind == "ice":
+                ice_car = car.model_copy(update={"consumption": consumption})
+            else:
+                bev_car = car.model_copy(update={"consumption": consumption})
+            corrective[kind] = season[kind]   # il percorso è già nel consumo del catalogo
     return SiteInputs(
         years=body.years, annual_km=body.annual_km, discount_rate=body.discount_rate_pct / 100,
         public_share=body.public_share_pct / 100, price_home=body.price_home, price_public=body.price_public,
         fuel_price=body.fuel_price, charging_efficiency=body.charging_efficiency_pct / 100,
-        ice=_car(body.ice, body.financing_enabled), bev=_car(body.bev, body.financing_enabled),
+        ice=_car(ice_car, body.financing_enabled), bev=_car(bev_car, body.financing_enabled),
         wallbox=WallboxInputs(cost=body.wallbox.cost, installation=body.wallbox.installation,
                               contribution=body.wallbox.contribution, share=body.wallbox.share_pct / 100,
                               terminal_value=body.wallbox.terminal_value),
-        ice_corrective=route["ice"] * season["ice"], bev_corrective=route["bev"] * season["bev"],
+        ice_corrective=corrective["ice"], bev_corrective=corrective["bev"],
         consumption_is_real=body.consumption_is_real, bev_measured_at_grid=body.bev_measured_at_grid,
     )
+
+
+# ── Catalogo ────────────────────────────────────────────────────────────────
+
+def load_vehicle_catalog():
+    """Catalogo vero se compilato, altrimenti quello di prova (segnalato)."""
+    real = load_catalog(ROOT / "data" / "catalog.yaml")
+    if len(real):
+        return real, False
+    return load_catalog(ROOT / "data" / "demo" / "catalog_demo.yaml"), True
+
+
+def catalog_consumption(entry, alphas: dict) -> float:
+    """Consumo del catalogo pesato sulle classi di strada del percorso (l/100 km o kWh/100 km)."""
+    params = load_parameters(ROOT / "data" / "parameters.yaml")
+    mild = road_class_consumption(entry, params).mild
+    return sum(alphas[k] * mild[k] for k in alphas)
 
 
 # ── Rotte ───────────────────────────────────────────────────────────────────
@@ -148,11 +189,44 @@ def compute(body: ComputeIn) -> dict:
         inputs = build_inputs(body, p)
         be = p["breakeven"]
         result = compare(inputs, be["search_min_km"], be["search_max_km"], be["chart_max_km"])
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc).strip("'")) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     for kind in ("ice", "bev"):
         result[kind].pop("rows")
     return result
+
+
+@app.get("/api/catalog")
+def catalog() -> dict:
+    """Auto del catalogo con prezzo, consumo per percorso e dati mancanti."""
+    entries, is_demo = load_vehicle_catalog()
+    params = load_parameters(ROOT / "data" / "parameters.yaml")
+    routes = load_presets()["routes"]
+    vehicles = []
+    for e in entries.entries:
+        item = {
+            "id": e.id, "brand": e.data["brand"], "model": e.data["model"], "version": e.data["version"],
+            "powertrain": e.powertrain, "powertrain_label": POWERTRAIN_LABELS[e.powertrain],
+            "kind": "bev" if e.is_electric else "ice", "segment": e.data["segment"],
+            "body_type": e.data["body_type"], "price": e.get("price.list_eur"),
+            "price_date": e.get("price.date"), "price_source": e.get("price.source"),
+            "power_kw": e.get("power_kw"), "battery_kwh": e.get("battery_usable_kwh"),
+            "missing": list(e.missing), "consumption": None, "notes": [], "error": None,
+            "image": f"/images/{e.get('image_file')}" if e.get("image_file") and (IMAGES / e.get("image_file")).exists() else None,
+            "image_credit": e.get("image_credit"),
+        }
+        try:
+            cons = road_class_consumption(e, params)
+            item["consumption"] = {r: sum(v["alphas"][k] * cons.mild[k] for k in v["alphas"]) for r, v in routes.items()}
+            item["notes"] = list(cons.notes)
+        except MissingDataError as exc:
+            item["error"] = str(exc)
+        if item["price"] is None and not item["error"]:
+            item["error"] = "prezzo di listino mancante"
+        vehicles.append(item)
+    return {"is_demo": is_demo, "vehicles": vehicles}
 
 
 def _norm(name: str) -> str:

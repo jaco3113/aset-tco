@@ -103,6 +103,48 @@
           considera acquisto, utilizzo e rivendita sulla stessa durata e percorrenza.</p>
 
         <form id="calc-form" novalidate>
+          <div class="card catalog-card" id="catalogo">
+            <div class="catalog-head">
+              <div>
+                <p class="card-eyebrow">Le auto da confrontare</p>
+                <p class="section-text">Scegli una termica e un'elettrica dal catalogo: prezzo e consumo per il percorso
+                  scelto si compilano da soli. Oppure lascia «Inserita a mano» e usa i campi qui sotto.</p>
+              </div>
+            </div>
+            <p class="demo-banner" id="catalog-demo" hidden>Catalogo di prova: modelli e numeri inventati, solo per provare
+              il sito. Il catalogo vero va in <code>data/catalog.yaml</code>.</p>
+            <div class="slots" role="tablist" aria-label="Auto da scegliere">
+              <button type="button" class="slot active" role="tab" aria-selected="true" data-kind="ice">
+                <span class="slot-kind">Auto termica</span>
+                <span class="slot-name" id="slot-ice-name">Inserita a mano</span>
+                <span class="slot-meta" id="slot-ice-meta">Valori dello scenario di partenza</span>
+              </button>
+              <button type="button" class="slot" role="tab" aria-selected="false" data-kind="bev">
+                <span class="slot-kind">Auto elettrica</span>
+                <span class="slot-name" id="slot-bev-name">Inserita a mano</span>
+                <span class="slot-meta" id="slot-bev-meta">Valori dello scenario di partenza</span>
+              </button>
+            </div>
+            <div class="catalog-tools">
+              <label class="field"><span class="label">Segmento</span><select id="f_segment"></select></label>
+              <label class="field"><span class="label">Alimentazione</span><select id="f_powertrain"></select></label>
+              <label class="field"><span class="label">Fascia di prezzo</span>
+                <select id="f_price">
+                  <option value="">Tutte</option>
+                  <option value="0-20000">Fino a 20.000 €</option>
+                  <option value="20000-30000">20.000–30.000 €</option>
+                  <option value="30000-40000">30.000–40.000 €</option>
+                  <option value="40000-1000000">Oltre 40.000 €</option>
+                </select></label>
+              <div class="tool-buttons">
+                <button type="button" class="btn btn-outline" id="suggest">Suggerisci l'equivalente</button>
+                <button type="button" class="btn btn-outline" id="manual">Inserisci a mano</button>
+              </div>
+            </div>
+            <p class="note" id="suggest-note" hidden></p>
+            <div class="car-grid" id="car-grid"></div>
+          </div>
+
           <div class="calc-top">
             <div class="card">
               <div class="grid-2">

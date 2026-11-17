@@ -47,6 +47,12 @@ python -m uvicorn web.app:app --reload
 
 Poi apri http://127.0.0.1:8000 nel browser.
 
+- **Catalogo**: in cima al calcolatore si scelgono un'auto termica e una elettrica dal catalogo (schede con
+  silhouette o foto locale, filtri per segmento, alimentazione e prezzo, «Suggerisci l'equivalente»). Prezzo e
+  consumo si compilano da soli; il consumo è quello del catalogo per il percorso scelto (fasi WLTP per le termiche,
+  consumi reali per le elettriche, §5.4), quindi si applica solo il correttivo di stagione. Per un diesel si usa il
+  prezzo del gasolio. Le voci con dati mancanti restano visibili ma non si possono scegliere. Finché
+  `data/catalog.yaml` è vuoto si usa il catalogo di prova, segnalato. «Inserisci a mano» torna ai campi liberi.
 - **Calcolatore**: scenario di partenza (5 tipi di auto), percorso (4), stagione, km, anni e quota di ricarica
   pubblica; tariffe e tasso; tutte le voci per auto (sconto, incentivi certi nazionali, regionali e comunali,
   spese iniziali, ricavo di rivendita, consumo, manutenzione, assicurazione, parcheggi, altri costi, intervento

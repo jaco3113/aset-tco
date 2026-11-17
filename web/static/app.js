@@ -2,7 +2,8 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { presets: null, territory: null, result: null, view: "pv", charts: {}, seq: 0 };
+const state = { presets: null, territory: null, catalog: null, active: "ice", picked: { ice: null, bev: null },
+                result: null, view: "pv", charts: {}, seq: 0 };
 
 const VEHICLE_FIELDS = [
   ["price", "Prezzo d'acquisto (€)", 100],
@@ -136,14 +137,14 @@ function applyCarType() {
   const t = p.car_types[$("car_type").value];
   const s = p.sourced;
   const set = (id, v) => { $(id).value = v; };
-  set("ice_price", t.ice.price);
-  set("ice_consumption", t.ice.consumption);
-  set("ice_resale_net", Math.round(t.ice.price * s.residual_ice_5y.value));
+  const icePrice = state.picked.ice ? state.picked.ice.price : t.ice.price;
+  const bevPrice = state.picked.bev ? state.picked.bev.price : t.bev.price;
+  if (!state.picked.ice) { set("ice_price", t.ice.price); set("ice_consumption", t.ice.consumption); }
+  set("ice_resale_net", Math.round(icePrice * s.residual_ice_5y.value));
   set("ice_maintenance", s.maintenance_ice.value);
   set("ice_insurance", s.insurance_ice.value);
-  set("bev_price", t.bev.price);
-  set("bev_consumption", t.bev.consumption);
-  set("bev_resale_net", Math.round(t.bev.price * s.residual_bev_5y.value));
+  if (!state.picked.bev) { set("bev_price", t.bev.price); set("bev_consumption", t.bev.consumption); }
+  set("bev_resale_net", Math.round(bevPrice * s.residual_bev_5y.value));
   set("bev_maintenance", s.maintenance_bev.value);
   set("bev_insurance", t.bev.insurance);
 }
@@ -185,6 +186,156 @@ function regionRule() {
       "Non è applicato in automatico: riporta gli importi nel calendario.";
 }
 
+// ── Catalogo ────────────────────────────────────────────────────────────────
+const SILHOUETTES = {
+  citycar: "M14 46 Q16 30 34 28 L52 18 Q60 14 74 16 L92 18 Q104 20 110 34 L118 38 Q124 40 124 46 Z",
+  berlina: "M6 46 Q8 34 24 32 L44 20 Q52 16 66 16 L90 18 Q100 20 108 30 L126 34 Q134 36 134 46 Z",
+  suv: "M8 46 L8 30 Q10 24 20 24 L36 14 Q42 10 54 10 L98 10 Q108 10 114 20 L126 24 Q132 26 132 36 L132 46 Z",
+};
+const carName = (v) => `${v.brand} ${v.model} ${v.version}`;
+
+function silhouette(v) {
+  const path = SILHOUETTES[String(v.body_type).toLowerCase()] || SILHOUETTES.berlina;
+  const color = v.kind === "bev" ? "#5f8a63" : "#2f4d36";
+  return `<svg viewBox="0 0 140 56" role="img" aria-label="Silhouette ${escapeHtml(v.body_type)}"><path d="${path}" fill="${color}"/>
+    <circle cx="38" cy="46" r="8" fill="#1e2b21"/><circle cx="104" cy="46" r="8" fill="#1e2b21"/>
+    <circle cx="38" cy="46" r="3" fill="#e9eee2"/><circle cx="104" cy="46" r="3" fill="#e9eee2"/></svg>`;
+}
+
+function initCatalog() {
+  const c = state.catalog;
+  $("catalog-demo").hidden = !c.is_demo;
+  const segments = [...new Set(c.vehicles.map((v) => v.segment))].sort();
+  fillSelect("f_segment", [["", "Tutti"], ...segments.map((x) => [x, `Segmento ${x}`])], "");
+  fillPowertrains();
+  document.querySelectorAll(".slot").forEach((b) => b.addEventListener("click", () => setActive(b.dataset.kind)));
+  $("suggest").addEventListener("click", suggest);
+  $("manual").addEventListener("click", () => unpick(state.active));
+  renderCatalog();
+}
+
+function fillPowertrains() {
+  const pts = [...new Map(state.catalog.vehicles.filter((v) => v.kind === state.active)
+    .map((v) => [v.powertrain, v.powertrain_label])).entries()];
+  fillSelect("f_powertrain", [["", "Tutte"], ...pts], "");
+}
+
+function setActive(kind) {
+  state.active = kind;
+  document.querySelectorAll(".slot").forEach((b) => {
+    const on = b.dataset.kind === kind;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  $("suggest-note").hidden = true;
+  fillPowertrains();
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const seg = $("f_segment").value, pt = $("f_powertrain").value, price = $("f_price").value;
+  const [lo, hi] = price ? price.split("-").map(Number) : [0, Infinity];
+  const route = $("route").value;
+  const unit = state.active === "ice" ? "l/100 km" : "kWh/100 km";
+  const list = state.catalog.vehicles.filter((v) => v.kind === state.active && (!seg || v.segment === seg)
+    && (!pt || v.powertrain === pt) && (!price || (v.price != null && v.price >= lo && v.price <= hi)));
+  const picked = state.picked[state.active];
+  $("car-grid").innerHTML = list.length ? list.map((v) => {
+    const isPicked = picked && picked.id === v.id;
+    const cons = v.consumption ? `${nf(1).format(v.consumption[route])} ${unit} · percorso ${state.presets.routes[route].label.toLowerCase()}` : "";
+    return `<article class="car${isPicked ? " picked" : ""}${v.error ? " blocked" : ""}">
+      <div class="car-img">${v.image ? `<img src="${escapeHtml(v.image)}" alt="${escapeHtml(carName(v))}">` : silhouette(v)}</div>
+      <h4>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</h4>
+      <span class="version">${escapeHtml(v.version)}</span>
+      <div class="badges"><span class="badge ${v.kind}">${escapeHtml(v.powertrain_label)}</span><span class="badge">Segmento ${escapeHtml(v.segment)}</span></div>
+      <span class="price">${v.price != null ? eur(v.price, 0) : "Prezzo mancante"}</span>
+      ${cons ? `<span class="cons">${cons}</span>` : ""}
+      ${v.notes.map((n) => `<span class="flag">${escapeHtml(n[0].toUpperCase() + n.slice(1))}</span>`).join("")}
+      ${v.error ? `<span class="flag">Dato mancante: ${escapeHtml(v.error)}</span>` : ""}
+      ${v.image_credit ? `<span class="cons">Foto: ${escapeHtml(v.image_credit)}</span>` : ""}
+      <button type="button" class="btn ${isPicked ? "btn-sage picked-btn" : "btn-outline"}" data-id="${escapeHtml(v.id)}"
+        ${v.error ? "disabled" : ""}>${isPicked ? "Scelta" : v.error ? "Non disponibile" : "Scegli"}</button>
+    </article>`;
+  }).join("") : `<p class="note">Nessuna auto corrisponde ai filtri.</p>`;
+  $("car-grid").querySelectorAll("button[data-id]").forEach((b) => b.addEventListener("click", () => {
+    pick(state.catalog.vehicles.find((v) => v.id === b.dataset.id));
+  }));
+}
+
+function setConsumptionLock(kind, locked) {
+  const input = $(`${kind}_consumption`);
+  input.readOnly = locked;
+  let hint = input.parentElement.querySelector(".from-catalog");
+  if (locked && !hint) {
+    hint = document.createElement("span");
+    hint.className = "from-catalog";
+    input.parentElement.appendChild(hint);
+  }
+  if (hint) {
+    hint.hidden = !locked;
+    hint.textContent = "Dal catalogo per il percorso scelto. Per cambiarlo usa «Inserisci a mano».";
+  }
+}
+
+function updateSlot(kind) {
+  const v = state.picked[kind];
+  $(`slot-${kind}-name`).textContent = v ? carName(v) : "Inserita a mano";
+  $(`slot-${kind}-meta`).textContent = v ? `${v.powertrain_label} · segmento ${v.segment} · ${eur(v.price, 0)}`
+    : "Valori dello scenario di partenza";
+}
+
+function refreshPickedConsumption() {
+  const route = $("route").value;
+  for (const kind of ["ice", "bev"]) {
+    const v = state.picked[kind];
+    if (v) $(`${kind}_consumption`).value = +v.consumption[route].toFixed(2);
+  }
+  renderCatalog();
+}
+
+function pick(v) {
+  if (!v || v.error) return;
+  const kind = v.kind;
+  state.picked[kind] = v;
+  $(`${kind}_price`).value = v.price;
+  $(`${kind}_consumption`).value = +v.consumption[$("route").value].toFixed(2);
+  setConsumptionLock(kind, true);
+  if (kind === "ice") {
+    const t = state.presets.tariffs;
+    $("fuel_price").value = v.powertrain === "ice_diesel" ? t.fuel_diesel.value : t.fuel_petrol.value;
+  }
+  const share = state.presets.sourced[kind === "ice" ? "residual_ice_5y" : "residual_bev_5y"].value;
+  $(`${kind}_resale_net`).value = Math.round(v.price * share);
+  updateSlot(kind);
+  renderCatalog();
+  schedule();
+}
+
+function unpick(kind) {
+  state.picked[kind] = null;
+  setConsumptionLock(kind, false);
+  applyCarType();
+  updateSlot(kind);
+  renderCatalog();
+  schedule();
+}
+
+function suggest() {
+  const kind = state.active, other = state.picked[kind === "ice" ? "bev" : "ice"];
+  const note = $("suggest-note");
+  note.hidden = false;
+  if (!other) {
+    note.textContent = `Scegli prima l'auto ${kind === "ice" ? "elettrica" : "termica"}: suggerisco l'equivalente dell'altra alimentazione.`;
+    return;
+  }
+  const candidates = state.catalog.vehicles.filter((v) => v.kind === kind && !v.error);
+  if (!candidates.length) { note.textContent = "Nel catalogo non ci sono auto disponibili di questa alimentazione."; return; }
+  const score = (v) => [v.segment !== other.segment, v.body_type !== other.body_type, Math.abs((v.price ?? 1e9) - other.price)];
+  candidates.sort((a, b) => { const x = score(a), y = score(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  pick(candidates[0]);
+  note.textContent = `Suggerita: ${carName(candidates[0])} (stesso segmento, poi carrozzeria, poi prezzo più vicino a ${carName(other)}).`;
+}
+
 // ── Raccolta dei dati ───────────────────────────────────────────────────────
 function collect() {
   const years = parseInt($("years").value, 10);
@@ -195,6 +346,7 @@ function collect() {
     out.road_tax = Array.from({ length: years }, (_, i) => num(`tax_${c}_${i + 1}`));
     out.loan = Object.fromEntries(LOAN_FIELDS.map(([k]) => [k, num(`loan_${c}_${k}`)]));
     out.loan.years = Math.round(out.loan.years);
+    out.catalog_id = state.picked[c] ? state.picked[c].id : null;
     return out;
   };
   return {
@@ -244,7 +396,10 @@ function render() {
   const years = parseInt($("years").value, 10);
   const ice = r.ice, bev = r.bev, be = r.breakeven;
   const typeLabel = p.car_types[$("car_type").value].label;
-  $("result-meta").textContent = `${typeLabel} · ${years} anni · ${km(num("annual_km"))} km/anno · tasso ${nf(1).format(num("discount_rate_pct"))}% · analisi ${$("analysis_date").value}`;
+  const names = ["ice", "bev"].map((k) => state.picked[k] ? carName(state.picked[k]) : null);
+  const carsLabel = names.some(Boolean)
+    ? `${names[0] || "Termica inserita a mano"} vs ${names[1] || "elettrica inserita a mano"}` : typeLabel;
+  $("result-meta").textContent = `${carsLabel} · ${years} anni · ${km(num("annual_km"))} km/anno · tasso ${nf(1).format(num("discount_rate_pct"))}% · analisi ${$("analysis_date").value}`;
 
   $("kpi-ice").textContent = eur(ice.tco_pv);
   $("kpi-bev").textContent = eur(bev.tco_pv);
@@ -281,7 +436,9 @@ function render() {
     `Consumi applicati: ${nf(2).format(c.ice_l_100km)} L/100 km e ${nf(2).format(c.bev_kwh_100km_grid)} kWh/100 km acquistati alla rete. ` +
     `Tariffa elettrica media: ${nf(2).format(c.electricity_tariff)} €/kWh. ` +
     ($("consumption_is_real").checked ? "Consumi dichiarati reali: nessun correttivo applicato."
-      : "Percorso e stagione usano i correttivi dimostrativi dichiarati nel metodo.");
+      : (state.picked.ice || state.picked.bev)
+        ? "Per le auto del catalogo il consumo è già quello del percorso scelto: si aggiunge solo il correttivo di stagione."
+        : "Percorso e stagione usano i correttivi dimostrativi dichiarati nel metodo.");
   $("financing-note").textContent = $("financing_enabled").checked
     ? "Acquisto con prestito: capitale ricevuto, rate, spese e debito residuo entrano nei flussi. Il tasso di attualizzazione resta il costo opportunità del capitale."
     : "Acquisto senza prestito. Il tasso di attualizzazione rappresenta il costo opportunità del capitale, senza aggiungere interessi fittizi.";
@@ -436,9 +593,10 @@ async function sendReport(ev) {
 // ── Avvio ───────────────────────────────────────────────────────────────────
 async function init() {
   buildVehicleFields();
-  const [presets, territory] = await Promise.all([api("/api/presets"), api("/api/territory")]);
+  const [presets, territory, catalog] = await Promise.all([api("/api/presets"), api("/api/territory"), api("/api/catalog")]);
   state.presets = presets;
   state.territory = territory;
+  state.catalog = catalog;
   fillSelect("car_type", Object.entries(presets.car_types).map(([k, v]) => [k, v.label]), "citycar");
   fillSelect("route", Object.entries(presets.routes).map(([k, v]) => [k, v.label]), "misto");
   fillSelect("season", Object.entries(presets.seasons).map(([k, v]) => [k, v.label]), "media");
@@ -448,6 +606,7 @@ async function init() {
   updateRanges();
   setLoanEnabled();
   renderStatic();
+  initCatalog();
 
   const form = $("calc-form");
   form.addEventListener("input", (ev) => {
@@ -457,6 +616,8 @@ async function init() {
   });
   form.addEventListener("change", (ev) => {
     if (ev.target.id === "car_type") applyCarType();
+    if (ev.target.id === "route") refreshPickedConsumption();
+    if (["f_segment", "f_powertrain", "f_price"].includes(ev.target.id)) { renderCatalog(); return; }
     if (ev.target.id === "financing_enabled") setLoanEnabled();
     if (ev.target.id === "region") regionRule();
     if (ev.target.id === "tax_verified" && state.result) render();
