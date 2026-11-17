@@ -1,9 +1,10 @@
-# Parametri del progetto P5 (specifica v2). Ogni voce: min, base, max, unit, source.
+# Parametri del progetto P5 (specifica v2). Ogni voce: min, base, max, unit, source, date, note.
 #
+# Valori importati da P5_dati_TCO_2026-11-17.xlsx (fonti e note riportate come nel file).
 # Regola: un valore che non conosciamo resta `null`. Il codice non lo sostituisce mai:
 # chi lo usa riceve "parametro da compilare" (principio 2 della specifica).
 
-# Ipotesi del modello (dalla specifica, §5.4).
+# Ipotesi del modello (dalla specifica).
 model:
   extra_interp:
     min: 0.3
@@ -14,40 +15,169 @@ model:
   wltc_low_distance_km:
     base: 3.095
     unit: km
-    source: "Specifica v2 §5.4: distanza della fase Low del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
+    source: "dieselnet.com/standards/cycles/wltp.php, ciclo WLTC classe 3b (fonte non ufficiale UNECE)"
+    note: "Verificato. Classe 3a: Medium 4,721 km, High 7,124 km"
   wltc_medium_distance_km:
     base: 4.756
     unit: km
-    source: "Specifica v2 §5.4: distanza della fase Medium del ciclo WLTC classe 3 (da verificare su UNECE GTR 15)"
+    source: "dieselnet.com/standards/cycles/wltp.php, ciclo WLTC classe 3b (fonte non ufficiale UNECE)"
+    note: "Verificato"
   winter_reserve:
     base: 0.8
     unit: "-"
     source: "Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi)"
 
-# Valori di contesto: da compilare dal gruppo con la fonte.
 common:
-  r:            {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
-  fuel_price:   {min: null, base: null, max: null, unit: "€/l",   source: "da compilare"}
-  price_home:   {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
-  price_public: {min: null, base: null, max: null, unit: "€/kWh", source: "da compilare"}
-  eta_home:     {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
-  eta_public:   {min: null, base: null, max: null, unit: "-",     source: "da compilare"}
+  r:
+    min: null
+    base: null
+    max: null
+    unit: "-"
+    source: "da compilare: scelta di modello"
+    date: "2026-11-03"
+    note: "Riferimento di mercato BTP 10 anni 4,46% (Teleborsa 03/11/2026): non è un valore di r"
+  fuel_price_petrol:
+    min: 1.961
+    base: 1.961
+    max: 2.01
+    unit: "€/l"
+    source: "MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA via soldionline 1/11)"
+    date: "2026-11-14"
+    note: "Min/max = intervallo osservato 1-14/11/2026; min/max annuali da compilare"
+  fuel_price_diesel:
+    min: 2.21
+    base: 2.21
+    max: 2.241
+    unit: "€/l"
+    source: "MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA 1/11)"
+    date: "2026-11-14"
+    note: "Altre osservazioni: 10/11 2,240 (Teleborsa); 13/11 2,213 (motorimagazine)"
+  price_home:
+    min: 0.2797
+    base: 0.3163
+    max: 0.351
+    unit: "€/kWh"
+    source: "ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA)"
+    date: "2026-07-01"
+    note: "Q2 2026 30,24 c€/kWh; Q4 2026 non trovato. Tariffa notturna e mercato libero da compilare"
+  price_public:
+    min: 0.52
+    base: 0.64
+    max: 0.84
+    unit: "€/kWh"
+    source: "Osservatorio Adiconsum/TariffEV, 437 tariffe, ricarica pubblica AC (quifinanza.it)"
+    date: "2026-08"
+    note: "Usata la AC. DC: 0,73 (0,58-0,81); HPC: 0,54-0,90; media a consumo Altroconsumo 0,69 (2026-03)"
+  eta_home:
+    min: 0.84
+    base: 0.89
+    max: 0.93
+    unit: "-"
+    source: "TCS (Svizzera) / Green NCAP, 26 auto elettriche testate 2022-2025, comunicato 'perdita di carica'"
+    date: "2025-12-09"
+    note: "AC 11 kW trifase, rete → batteria, test a 23±3 °C. Dati svizzeri, non italiani"
+  eta_public:
+    min: null
+    base: null
+    max: null
+    unit: "-"
+    source: "da compilare"
+    note: "Il test TCS copre solo la ricarica AC di casa; per la ricarica pubblica DC non è stata trovata una fonte"
 
-# Valori di categoria (§6): da compilare dal gruppo con la fonte.
-# A M2 valgono per tutte le auto di un'alimentazione (ice = termiche e ibride, bev = elettriche);
-# la distinzione per segmento e il bollo/RC auto per territorio arrivano a M3.
+# Valori di categoria (§6). ice = termiche e ibride, bev = elettriche.
 category:
-  registration_cost:        {min: null, base: null, max: null, unit: "€",      source: "da compilare"}
-  wallbox_cost:             {min: null, base: null, max: null, unit: "€",      source: "da compilare"}
-  insurance_ice:            {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: per provincia)"}
-  insurance_bev:            {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: per provincia)"}
-  road_tax_ice:             {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: da kW e Regione)"}
-  road_tax_bev:             {min: null, base: null, max: null, unit: "€/anno", source: "da compilare (da M3: esenzioni regionali)"}
-  maintenance_per_km_ice:   {min: null, base: null, max: null, unit: "€/km",   source: "da compilare"}
-  maintenance_per_km_bev:   {min: null, base: null, max: null, unit: "€/km",   source: "da compilare"}
-  residual_share_ice_3y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
-  residual_share_ice_5y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
-  residual_share_ice_8y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
-  residual_share_bev_3y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
-  residual_share_bev_5y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
-  residual_share_bev_8y:    {min: null, base: null, max: null, unit: "quota del listino", source: "da compilare"}
+  registration_cost:
+    min: null
+    base: null
+    max: null
+    unit: "€"
+    source: "da compilare"
+    date: "2026-03-02"
+    note: "automobilista.it non riporta importi; IPT varia per provincia"
+  wallbox_cost:
+    min: 1000
+    base: null
+    max: 2400
+    unit: "€"
+    source: "auto.it, 'Ricarica domestica elettrica: quanto costa davvero' (stima indicativa di mercato, apparecchio + installazione, IVA esclusa)"
+    date: "2026-05-14"
+    note: "Base da compilare. Solo apparecchio: 399-1.380 € (it.motor1.com). Più caro in condominio"
+  insurance_ice:
+    base: 422
+    unit: "€/anno"
+    source: "IVASS IPER Q2 2026, media nazionale (Teleborsa 24/09/2026)"
+    date: "2026-09-24"
+    note: "Mediana delle province 396 €. Da M3: per provincia"
+  insurance_bev:
+    min: null
+    base: null
+    max: null
+    unit: "€/anno"
+    source: "da compilare"
+    note: "Manca il coefficiente elettrica/termica"
+  road_tax_ice:
+    min: null
+    base: null
+    max: null
+    unit: "€/anno"
+    source: "da compilare (da M3: tabella ACI per kW in data/territory.yaml)"
+  road_tax_bev:
+    min: null
+    base: null
+    max: null
+    unit: "€/anno"
+    source: "da compilare (da M3: regole regionali in data/territory.yaml)"
+  maintenance_per_km_ice:
+    min: null
+    base: null
+    max: null
+    unit: "€/km"
+    source: "da compilare"
+    note: "Disponibile solo in €/anno: 314 €/anno termico (benzina e diesel insieme), survey Sicurauto 2019 via AutoScout24.it (2026-05-11)"
+  maintenance_per_km_bev:
+    min: null
+    base: null
+    max: null
+    unit: "€/km"
+    source: "da compilare"
+    note: "Disponibile solo in €/anno: 182 €/anno elettrica, survey Sicurauto 2019 via AutoScout24.it (2026-05-11)"
+  residual_share_ice_3y:
+    min: null
+    base: null
+    max: null
+    unit: "quota del listino"
+    source: "da compilare"
+    note: "Disponibili 2 anni: 0,984 benzina (carVertical 2023) e 4 anni: 0,69 benzina (AutoUncle 2026)"
+  residual_share_ice_5y:
+    base: 0.764
+    unit: "quota del listino"
+    source: "carVertical via Sicurauto.it, dati richieste storico veicolo di clienti italiani (campione non indicato)"
+    date: "2023-11-16"
+    note: "Valore della benzina. Diesel 0,628, ibrida 0,630. Dato di 3 anni fa"
+  residual_share_ice_8y:
+    min: null
+    base: null
+    max: null
+    unit: "quota del listino"
+    source: "da compilare"
+    note: "Disponibile 10 anni: 0,494 benzina, 0,363 diesel, 0,395 ibrida (carVertical 2023)"
+  residual_share_bev_3y:
+    min: null
+    base: null
+    max: null
+    unit: "quota del listino"
+    source: "da compilare"
+    note: "Disponibili 2 anni: 0,825 (carVertical 2023) e 4 anni: 0,51 (AutoUncle 2026)"
+  residual_share_bev_5y:
+    base: 0.539
+    unit: "quota del listino"
+    source: "carVertical via Sicurauto.it, dati richieste storico veicolo di clienti italiani (campione non indicato)"
+    date: "2023-11-16"
+    note: "Dato di 3 anni fa"
+  residual_share_bev_8y:
+    min: null
+    base: null
+    max: null
+    unit: "quota del listino"
+    source: "da compilare"
+    note: "Disponibile 10 anni: 0,338 (carVertical 2023)"

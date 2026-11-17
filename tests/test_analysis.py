@@ -46,10 +46,13 @@ def test_winter_feasibility(ctx):
 def test_sensitivity_rows(ctx):
     out = sensitivity(ctx["t"], ctx["e"], ctx["answers"], ctx["params"], ctx["profiles"])
     keys = {r["key"] for r in out["rows"]}
-    assert "common.fuel_price" in keys and "model.extra_interp" in keys
-    fuel = next(r for r in out["rows"] if r["key"] == "common.fuel_price")
-    # carburante più caro → l'elettrica guadagna (ΔTCO scende)
-    assert fuel["high_tco_shift"] < 0 < fuel["low_tco_shift"]
+    assert "common.fuel_price_petrol" in keys and "model.extra_interp" in keys
+    fuel = next(r for r in out["rows"] if r["key"] == "common.fuel_price_petrol")
+    # carburante più caro → l'elettrica guadagna (ΔTCO scende); il minimo reale coincide con il base
+    assert fuel["high_tco_shift"] < 0
+    assert fuel["low_tco_shift"] == pytest.approx(0)
+    home = next(r for r in out["rows"] if r["key"] == "common.price_home")
+    assert home["low_tco_shift"] < 0 < home["high_tco_shift"]
     unaffected = next(r for r in out["rows"] if r["key"] == "category.residual_share_ice_3y")
     assert unaffected["impact_tco"] == pytest.approx(0)   # gli anni scelti sono 5
 

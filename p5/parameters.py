@@ -21,7 +21,7 @@ import yaml
 
 from .model import MissingDataError
 
-_ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "note"}
+_ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "date", "note"}
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ class ParamSpec:
     unit: str
     source: str
     note: str = ""
+    date: str = ""
 
     @property
     def key(self) -> str:
@@ -120,7 +121,8 @@ def _parse(group: str, name: str, raw) -> ParamSpec:
         if values["max"] is not None and values["base"] > values["max"]:
             raise ValueError(f"{key}: base maggiore di max")
     return ParamSpec(group=group, name=name, unit=str(raw.get("unit") or ""),
-                     source=str(raw.get("source") or ""), note=str(raw.get("note") or ""), **values)
+                     source=str(raw.get("source") or ""), note=str(raw.get("note") or ""),
+                     date=str(raw.get("date") or ""), **values)
 
 
 def _number_or_none(key: str, value) -> Optional[float]:

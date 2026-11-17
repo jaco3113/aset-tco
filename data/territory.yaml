@@ -1,0 +1,513 @@
+# Territorio (specifica v2, §5.5 e §6): bollo, RC auto, comuni. Usato da M3.
+# Importato da P5_dati_TCO_2026-11-17.xlsx: fonti e note come nel file. Valori mancanti = null.
+source_file: P5_dati_TCO_2026-11-17.xlsx
+road_tax_ice:
+  note: 'Valori ACI di riferimento: alcune regioni applicano tariffe diverse (es. Campania/Abruzzo 3,12 €/kW, Bolzano
+    1,96 €/kW secondo fonti secondarie). Tabella per regione da compilare.'
+  by_euro_class:
+  - euro_class: Euro 0
+    eur_per_kw_up_to_100: 3
+    eur_per_kw_above_100: 4.5
+    source: ACI lautomobile.aci.it, valori di riferimento (regioni possono variare)
+    date: 2026 (data pagina non indicata)
+  - euro_class: Euro 1
+    eur_per_kw_up_to_100: 2.9
+    eur_per_kw_above_100: 4.35
+    source: ACI lautomobile.aci.it, valori di riferimento (regioni possono variare)
+    date: 2026 (data pagina non indicata)
+  - euro_class: Euro 2
+    eur_per_kw_up_to_100: 2.8
+    eur_per_kw_above_100: 4.2
+    source: ACI lautomobile.aci.it, valori di riferimento (regioni possono variare)
+    date: 2026 (data pagina non indicata)
+  - euro_class: Euro 3
+    eur_per_kw_up_to_100: 2.7
+    eur_per_kw_above_100: 4.05
+    source: ACI lautomobile.aci.it, valori di riferimento (regioni possono variare)
+    date: 2026 (data pagina non indicata)
+  - euro_class: Euro 4/5/6
+    eur_per_kw_up_to_100: 2.58
+    eur_per_kw_above_100: 3.87
+    source: ACI lautomobile.aci.it, valori di riferimento (regioni possono variare)
+    date: 2026 (data pagina non indicata)
+  superbollo:
+    eur_per_kw_above_185: 20
+    note: 'Riduzione con l''anzianità. Fonti secondarie (dequo, smartworld, segugio): verificare su ACI'
+    date: '2026'
+road_tax_bev:
+  national_rule:
+    exemption_years: 5
+    then_share: 0.25
+    note: 'Regola nazionale: esenzione 5 anni dalla prima immatricolazione, poi 25%. Fonte ufficiale ACI/regioni
+      non verificata.'
+  regions:
+  - regions:
+    - Lombardia
+    rule: Esenzione permanente
+    source: go-electra, quotidianomotori.it (22/10/2026)
+    verification: Secondaria, verificare regione.lombardia.it
+    permanent: true
+  - regions:
+    - Piemonte
+    rule: Esenzione permanente
+    source: go-electra, quotidianomotori.it
+    verification: Secondaria
+    permanent: true
+  - regions:
+    - Valle d'Aosta
+    rule: 8 anni poi 25%
+    source: go-electra
+    verification: Secondaria, da verificare
+    exemption_years: 8
+    then_share: 0.25
+  - regions:
+    - Campania
+    rule: '5 anni poi 25% (alcune fonti: fino a 8)'
+    source: money.it, auto.it
+    verification: 'Discordante: da verificare'
+    exemption_years: 5
+    then_share: 0.25
+  - regions:
+    - Abruzzo
+    - Basilicata
+    - Calabria
+    - Emilia-Romagna
+    - Friuli VG
+    - Lazio
+    - Liguria
+    - Marche
+    - Molise
+    - Puglia
+    - Sardegna
+    - Sicilia
+    - Toscana
+    - Umbria
+    - Veneto
+    rule: 5 anni esenzione poi 25%
+    source: motorimagazine.it
+    verification: Secondaria
+    exemption_years: 5
+    then_share: 0.25
+  - regions:
+    - Bolzano/Trento
+    - Trentino-AA
+    rule: da compilare
+    source: da compilare
+    verification: Non chiaro
+insurance:
+  values:
+  - scope: Italia (media)
+    premium_eur: 422
+    raw: null
+    source: IVASS IPER Q2 2026 (Teleborsa 24/09/2026)
+    date: 2026-Q2
+    note: Mediana province 396; +1,6% a/a
+  - scope: Italia Q4 2025
+    premium_eur: 432
+    raw: null
+    source: assicurazione.it
+    date: 2025-Q4
+    note: null
+  - scope: Napoli vs Aosta
+    premium_eur: null
+    raw: +255 rispetto ad Aosta
+    source: IVASS IPER Q2 2026
+    date: 2026-Q2
+    note: Premio di Aosta non riportato
+  - scope: Lombardia
+    premium_eur: 414.29
+    raw: null
+    source: Segugio.it (preventivi, non IVASS)
+    date: 2026-09
+    note: Fonte diversa da IVASS
+  - scope: Milano
+    premium_eur: 431.34
+    raw: null
+    source: Segugio.it
+    date: 2026-09
+    note: idem
+  - scope: Sondrio
+    premium_eur: 361.48
+    raw: null
+    source: Segugio.it
+    date: 2026-09
+    note: idem
+  - scope: Napoli (Q2 2025)
+    premium_eur: 597.6
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: Piu' cara
+  - scope: Prato (Q2 2025)
+    premium_eur: 586.7
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: null
+  - scope: Caserta (Q2 2025)
+    premium_eur: 532.4
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: null
+  - scope: Milano (Q2 2025)
+    premium_eur: 399.7
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: Valore 'circa' nella fonte
+  - scope: Oristano (Q2 2025)
+    premium_eur: 311
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: null
+  - scope: Potenza (Q2 2025)
+    premium_eur: 304.6
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: null
+  - scope: Enna (Q2 2025)
+    premium_eur: 298.9
+    raw: null
+    source: IVASS IPER Q2 2025 (auto.it 03/10/2025)
+    date: 2025-Q2
+    note: Piu' economica
+  - scope: Tabella 107 province IVASS
+    premium_eur: null
+    raw: da compilare
+    source: 'Report IPER IVASS (ivass.it): da qui non raggiungibile'
+    date: null
+    note: null
+  - scope: Coefficiente elettrico/termico
+    premium_eur: null
+    raw: da compilare
+    source: da compilare
+    date: da compilare
+    note: null
+  note: Manca la tabella delle 107 province IVASS e il coefficiente elettrica/termica.
+municipalities:
+- name: Torino
+  province: TO
+  region: Piemonte
+- name: Vercelli
+  province: VC
+  region: Piemonte
+- name: Novara
+  province: 'NO'
+  region: Piemonte
+- name: Cuneo
+  province: CN
+  region: Piemonte
+- name: Asti
+  province: AT
+  region: Piemonte
+- name: Alessandria
+  province: AL
+  region: Piemonte
+- name: Biella
+  province: BI
+  region: Piemonte
+- name: Verbania
+  province: VB
+  region: Piemonte
+- name: Aosta
+  province: AO
+  region: Valle d'Aosta
+- name: Milano
+  province: MI
+  region: Lombardia
+- name: Bergamo
+  province: BG
+  region: Lombardia
+- name: Brescia
+  province: BS
+  region: Lombardia
+- name: Como
+  province: CO
+  region: Lombardia
+- name: Cremona
+  province: CR
+  region: Lombardia
+- name: Lecco
+  province: LC
+  region: Lombardia
+- name: Lodi
+  province: LO
+  region: Lombardia
+- name: Mantova
+  province: MN
+  region: Lombardia
+- name: Monza
+  province: MB
+  region: Lombardia
+- name: Pavia
+  province: PV
+  region: Lombardia
+- name: Sondrio
+  province: SO
+  region: Lombardia
+- name: Varese
+  province: VA
+  region: Lombardia
+- name: Bolzano
+  province: BZ
+  region: Trentino-Alto Adige
+- name: Trento
+  province: TN
+  region: Trentino-Alto Adige
+- name: Venezia
+  province: VE
+  region: Veneto
+- name: Belluno
+  province: BL
+  region: Veneto
+- name: Padova
+  province: PD
+  region: Veneto
+- name: Rovigo
+  province: RO
+  region: Veneto
+- name: Treviso
+  province: TV
+  region: Veneto
+- name: Verona
+  province: VR
+  region: Veneto
+- name: Vicenza
+  province: VI
+  region: Veneto
+- name: Trieste
+  province: TS
+  region: Friuli-Venezia Giulia
+- name: Gorizia
+  province: GO
+  region: Friuli-Venezia Giulia
+- name: Pordenone
+  province: PN
+  region: Friuli-Venezia Giulia
+- name: Udine
+  province: UD
+  region: Friuli-Venezia Giulia
+- name: Genova
+  province: GE
+  region: Liguria
+- name: Imperia
+  province: IM
+  region: Liguria
+- name: La Spezia
+  province: SP
+  region: Liguria
+- name: Savona
+  province: SV
+  region: Liguria
+- name: Bologna
+  province: BO
+  region: Emilia-Romagna
+- name: Ferrara
+  province: FE
+  region: Emilia-Romagna
+- name: Forli
+  province: FC
+  region: Emilia-Romagna
+- name: Modena
+  province: MO
+  region: Emilia-Romagna
+- name: Parma
+  province: PR
+  region: Emilia-Romagna
+- name: Piacenza
+  province: PC
+  region: Emilia-Romagna
+- name: Ravenna
+  province: RA
+  region: Emilia-Romagna
+- name: Reggio Emilia
+  province: RE
+  region: Emilia-Romagna
+- name: Rimini
+  province: RN
+  region: Emilia-Romagna
+- name: Firenze
+  province: FI
+  region: Toscana
+- name: Arezzo
+  province: AR
+  region: Toscana
+- name: Grosseto
+  province: GR
+  region: Toscana
+- name: Livorno
+  province: LI
+  region: Toscana
+- name: Lucca
+  province: LU
+  region: Toscana
+- name: Massa
+  province: MS
+  region: Toscana
+- name: Pisa
+  province: PI
+  region: Toscana
+- name: Pistoia
+  province: PT
+  region: Toscana
+- name: Prato
+  province: PO
+  region: Toscana
+- name: Siena
+  province: SI
+  region: Toscana
+- name: Perugia
+  province: PG
+  region: Umbria
+- name: Terni
+  province: TR
+  region: Umbria
+- name: Ancona
+  province: AN
+  region: Marche
+- name: Ascoli Piceno
+  province: AP
+  region: Marche
+- name: Fermo
+  province: FM
+  region: Marche
+- name: Macerata
+  province: MC
+  region: Marche
+- name: Pesaro
+  province: PU
+  region: Marche
+- name: Roma
+  province: RM
+  region: Lazio
+- name: Frosinone
+  province: FR
+  region: Lazio
+- name: Latina
+  province: LT
+  region: Lazio
+- name: Rieti
+  province: RI
+  region: Lazio
+- name: Viterbo
+  province: VT
+  region: Lazio
+- name: L'Aquila
+  province: AQ
+  region: Abruzzo
+- name: Chieti
+  province: CH
+  region: Abruzzo
+- name: Pescara
+  province: PE
+  region: Abruzzo
+- name: Teramo
+  province: TE
+  region: Abruzzo
+- name: Campobasso
+  province: CB
+  region: Molise
+- name: Isernia
+  province: IS
+  region: Molise
+- name: Napoli
+  province: NA
+  region: Campania
+- name: Avellino
+  province: AV
+  region: Campania
+- name: Benevento
+  province: BN
+  region: Campania
+- name: Caserta
+  province: CE
+  region: Campania
+- name: Salerno
+  province: SA
+  region: Campania
+- name: Bari
+  province: BA
+  region: Puglia
+- name: Barletta
+  province: BT
+  region: Puglia
+- name: Brindisi
+  province: BR
+  region: Puglia
+- name: Foggia
+  province: FG
+  region: Puglia
+- name: Lecce
+  province: LE
+  region: Puglia
+- name: Taranto
+  province: TA
+  region: Puglia
+- name: Potenza
+  province: PZ
+  region: Basilicata
+- name: Matera
+  province: MT
+  region: Basilicata
+- name: Catanzaro
+  province: CZ
+  region: Calabria
+- name: Cosenza
+  province: CS
+  region: Calabria
+- name: Crotone
+  province: KR
+  region: Calabria
+- name: Reggio Calabria
+  province: RC
+  region: Calabria
+- name: Vibo Valentia
+  province: VV
+  region: Calabria
+- name: Palermo
+  province: PA
+  region: Sicilia
+- name: Agrigento
+  province: AG
+  region: Sicilia
+- name: Caltanissetta
+  province: CL
+  region: Sicilia
+- name: Catania
+  province: CT
+  region: Sicilia
+- name: Enna
+  province: EN
+  region: Sicilia
+- name: Messina
+  province: ME
+  region: Sicilia
+- name: Ragusa
+  province: RG
+  region: Sicilia
+- name: Siracusa
+  province: SR
+  region: Sicilia
+- name: Trapani
+  province: TP
+  region: Sicilia
+- name: Cagliari
+  province: CA
+  region: Sardegna
+- name: Sassari
+  province: SS
+  region: Sardegna
+- name: Nuoro
+  province: NU
+  region: Sardegna
+- name: Oristano
+  province: OR
+  region: Sardegna
+- name: Sud Sardegna
+  province: SU
+  region: Sardegna
+municipalities_source: 'Elenco compilato da conoscenza generale (non da fonte consultata): verificare con ISTAT.
+  Riordino delle province sarde (2025) e Forli-Cesena/Monza da controllare'

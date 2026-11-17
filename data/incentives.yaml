@@ -1,0 +1,49 @@
+# Incentivi 2026 (specifica v2, §9 opzioni). Da verificare su ecobonus.mimit.gov.it.
+# Stato al 22/10/2026: nessun contributo statale disponibile per l'acquisto di auto (bonus PNRR esaurito).
+source_file: P5_dati_TCO_2026-11-17.xlsx
+items:
+- item: Contributo statale acquisto auto 2026
+  value: Nessuno
+  source: quotidianomotori.it
+  date: '2026-10-22'
+  note: Secondaria; verificare ecobonus.mimit.gov.it
+- item: Bonus PNRR auto elettriche - ISEE fino a 30.000 €
+  value: 11.000 €
+  source: quotidianomotori.it
+  date: '2026-10-22'
+  note: ESAURITO (aperto 22/10/2025, finito in ~24h, >55.000 voucher)
+- item: Bonus PNRR - ISEE 30.000-40.000 €
+  value: 9.000 €
+  source: quotidianomotori.it
+  date: '2026-10-22'
+  note: 'Requisiti: rottamazione fino a Euro 5, residenza in area urbana funzionale ISTAT. Tetto prezzo: da compilare'
+- item: Fondi residui bonus
+  value: 296.127 € (55.728 voucher)
+  source: quotidianomotori.it
+  date: '2026-10-22'
+  note: Voucher non usati tornano dopo 30 giorni
+- item: Retrofit GPL/metano
+  value: 400 € GPL, 800 € metano (4 mln €)
+  source: quotidianomotori.it (DPCM 10/06/2026)
+  date: 2026-07-29 apertura
+  note: M1 almeno Euro 3
+- item: Moto/scooter elettrici
+  value: 40% fino a 4.000 € con rottamazione; 30% fino a 3.000 € senza
+  source: quotidianomotori.it (DPCM 10/06/2026)
+  date: '2026'
+  note: null
+- item: Veicoli commerciali N1/N2
+  value: da 2.000 a 20.000 € in base alla massa
+  source: quotidianomotori.it (DPCM 10/06/2026)
+  date: '2026-06-26'
+  note: null
+- item: 'Bollo: esenzione 1 auto fino a 80 kW (benzina/diesel)'
+  value: DL 162/2026
+  source: quotidianomotori.it (DPCM 10/06/2026)
+  date: '2026-10-22'
+  note: Da verificare, citato da una sola fonte
+- item: Incentivi 2027
+  value: Non deciso
+  source: quotidianomotori.it (DPCM 10/06/2026)
+  date: '2026-10-22'
+  note: null

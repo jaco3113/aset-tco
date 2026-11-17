@@ -33,8 +33,8 @@ VERDICT_TEXT = {
 def evaluate(thermal_entry: CatalogEntry, electric_entry: CatalogEntry, answers, params: Parameters,
              profiles) -> dict:
     """D* e ΔTCO attualizzato (elettrica − termica) per un insieme di parametri."""
-    from .configurator import build_common, build_vehicle   # import locale: evita il ciclo
-    setup = build_common(answers, params, profiles)
+    from .configurator import build_common, build_vehicle, fuel_for   # import locale: evita il ciclo
+    setup = build_common(answers, params, profiles, fuel_for(thermal_entry))
     thermal, _, _ = build_vehicle(thermal_entry, setup, answers, params)
     electric, _, _ = build_vehicle(electric_entry, setup, answers, params)
     be = breakeven(thermal, electric, setup.common)
@@ -240,12 +240,12 @@ def winter_feasibility(electric_entry: CatalogEntry, longest_trip_km: float, par
 
 def home_charging_value(entry_a: CatalogEntry, entry_b: CatalogEntry, answers, params: Parameters, profiles) -> dict:
     """Differenza di costo dell'elettrica tra la ricarica indicata e nessuna ricarica a casa (§10.7)."""
-    from .configurator import build_common, build_vehicle
-    _, electric = _order(entry_a, entry_b)
-    with_home = build_common(answers, params, profiles)
+    from .configurator import build_common, build_vehicle, fuel_for
+    thermal, electric = _order(entry_a, entry_b)
+    with_home = build_common(answers, params, profiles, fuel_for(thermal))
     vehicle, _, _ = build_vehicle(electric, with_home, answers, params)
     no_home_answers = replace(answers, parking="street", work_charging=False, wallbox=False)
-    no_home = build_common(no_home_answers, params, profiles)
+    no_home = build_common(no_home_answers, params, profiles, fuel_for(thermal))
     vehicle_0, _, _ = build_vehicle(electric, no_home, no_home_answers, params)
     annual_with = annual_tco(vehicle, with_home.common)
     annual_without = annual_tco(vehicle_0, no_home.common)

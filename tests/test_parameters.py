@@ -16,9 +16,9 @@ def test_project_parameters_load():
 
 def test_null_value_is_never_filled():
     params = load_parameters(ROOT / "data" / "parameters.yaml")
-    assert "common.fuel_price" in params.missing()
-    with pytest.raises(MissingDataError, match="parametro da compilare: common.fuel_price"):
-        params.value("common.fuel_price")
+    assert "common.r" in params.missing()
+    with pytest.raises(MissingDataError, match="parametro da compilare: common.r"):
+        params.value("common.r")
 
 
 @pytest.mark.parametrize("raw, message", [

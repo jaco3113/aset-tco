@@ -51,7 +51,8 @@ STATUS_TEXT = {
     "equal": "costi identici",
 }
 PARAM_LABELS = {
-    "common.r": "Tasso di sconto", "common.fuel_price": "Prezzo carburante",
+    "common.r": "Tasso di sconto", "common.fuel_price_petrol": "Prezzo benzina",
+    "common.fuel_price_diesel": "Prezzo gasolio",
     "common.price_home": "Prezzo elettricità a casa", "common.price_public": "Prezzo elettricità pubblica",
     "common.eta_home": "Rendimento ricarica a casa", "common.eta_public": "Rendimento ricarica pubblica",
     "category.registration_cost": "Immatricolazione e messa su strada", "category.wallbox_cost": "Wallbox",
@@ -846,8 +847,9 @@ if S.step == 5:
             setup = result["setup"]
             rows = []
             for u in setup.used_values + t["used"] + e["used"]:
-                label = plabel(u.label) if "." in u.label else u.label
-                rows.append({"Dato": label, "Valore": num(u.value, 4 if abs(u.value) < 1 else 0), "Unità": u.unit,
+                label = plabel(u.label) if u.label.split(".")[0] in ("common", "category", "model") else u.label
+                digits = 4 if abs(u.value) < 1 else 3 if abs(u.value) < 10 else 0
+                rows.append({"Dato": label, "Valore": num(u.value, digits), "Unità": u.unit,
                              "Fonte": ("⚠ " if u.label in borrowed else "") + u.source})
             st.dataframe(pd.DataFrame(rows).drop_duplicates(), hide_index=True, width="stretch")
             if borrowed:

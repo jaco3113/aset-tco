@@ -32,7 +32,8 @@ def data():
 
 
 def test_borrowed_values_are_tracked(data):
-    assert "common.fuel_price" in data["borrowed"]
+    assert "common.r" in data["borrowed"]
+    assert "common.fuel_price_petrol" not in data["borrowed"]   # ora c'è il dato reale
     assert "model.extra_interp" not in data["borrowed"]
 
 

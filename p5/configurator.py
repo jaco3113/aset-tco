@@ -142,7 +142,12 @@ class Setup:
     notes: list[str] = field(default_factory=list)
 
 
-def build_common(answers: Answers, params: Parameters, profiles: Profiles) -> Setup:
+def fuel_for(entry: Optional[CatalogEntry]) -> str:
+    """Carburante dell'auto termica: diesel per le diesel, benzina per benzina e ibride."""
+    return "diesel" if entry is not None and entry.powertrain == "ice_diesel" else "petrol"
+
+
+def build_common(answers: Answers, params: Parameters, profiles: Profiles, fuel: str = "petrol") -> Setup:
     used: list[UsedValue] = []
     notes: list[str] = []
     src = profiles.source
@@ -181,10 +186,14 @@ def build_common(answers: Answers, params: Parameters, profiles: Profiles) -> Se
     if years not in profiles.data["years"]["options"]:
         raise ValueError(f"anni di possesso non previsti: {years}")
 
+    if fuel not in ("petrol", "diesel"):
+        raise ValueError(f"carburante non previsto: {fuel}")
     values = {}
-    for name in ("r", "fuel_price", "price_home", "price_public", "eta_home", "eta_public"):
-        values[name] = params.value(f"common.{name}")
-        used.append(_used(params.spec(f"common.{name}")))
+    names = {"r": "r", "fuel_price": f"fuel_price_{fuel}", "price_home": "price_home",
+             "price_public": "price_public", "eta_home": "eta_home", "eta_public": "eta_public"}
+    for field_name, param in names.items():
+        values[field_name] = params.value(f"common.{param}")
+        used.append(_used(params.spec(f"common.{param}")))
 
     common = CommonParams(
         T=years, adt_km=adt_km,
@@ -279,7 +288,7 @@ def compare(entry_a: CatalogEntry, entry_b: CatalogEntry, answers: Answers,
     if entry_a.is_electric == entry_b.is_electric:
         raise ValueError("serve un'auto termica (o ibrida) e un'auto elettrica")
     thermal_entry, electric_entry = (entry_b, entry_a) if entry_a.is_electric else (entry_a, entry_b)
-    setup = build_common(answers, params, profiles)
+    setup = build_common(answers, params, profiles, fuel_for(thermal_entry))
     thermal, used_t, notes_t = build_vehicle(thermal_entry, setup, answers, params)
     electric, used_e, notes_e = build_vehicle(electric_entry, setup, answers, params)
     common = setup.common
@@ -353,7 +362,8 @@ def verdict_sentence(result: dict) -> str:
 
 
 def _used(spec: ParamSpec) -> UsedValue:
-    return UsedValue(spec.key, spec.base, spec.unit, spec.source)
+    source = spec.source + (f" ({spec.date})" if spec.date else "")
+    return UsedValue(spec.key, spec.base, spec.unit, source)
 
 
 def _replace(answers: Answers, **changes) -> Answers:

@@ -4,7 +4,8 @@
 
 common:
   r:            {min: 0.0,  base: 0.01, max: 0.03, unit: "-",     source: "DATO DI PROVA INVENTATO"}
-  fuel_price:   {min: 1.6,  base: 1.8,  max: 2.0,  unit: "€/l",   source: "DATO DI PROVA INVENTATO"}
+  fuel_price_petrol: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO"}
+  fuel_price_diesel: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO"}
   price_home:   {min: 0.18, base: 0.22, max: 0.30, unit: "€/kWh", source: "DATO DI PROVA INVENTATO"}
   price_public: {min: 0.40, base: 0.45, max: 0.70, unit: "€/kWh", source: "DATO DI PROVA INVENTATO"}
   eta_home:     {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO"}

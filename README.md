@@ -20,6 +20,21 @@ La specifica completa è in [`docs/specifica_v2.md`](docs/specifica_v2.md).
 `tests/fixtures/catalog_test.yaml`, un catalogo di prova con la stessa struttura e numeri
 dichiaratamente inventati, e il test sul catalogo vero viene saltato con un messaggio.
 
+## Dati importati
+
+Da `P5_dati_TCO_2026-11-17.xlsx` (17/11/2026), con fonte, data e note così come nel file:
+
+| File | Contenuto | Stato |
+|---|---|---|
+| `data/parameters.yaml` | prezzi benzina e gasolio, elettricità a casa e pubblica (AC), rendimento di ricarica a casa, RC auto media, quota residua a 5 anni, distanze WLTC verificate | in uso |
+| `data/territory.yaml` | tabella ACI del bollo per classe Euro, regole regionali per le elettriche, premi RC auto noti, 107 capoluoghi | per M3 |
+| `data/incentives.yaml` | incentivi 2026 (nessun contributo statale disponibile al 22/10/2026) | per M3 |
+| `data/climate_monthly_temp.csv` | capoluoghi; per 21 c'è solo la media annua, le medie mensili mancano | per M3 |
+
+Ancora `null` (il configuratore li prende dai dati di prova, segnalandoli): tasso di sconto r,
+rendimento della ricarica pubblica, immatricolazione, valore base della wallbox, assicurazione
+dell'elettrica, bollo, manutenzione in €/km, quote residue a 3 e 8 anni. Il catalogo veicoli manca.
+
 ## Avvio
 
 Dalla cartella `p5_v2`:
@@ -171,13 +186,16 @@ di decidere in autonomia l'impostazione ("fai tu").
 3. Il catalogo v0.2 citato dalla specifica non era disponibile. Invece di ricostruirlo, l'agente ha
    scritto il caricatore secondo lo schema della §7 e un catalogo di prova con numeri inventati che
    riproduce i casi della §14.3 (7 voci, 3 elettriche, Sandero senza WLTP, Yaris con il solo combinato).
-4. M4 è stato fatto prima di M3 su richiesta del gruppo («aggiungi tutto»), per avere subito
+4. I dati del file del 17/11/2026 sono stati importati senza completarli: dove il file dice
+   «da compilare» il valore resta `null`. Il prezzo del carburante è ora distinto tra benzina e gasolio
+   (le ibride usano la benzina); per la ricarica pubblica si usa la tariffa AC.
+5. M4 è stato fatto prima di M3 su richiesta del gruppo («aggiungi tutto»), per avere subito
    tutti i grafici della versione precedente.
-5. M2 è partito prima di avere il catalogo v0.2, su richiesta del gruppo, usando dati di prova
+6. M2 è partito prima di avere il catalogo v0.2, su richiesta del gruppo, usando dati di prova
    dichiarati come tali nell'interfaccia.
-6. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
+7. I valori di contesto (prezzi dell'energia, tasso di sconto, rendimenti) sono `null` in
    `data/parameters.yaml`: vanno compilati dal gruppo con la fonte.
-7. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
+8. Nomi dei campi del catalogo non specificati nel dettaglio dalla §7 (fasi WLTP
    `low/medium/high/extra_high/combined`, consumi reali `city_mild/highway_mild/...`): scelti dall'agente
    seguendo la §5.4. **Da confrontare con il file v0.2**: se i nomi differiscono, va adattato il caricatore.
 
