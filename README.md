@@ -35,6 +35,36 @@ Ancora `null` (il configuratore li prende dai dati di prova, segnalandoli): tass
 rendimento della ricarica pubblica, immatricolazione, valore base della wallbox, assicurazione
 dell'elettrica, bollo, manutenzione in €/km, quote residue a 3 e 8 anni. Il catalogo veicoli manca.
 
+## Il sito «Termico vs Elettrico»
+
+Il sito pubblico del progetto, con l'aspetto delle schermate in `docs/riferimenti_design/`:
+home, calcolatore, confronto, voci di costo, metodo, FAQ e richiesta di report.
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn web.app:app --reload
+```
+
+Poi apri http://127.0.0.1:8000 nel browser.
+
+- **Calcolatore**: scenario di partenza (5 tipi di auto), percorso (4), stagione, km, anni e quota di ricarica
+  pubblica; tariffe e tasso; tutte le voci per auto (sconto, incentivi certi nazionali, regionali e comunali,
+  spese iniziali, ricavo di rivendita, consumo, manutenzione, assicurazione, parcheggi, altri costi, intervento
+  straordinario); wallbox; prestito opzionale; Regione e calendario del bollo anno per anno.
+- **Confronto**: TCO attualizzati, differenza, soglia di pareggio; tabella delle voci in valore attuale o nominale
+  con TCO, EAC e costo per km; composizione del costo; curva del pareggio (bisezione tra 1.000 e 100.000 km/anno).
+- **Calcoli**: `p5/site_model.py`, testato in `tests/test_site_model.py` sui numeri del mockup.
+- **Valori iniziali**: `data/site_presets.yaml`. Prezzi dell'energia, rendimento di ricarica, RC auto, manutenzione
+  annua e quote residue vengono dal file dati del 17/11/2026, con la fonte mostrata nella pagina; prezzi e consumi
+  per segmento, assicurazione BEV e correttivi di percorso e stagione sono **dimostrativi**, e il sito lo dice.
+- **Bollo**: per la Regione scelta il sito mostra la regola delle elettriche raccolta nel file dati (fonti
+  secondarie), ma non la applica: gli importi si inseriscono anno per anno, come nel mockup.
+- **Report**: la richiesta (nome, email, messaggio, simulazione) viene salvata in `data/richieste/richieste.jsonl`
+  (escluso da git). **L'invio per email non è configurato.**
+- **Immagine della home**: è un'illustrazione SVG del sito; la foto del mockup non è stata copiata (diritti).
+
+Il configuratore Streamlit con il catalogo (sotto) resta disponibile.
+
 ## Avvio
 
 Dalla cartella `p5_v2`:

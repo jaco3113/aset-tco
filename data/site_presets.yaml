@@ -1,0 +1,69 @@
+# Valori iniziali del sito "Termico vs Elettrico" (calcolatore TCO).
+#
+# Due tipi di valori:
+# - con una fonte: presi da data/parameters.yaml (file P5_dati_TCO_2026-11-17.xlsx);
+# - DIMOSTRATIVI: proposti per far partire il calcolatore, l'utente li sostituisce con i suoi preventivi.
+#   Non sono listini aggiornati né dati di letteratura, e il sito lo dice.
+
+tariffs:
+  price_home:   {value: 0.3163, source: "ARERA, prezzo di riferimento vulnerabili Q3 2026 (2026-07-01)"}
+  price_public: {value: 0.64,   source: "Osservatorio Adiconsum/TariffEV, ricarica pubblica AC (2026-08)"}
+  fuel_petrol:  {value: 1.961,  source: "MIMIT, media nazionale benzina self (2026-11-14)"}
+  fuel_diesel:  {value: 2.21,   source: "MIMIT, media nazionale gasolio self (2026-11-14)"}
+  charging_efficiency: {value: 0.89, source: "TCS / Green NCAP, AC 11 kW (2025-12-09)"}
+  discount_rate: {value: 0.03, source: "DIMOSTRATIVO: ipotesi di costo opportunità, da scegliere"}
+
+usage:
+  annual_km: {value: 15000, source: "DIMOSTRATIVO"}
+  years: {value: 5, source: "DIMOSTRATIVO"}
+  public_share: {value: 0.3, source: "DIMOSTRATIVO"}
+
+# Valori comuni a tutti i segmenti, con fonte.
+sourced:
+  insurance_ice:   {value: 422, source: "IVASS IPER Q2 2026, media nazionale (2026-09-24)"}
+  maintenance_ice: {value: 314, source: "Survey Sicurauto 2019 via AutoScout24.it, media termico (2026-05-11)"}
+  maintenance_bev: {value: 182, source: "Survey Sicurauto 2019 via AutoScout24.it, media elettrico (2026-05-11)"}
+  residual_ice_5y: {value: 0.764, source: "carVertical via Sicurauto.it, benzina 5 anni (2023-11-16)"}
+  residual_bev_5y: {value: 0.539, source: "carVertical via Sicurauto.it, elettrica 5 anni (2023-11-16)"}
+
+# Tipi di auto (5). Prezzi e consumi DIMOSTRATIVI; assicurazione BEV DIMOSTRATIVA (manca il coefficiente).
+car_types:
+  citycar:
+    label: "Citycar (segmenti A e B)"
+    ice: {price: 18000, consumption: 5.2}
+    bev: {price: 27000, consumption: 15.0, insurance: 480}
+  compatta:
+    label: "Compatta (segmento C)"
+    ice: {price: 26000, consumption: 5.8}
+    bev: {price: 36000, consumption: 16.5, insurance: 520}
+  suv_compatto:
+    label: "SUV compatto"
+    ice: {price: 29000, consumption: 6.4}
+    bev: {price: 39000, consumption: 17.5, insurance: 540}
+  berlina:
+    label: "Berlina media (segmento D)"
+    ice: {price: 38000, consumption: 6.2}
+    bev: {price: 48000, consumption: 17.0, insurance: 600}
+  suv_grande:
+    label: "SUV grande"
+    ice: {price: 52000, consumption: 7.8}
+    bev: {price: 62000, consumption: 21.0, insurance: 680}
+car_types_source: "DIMOSTRATIVO: prezzi, consumi di riferimento (WLTP) e assicurazione BEV indicativi"
+
+# Correttivi del consumo di riferimento per percorso e stagione (4 percorsi, 3 stagioni).
+# DIMOSTRATIVI: non sono una calibrazione sperimentale. Si possono disattivare dal calcolatore.
+routes:
+  urbano:       {label: "Urbano",        ice: 1.15, bev: 1.00}
+  misto:        {label: "Misto",         ice: 1.07, bev: 1.14}
+  extraurbano:  {label: "Extraurbano",   ice: 1.00, bev: 1.18}
+  autostradale: {label: "Autostradale",  ice: 1.12, bev: 1.35}
+seasons:
+  media:   {label: "Media annuale", ice: 1.00, bev: 1.00}
+  inverno: {label: "Inverno",       ice: 1.05, bev: 1.25}
+  estate:  {label: "Estate",        ice: 1.02, bev: 1.08}
+correctives_source: "DIMOSTRATIVO: correttivi indicativi, da sostituire con misure o con il modello fisico (M5)"
+
+breakeven:
+  search_min_km: 1000
+  search_max_km: 100000
+  chart_max_km: 60000
