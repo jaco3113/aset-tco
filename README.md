@@ -71,6 +71,18 @@ Poi apri http://127.0.0.1:8000 nel browser.
 
 Il configuratore Streamlit con il catalogo (sotto) resta disponibile.
 
+### Pubblicare il sito online (Render)
+
+1. Crea un account su render.com e collega GitHub.
+2. *New* → *Web Service* → repository `jaco3113/stealth-`, branch `claude/funny-sagan-1mmlx6`.
+3. *Root Directory*: `p5_v2` · *Runtime*: Python · *Build Command*: `pip install -r requirements-web.txt`
+   · *Start Command*: `uvicorn web.app:app --host 0.0.0.0 --port $PORT` · piano *Free*.
+4. Dopo la build Render dà un indirizzo `https://….onrender.com` da condividere.
+
+Sul piano gratuito il sito si addormenta dopo un po' di inattività (la prima apertura impiega circa un minuto)
+e i file scritti sul server non sono permanenti: le richieste di report salvate in `data/richieste/` si perdono
+a ogni riavvio. `Procfile` e `requirements-web.txt` servono anche per Railway o servizi simili.
+
 ## Avvio
 
 Dalla cartella `p5_v2`:
