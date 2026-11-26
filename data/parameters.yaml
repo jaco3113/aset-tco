@@ -181,3 +181,13 @@ category:
     unit: "quota del listino"
     source: "da compilare"
     note: "Disponibile 10 anni: 0,338 (carVertical 2023)"
+
+# Esperienza a intervista (specifica v3, §9.5): soglie e campionamento. Ipotesi di progetto.
+experience:
+  mc_samples:       {base: 1000, unit: "campioni", source: "Specifica v3 §9.5"}
+  mc_seed:          {base: 1,    unit: "-",        source: "Specifica v3 §9.5: seme fisso per la riproducibilità"}
+  robust_threshold: {base: 0.90, unit: "-",        source: "Specifica v3 §9.5: sopra, il verdetto è robusto e l'intervista si chiude"}
+  volta_low:        {base: 0.35, unit: "-",        source: "Specifica v3 §9.5: sotto, Volta è incerto"}
+  volta_high:       {base: 0.60, unit: "-",        source: "Specifica v3 §9.5: sopra, Volta è sicuro"}
+  gap_surprise:     {base: 0.50, unit: "-",        source: "Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare)"}
+  hot_factor:       {min: 1.0, base: 1.12, max: 1.20, unit: "-", source: "Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia)"}

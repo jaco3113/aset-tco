@@ -1,0 +1,502 @@
+"""Funzioni per l'esperienza a intervista (specifica v3, §9.5–§9.7).
+
+Lo stato dell'intervista è un insieme piatto di variabili ("thermal.list_price", "common.fuel_price",
+"common.adt_km", ...) con, per quelle incerte, un intervallo (min, base, max). Un `builder` trasforma le
+variabili nei dataclass del modello. Tutte le funzioni sono pure e non dipendono dall'interfaccia.
+
+Il verdetto confronta il costo annuo equivalente ai km dell'utente: Δ = TCO_E − TCO_T (< 0 → conviene
+l'elettrica).
+"""
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field, replace
+from typing import Callable, Mapping, Optional, Sequence
+
+from .model import (
+    ROAD_CLASSES,
+    CommonParams,
+    VehicleParams,
+    annual_tco,
+    breakeven,
+    capital_cost,
+    energy_per_km,
+    fixed_costs,
+    purchase_price,
+    sweep_alpha,
+    variable_cost,
+)
+
+Builder = Callable[[Mapping[str, float]], tuple]
+
+_VEHICLE_FIELDS = ("list_price", "registration_cost", "residual_value", "insurance", "road_tax",
+                   "maintenance_per_km", "discount", "wallbox_cost", "incentive")
+_COMMON_FIELDS = ("r", "T", "adt_km", "alpha_urban", "alpha_extra", "alpha_highway", "beta", "pv_share",
+                  "fuel_price", "price_home", "price_public", "eta_home", "eta_public")
+
+
+# ---------------------------------------------------------------------------
+# Stato
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Range:
+    min: float
+    base: float
+    max: float
+    source: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.min <= self.base <= self.max:
+            raise ValueError(f"intervallo non valido: min {self.min}, base {self.base}, max {self.max}")
+
+
+def flat_builder(values: Mapping[str, float]):
+    """Builder standard: variabili "thermal.*", "electric.*", "common.*" → (termica, elettrica, comuni).
+
+    I consumi sono "thermal.fe_urban", "thermal.fe_extra", "thermal.fe_highway" (idem per "electric.").
+    Se manca "common.alpha_extra" vale 1 − urbano − autostrada (così la quota urbana si può far variare).
+    """
+    common = {k.split(".", 1)[1]: v for k, v in values.items() if k.startswith("common.")}
+    if "alpha_extra" not in common:
+        common["alpha_extra"] = 1.0 - common.get("alpha_urban", 0.0) - common.get("alpha_highway", 0.0)
+    common.setdefault("alpha_highway", 0.0)
+    if "T" in common:
+        common["T"] = float(round(common["T"]))
+    cars = []
+    for kind, prefix in (("thermal", "thermal."), ("electric", "electric.")):
+        raw = {k[len(prefix):]: v for k, v in values.items() if k.startswith(prefix)}
+        fe = {c: raw.pop(f"fe_{c}") for c in ROAD_CLASSES if f"fe_{c}" in raw}
+        road_tax = raw.pop("road_tax", 0.0)
+        cars.append(VehicleParams(kind=kind, fe=fe, road_tax_schedule=road_tax,
+                                  **{k: v for k, v in raw.items() if k in _VEHICLE_FIELDS}))
+    return cars[0], cars[1], CommonParams(**{k: v for k, v in common.items() if k in _COMMON_FIELDS})
+
+
+@dataclass(frozen=True)
+class InterviewState:
+    values: Mapping[str, float]                       # valori correnti (risposte dell'utente o base)
+    ranges: Mapping[str, Range] = field(default_factory=dict)   # incertezza delle variabili
+    answered: frozenset = frozenset()                 # variabili fissate dall'utente
+    builder: Builder = flat_builder
+
+    def build(self, overrides: Optional[Mapping[str, float]] = None):
+        values = dict(self.values)
+        values.update(overrides or {})
+        return self.builder(values)
+
+    def with_values(self, **updates) -> "InterviewState":
+        values = dict(self.values)
+        values.update({k.replace("__", "."): v for k, v in updates.items()})
+        return replace(self, values=values)
+
+    def answer(self, key: str, value: float) -> "InterviewState":
+        values = dict(self.values)
+        values[key] = value
+        return replace(self, values=values, answered=self.answered | {key})
+
+
+def delta(state: InterviewState, overrides: Optional[Mapping[str, float]] = None) -> float:
+    """Δ = TCO_E − TCO_T in €/anno ai km dell'utente (negativo → conviene l'elettrica)."""
+    thermal, electric, common = state.build(overrides)
+    return annual_tco(electric, common) - annual_tco(thermal, common)
+
+
+def winner(d: float) -> str:
+    return "electric" if d < 0 else "thermal" if d > 0 else "equal"
+
+
+# ---------------------------------------------------------------------------
+# Confidenza (§9.5)
+# ---------------------------------------------------------------------------
+
+def confidence(state: InterviewState, n: int, seed: int) -> float:
+    """Quota di `n` scenari in cui conviene la stessa auto del caso base.
+
+    Le variabili già risposte restano fisse; le altre con un intervallo sono estratte da una
+    triangolare (min, base, max), in ordine alfabetico di chiave: il risultato non dipende
+    dall'ordine dei parametri e, con lo stesso `seed`, è riproducibile.
+    Non è una probabilità statistica: è la quota di scenari plausibili in cui il verdetto non cambia.
+    """
+    if n < 1:
+        raise ValueError("servono almeno un campione")
+    base = winner(delta(state))
+    uncertain = sorted(k for k, r in state.ranges.items() if k not in state.answered and r.max > r.min)
+    if not uncertain:
+        return 1.0
+    rng = random.Random(seed)
+    same = 0
+    for _ in range(n):
+        sample = {k: rng.triangular(state.ranges[k].min, state.ranges[k].max, state.ranges[k].base) for k in uncertain}
+        try:
+            same += winner(delta(state, sample)) == base
+        except ValueError:
+            pass        # combinazione non valida: conta come scenario in cui il verdetto non regge
+    return same / n
+
+
+def monte_carlo_cloud(state: InterviewState, n: int, seed: int) -> list[dict]:
+    """Campioni per la «nuvola di scenari»: Δ e D* di ciascuno (stesse regole di `confidence`)."""
+    uncertain = sorted(k for k, r in state.ranges.items() if k not in state.answered and r.max > r.min)
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        sample = {k: rng.triangular(state.ranges[k].min, state.ranges[k].max, state.ranges[k].base) for k in uncertain}
+        try:
+            thermal, electric, common = state.build(sample)
+        except ValueError:
+            continue
+        be = breakeven(thermal, electric, common)
+        out.append({"delta": annual_tco(electric, common) - annual_tco(thermal, common), "d_star": be.d_star})
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Domanda successiva (§9.7)
+# ---------------------------------------------------------------------------
+
+def next_question(state: InterviewState, candidates: Sequence[str]) -> Optional[str]:
+    """Tra le domande adattive non ancora risposte, quella che fa oscillare di più il verdetto.
+
+    Per ogni candidata: |Δ(max) − Δ(min)| con gli altri valori correnti. A parità vince l'ordine
+    di `candidates` (quello dichiarato nei parametri). None se non resta nulla da chiedere.
+    """
+    best, best_swing = None, -1.0
+    for key in candidates:
+        if key in state.answered or key not in state.ranges:
+            continue
+        r = state.ranges[key]
+        try:
+            swing = abs(delta(state, {key: r.max}) - delta(state, {key: r.min}))
+        except ValueError:
+            continue
+        if swing > best_swing + 1e-9:
+            best, best_swing = key, swing
+    return best
+
+
+# ---------------------------------------------------------------------------
+# Ribalta il verdetto (§9.7)
+# ---------------------------------------------------------------------------
+
+FLIP_PARAMS = ("common.fuel_price", "electric.discount", "electric.incentive", "common.adt_km")
+
+
+def flip_requirement(state: InterviewState, param: str) -> Optional[float]:
+    """Valore di `param` a cui Δ si annulla (il verdetto cambia), o None se non esiste.
+
+    Δ è lineare in carburante, sconto, incentivo e km annui: la soluzione è chiusa. Per i km annui
+    coincide con il pareggio D*. None anche quando il valore richiesto non è fisicamente possibile
+    (negativo, o sconto/incentivo oltre il prezzo).
+    """
+    if param not in FLIP_PARAMS:
+        raise ValueError(f"parametro non previsto per il puzzle: {param}")
+    if param == "common.adt_km":
+        thermal, electric, common = state.build()
+        be = breakeven(thermal, electric, common)
+        return be.d_star if be.status in ("ev_cheaper_above", "ev_cheaper_below") else None
+    x0 = state.values.get(param, 0.0)
+    x1 = x0 + 1.0
+    d0, d1 = delta(state, {param: x0}), delta(state, {param: x1})
+    slope = d1 - d0
+    if abs(slope) < 1e-12:
+        return None
+    root = x0 - d0 / slope
+    if root < 0:
+        return None
+    if param in ("electric.discount", "electric.incentive"):
+        price = state.values.get("electric.list_price", math.inf)
+        other = "electric.incentive" if param == "electric.discount" else "electric.discount"
+        if root + state.values.get(other, 0.0) > price:
+            return None
+    return root
+
+
+# ---------------------------------------------------------------------------
+# Costo cumulato e gara (§9.4)
+# ---------------------------------------------------------------------------
+
+def _initial_outlay(vehicle: VehicleParams, common: CommonParams) -> float:
+    return purchase_price(vehicle, common) - vehicle.incentive
+
+
+def _yearly_running(vehicle: VehicleParams, common: CommonParams, year: int) -> float:
+    schedule = vehicle.road_tax_schedule
+    if isinstance(schedule, (int, float)):
+        tax = float(schedule)
+    else:
+        values = list(schedule)
+        tax = values[min(year, len(values)) - 1]
+    km = common.adt_km
+    return vehicle.insurance + tax + energy_per_km(vehicle, common) * km + vehicle.maintenance_per_km * km
+
+
+def cumulative_cost(state: InterviewState, months: int, search_limit_months: int = 1200) -> dict:
+    """Esborso cumulato mese per mese, senza sconto finanziario né valore residuo.
+
+    Restituisce le due serie (mese 0…months), il mese del sorpasso «di cassa» dell'elettrica
+    (anche oltre `months`, fino a `search_limit_months`) e `net_at_horizon`, che sottrae il valore
+    residuo a fine orizzonte (T anni). Il sorpasso di cassa non coincide con D*, che usa l'annualità.
+    """
+    thermal, electric, common = state.build()
+    horizon_months = int(round(common.T * 12))
+
+    def series(vehicle, last):
+        out, total = [], _initial_outlay(vehicle, common)
+        out.append(total)
+        for m in range(1, last + 1):
+            year = (m - 1) // 12 + 1
+            total += _yearly_running(vehicle, common, year) / 12
+            out.append(total)
+        return out
+
+    t_series, e_series = series(thermal, months), series(electric, months)
+    t_long, e_long = series(thermal, search_limit_months), series(electric, search_limit_months)
+    crossover = next((m for m in range(search_limit_months + 1) if e_long[m] <= t_long[m]), None)
+    net = {}
+    for key, vehicle in (("thermal", thermal), ("electric", electric)):
+        running = sum(_yearly_running(vehicle, common, y) for y in range(1, int(round(common.T)) + 1))
+        net[key] = _initial_outlay(vehicle, common) + running - vehicle.residual_value
+    return {
+        "months": list(range(months + 1)),
+        "thermal": t_series,
+        "electric": e_series,
+        "initial": {"thermal": t_series[0], "electric": e_series[0]},
+        "annual_running": {"thermal": _yearly_running(thermal, common, 1),
+                           "electric": _yearly_running(electric, common, 1)},
+        "crossover_month": crossover,
+        "crossover_within_horizon": crossover is not None and crossover <= horizon_months,
+        "horizon_months": horizon_months,
+        "net_at_horizon": net,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Volta e avanzamento (§9.5)
+# ---------------------------------------------------------------------------
+
+def volta_mood(conf: float, thresholds: Mapping[str, float], bet_gap: Optional[float] = None,
+               final: bool = False) -> str:
+    """Stato di Volta: incerto, pensa, sicuro; sorpreso se la scommessa è lontana; festa alla fine."""
+    if final:
+        return "festa"
+    if bet_gap is not None and bet_gap > thresholds["gap_surprise"]:
+        return "sorpreso"
+    if conf < thresholds["volta_low"]:
+        return "incerto"
+    if conf < thresholds["volta_high"]:
+        return "pensa"
+    return "sicuro"
+
+
+def bet_gap(bet_km: Optional[float], d_star: Optional[float]) -> Optional[float]:
+    """Distanza relativa tra il pareggio scommesso e quello calcolato: |bet − D*| / D*."""
+    if bet_km is None or d_star is None or d_star <= 0:
+        return None
+    return abs(bet_km - d_star) / d_star
+
+
+STAGES = ("Auto", "Km", "Strade", "Ricarica", "Luogo", "Anni", "Dettagli", "Verdetto")
+
+
+def progress(previous_max: int, current: int, conf: float, robust_threshold: float) -> dict:
+    """Barra di avanzamento: non arretra; salta al Verdetto quando la confidenza è sopra soglia."""
+    verdict = len(STAGES) - 1
+    reached = max(previous_max, current)
+    jumped = conf >= robust_threshold and reached < verdict
+    if conf >= robust_threshold:
+        reached = verdict
+    return {"index": reached, "stage": STAGES[reached], "fraction": reached / verdict, "jumped": jumped}
+
+
+# ---------------------------------------------------------------------------
+# Fattore di temperatura (§5.6), usato dal racconto
+# ---------------------------------------------------------------------------
+
+def temperature_factor(cold_ratio: float, monthly_temps: Sequence[float], hot_factor: float,
+                       month_weights: Optional[Sequence[float]] = None,
+                       mild_temp: float = 23.0, cold_temp: float = -10.0, hot_temp: float = 35.0) -> float:
+    """g_k = Σ_m w_m · g_k(T_m), lineare tra 23 °C e −10 °C (rapporto freddo/mite) e tra 23 °C e 35 °C (H).
+
+    Le temperature di ancoraggio sono quelle delle misure del catalogo (EV Database) e dello studio
+    sul caldo: sono argomenti, con i valori della specifica come predefiniti.
+    """
+    if len(monthly_temps) != 12:
+        raise ValueError("servono 12 temperature mensili")
+    weights = month_weights or [1 / 12] * 12
+    if len(weights) != 12 or abs(sum(weights) - 1) > 1e-9:
+        raise ValueError("servono 12 pesi mensili che sommano a 1")
+    total = 0.0
+    for t, w in zip(monthly_temps, weights):
+        if t <= mild_temp:
+            g = 1 + (cold_ratio - 1) * min(1.0, (mild_temp - t) / (mild_temp - cold_temp))
+        else:
+            g = 1 + (hot_factor - 1) * min(1.0, (t - mild_temp) / (hot_temp - mild_temp))
+        total += w * g
+    return total
+
+
+# ---------------------------------------------------------------------------
+# Racconto «Come è stato calcolato» (§9.6)
+# ---------------------------------------------------------------------------
+
+HYPOTHESES = (
+    "Prezzi e tariffe costanti nel tempo.",
+    "Costi operativi costanti negli anni, tranne il bollo.",
+    "Assicurazione e manutenzione non dipendono dal tipo di strada né dai km.",
+    "Il valore residuo non dipende dai km (limite noto).",
+    "Il fattore di temperatura è lineare tra i punti di ancoraggio; la termica non ne ha.",
+    "Il consumo extraurbano dell'elettrica è un'interpolazione tra città e 110 km/h.",
+    "Il fotovoltaico azzera il costo dell'energia autoconsumata.",
+)
+
+
+def _lines(thermal, electric, common, km_max: float) -> dict:
+    out = {}
+    for key, v in (("thermal", thermal), ("electric", electric)):
+        f, c = fixed_costs(v, common), variable_cost(v, common)
+        out[key] = {"F": f, "c": c, "points": [[0.0, f], [km_max, f + c * km_max]]}
+    return out
+
+
+def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
+                      monthly_temps: Optional[Sequence[float]] = None, cold_ratio: Optional[float] = None,
+                      hot_factor: Optional[float] = None, incentive_example: Optional[float] = None,
+                      verified_keys: Sequence[str] = ()) -> dict:
+    """Dati per la pagina a scroll: 11 passi con id, testo, grafico (tipo e serie) e qualità del dato.
+
+    Ogni numero viene dal modello. `data_quality` è "esempio" quando il passo usa parametri non
+    verificati (non in `verified_keys`), "dato" altrimenti.
+    """
+    thermal, electric, common = state.build()
+    be = breakeven(thermal, electric, common)
+    km = common.adt_km
+    km_max = max(km * 2, (be.d_star or 0) * 1.5, 20000.0)
+    lines = _lines(thermal, electric, common, km_max)
+    d = annual_tco(electric, common) - annual_tco(thermal, common)
+    quality = "dato" if verified_keys and all(k in verified_keys for k in state.values) else "esempio"
+
+    def step(i, sid, text, chart, q=quality):
+        return {"step": i, "id": sid, "text": text, "chart": chart, "data_quality": q}
+
+    steps = [
+        step(1, "thermal_line", f"La termica parte da {lines['thermal']['F']:.0f} €/anno di costi fissi e aggiunge "
+             f"{lines['thermal']['c']:.4f} € per ogni km.", {"type": "lines", "series": {"thermal": lines["thermal"]}}),
+        step(2, "electric_line", f"L'elettrica parte più in alto, {lines['electric']['F']:.0f} €/anno, ma sale meno: "
+             f"{lines['electric']['c']:.4f} €/km.", {"type": "lines", "series": lines}),
+        step(3, "breakeven", ("Le rette si incrociano a D* = %.0f km/anno: lì le due auto costano uguale." % be.d_star)
+             if be.d_star is not None else "Le rette non si incrociano: una delle due auto costa sempre meno.",
+             {"type": "lines", "series": lines, "d_star": be.d_star, "status": be.status}),
+        step(4, "you_are_here", f"Con {km:.0f} km/anno la differenza è {d:+.0f} €/anno: conviene "
+             f"{'l elettrica' if d < 0 else 'la termica' if d > 0 else 'indifferentemente'}.".replace("l elettrica", "l'elettrica"),
+             {"type": "lines", "series": lines, "d_star": be.d_star, "user_km": km, "delta": d}),
+    ]
+
+    inc = incentive_example if incentive_example is not None else (
+        state.ranges["electric.incentive"].max if "electric.incentive" in state.ranges else None)
+    if inc:
+        t2, e2, c2 = state.build({"electric.incentive": inc})
+        be2 = breakeven(t2, e2, c2)
+        steps.append(step(5, "incentive", f"Con un incentivo di {inc:.0f} € la retta dell'elettrica scende di "
+                          f"{capital_cost(e2, c2).incentive_annual:.0f} €/anno e il pareggio va a "
+                          + (f"{be2.d_star:.0f} km/anno." if be2.d_star is not None else "nessun valore."),
+                          {"type": "lines", "series": _lines(t2, e2, c2, km_max), "d_star": be2.d_star,
+                           "incentive": inc}))
+    else:
+        steps.append(step(5, "incentive", "Nessun incentivo da provare: l'intervallo dell'incentivo non è definito.",
+                          {"type": "lines", "series": lines}, "esempio"))
+
+    if monthly_temps is not None and cold_ratio is not None and hot_factor is not None:
+        monthly = [temperature_factor(cold_ratio, [t] * 12, hot_factor) for t in monthly_temps]
+        g = temperature_factor(cold_ratio, monthly_temps, hot_factor)
+        base_kwh = sum(common.alphas[k] * electric.fe[k] for k in ROAD_CLASSES)
+        tf = {k: g for k in ROAD_CLASSES}
+        be_season = breakeven(thermal, electric, common, temperature_factors=tf)
+        steps.append(step(6, "season", f"Con le temperature del tuo comune il consumo medio dell'elettrica aumenta "
+                          f"del {(g - 1) * 100:.0f}%; il pareggio diventa "
+                          + (f"{be_season.d_star:.0f} km/anno." if be_season.d_star is not None else "assente."),
+                          {"type": "monthly", "series": {"factor": monthly, "kwh_100km": [base_kwh * m for m in monthly]},
+                           "g": g, "d_star": be_season.d_star}))
+    else:
+        steps.append(step(6, "season", "Le temperature mensili del comune non sono ancora disponibili: "
+                          "la stagione non è considerata.", {"type": "monthly", "series": {}}, "esempio"))
+
+    sv = scenario_band(state)
+    steps.append(step(7, "scenarios", f"Nei tre scenari la differenza va da {sv['favourable']:+.0f} a "
+                      f"{sv['unfavourable']:+.0f} €/anno: {sv['verdict_text']}.",
+                      {"type": "band", "series": sv}))
+
+    tornado = sensitivity_d_star(state)
+    top = tornado[:5]
+    steps.append(step(8, "tornado", "I parametri che spostano di più il pareggio: "
+                      + ", ".join(f"{r['key']} ({r['impact']:.0f} km)" for r in top) + "." if top
+                      else "Nessun parametro con intervallo sposta il pareggio.",
+                      {"type": "tornado", "series": tornado}))
+
+    curve = sweep_alpha(thermal, electric, common, 21)
+    steps.append(step(9, "alpha", "Più strade di città, pareggio più basso: l'elettrica consuma meno in città.",
+                      {"type": "alpha", "series": curve}))
+
+    cloud = monte_carlo_cloud(state, samples, seed)
+    conf = confidence(state, samples, seed)
+    pct = conf * 100
+    steps.append(step(10, "cloud", f"Conviene {'l elettrica' if d < 0 else 'la termica'} nel {pct:.0f}% degli scenari "
+                      "che considero plausibili.".replace("l elettrica", "l'elettrica"),
+                      {"type": "cloud", "series": cloud, "confidence": conf}))
+
+    sources = sorted({r.source for r in state.ranges.values() if r.source})
+    steps.append(step(11, "hypotheses", "Ipotesi del modello e fonti dei parametri.",
+                      {"type": "list", "series": {"hypotheses": list(HYPOTHESES), "sources": sources}}))
+    return {"steps": steps, "summary": {"delta": d, "d_star": be.d_star, "status": be.status, "confidence": conf}}
+
+
+# ---------------------------------------------------------------------------
+# Scenari e sensibilità sullo stato dell'intervista (§10.4–§10.5)
+# ---------------------------------------------------------------------------
+
+def scenario_band(state: InterviewState) -> dict:
+    """Δ negli scenari favorevole, base e sfavorevole all'elettrica (variabili non risposte al min o max)."""
+    fav, unfav = {}, {}
+    for key, r in sorted(state.ranges.items()):
+        if key in state.answered or r.max == r.min:
+            continue
+        try:
+            lo, hi = delta(state, {key: r.min}), delta(state, {key: r.max})
+        except ValueError:
+            continue
+        if lo == hi:
+            continue
+        good, bad = (r.min, r.max) if lo < hi else (r.max, r.min)
+        fav[key], unfav[key] = good, bad
+    d_fav, d_base, d_unfav = delta(state, fav), delta(state, {}), delta(state, unfav)
+    if d_fav < 0 and d_base < 0 and d_unfav < 0:
+        text = "l'elettrica conviene in tutti gli scenari"
+    elif d_fav > 0 and d_base > 0 and d_unfav > 0:
+        text = "la termica conviene in tutti gli scenari"
+    else:
+        text = "dipende dagli scenari"
+    return {"favourable": d_fav, "base": d_base, "unfavourable": d_unfav, "verdict_text": text}
+
+
+def sensitivity_d_star(state: InterviewState) -> list[dict]:
+    """Spostamento di D* portando ogni variabile con intervallo al min e al max (tornado), per impatto."""
+    thermal, electric, common = state.build()
+    base = breakeven(thermal, electric, common).d_star
+    rows = []
+    for key, r in sorted(state.ranges.items()):
+        if r.max == r.min or base is None:
+            continue
+        shifts = []
+        for value in (r.min, r.max):
+            try:
+                t, e, c = state.build({key: value})
+                d = breakeven(t, e, c).d_star
+            except ValueError:
+                d = None
+            shifts.append(None if d is None else d - base)
+        finite = [abs(s) for s in shifts if s is not None]
+        rows.append({"key": key, "low_shift": shifts[0], "high_shift": shifts[1],
+                     "impact": max(finite) if finite else 0.0})
+    rows.sort(key=lambda row: -row["impact"])
+    return rows
