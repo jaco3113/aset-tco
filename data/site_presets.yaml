@@ -63,7 +63,7 @@ seasons:
   media:   {label: "Media annuale", ice: 1.00, bev: 1.00}
   inverno: {label: "Inverno",       ice: 1.05, bev: 1.25}
   estate:  {label: "Estate",        ice: 1.02, bev: 1.08}
-correctives_source: "DIMOSTRATIVO: correttivi indicativi, da sostituire con misure o con il modello fisico (M5)"
+correctives_source: "DIMOSTRATIVO: correttivi indicativi, da sostituire con misure o con il modello fisico dei consumi"
 
 breakeven:
   search_min_km: 1000

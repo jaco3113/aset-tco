@@ -107,7 +107,7 @@ category:
     unit: "€/anno"
     source: "IVASS IPER Q2 2026, media nazionale (Teleborsa 24/09/2026)"
     date: "2026-09-24"
-    note: "Mediana delle province 396 €. Da M3: per provincia"
+    note: "Mediana delle province 396 €. Il valore per provincia non è ancora usato"
   insurance_bev:
     min: null
     base: null
@@ -120,13 +120,13 @@ category:
     base: null
     max: null
     unit: "€/anno"
-    source: "da compilare (da M3: tabella ACI per kW in data/territory.yaml)"
+    source: "da compilare: la tabella ACI per potenza è in data/territory.yaml"
   road_tax_bev:
     min: null
     base: null
     max: null
     unit: "€/anno"
-    source: "da compilare (da M3: regole regionali in data/territory.yaml)"
+    source: "da compilare: le regole regionali sono in data/territory.yaml"
   maintenance_per_km_ice:
     min: null
     base: null
@@ -190,4 +190,6 @@ experience:
   volta_low:        {base: 0.35, unit: "-",        source: "Specifica v3 §9.5: sotto, Volta è incerto"}
   volta_high:       {base: 0.60, unit: "-",        source: "Specifica v3 §9.5: sopra, Volta è sicuro"}
   gap_surprise:     {base: 0.50, unit: "-",        source: "Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare)"}
+  weeks_per_year:   {min: 44, base: 48, max: 52, unit: "settimane", source: "Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare)"}
+  km_underestimation: {min: 0, base: 0, max: 0.2, unit: "-", source: "Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo"}
   hot_factor:       {min: 1.0, base: 1.12, max: 1.20, unit: "-", source: "Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia)"}

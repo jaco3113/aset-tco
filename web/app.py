@@ -47,6 +47,11 @@ def interview_page() -> FileResponse:
     return FileResponse(STATIC / "intervista.html")
 
 
+@app.get("/metodologia", include_in_schema=False)
+def methodology_page() -> FileResponse:
+    return FileResponse(STATIC / "metodologia.html")
+
+
 @app.get("/come-e-calcolato", include_in_schema=False)
 def story_page() -> FileResponse:
     return FileResponse(STATIC / "come-e-calcolato.html")

@@ -35,6 +35,44 @@ Ancora `null` (il configuratore li prende dai dati di prova, segnalandoli): tass
 rendimento della ricarica pubblica, immatricolazione, valore base della wallbox, assicurazione
 dell'elettrica, bollo, manutenzione in €/km, quote residue a 3 e 8 anni. Il catalogo veicoli manca.
 
+## Novità della specifica v4
+
+Specifica di riferimento: [`docs/specifica_v4.md`](docs/specifica_v4.md). Resta FastAPI, con il tema blu.
+
+- **Settimana tipo** (§9.12): alla domanda sui km si sceglie tra «Veloce», una fascia di km, e «Guidata», in cui si
+  descrive la settimana. Si parte da un modello (`data/week_templates.yaml`: pendolare, smart working, famiglia,
+  esco poco), si cambiano i viaggi (km per tratta, strade, giorni, andata e ritorno), si aggiungono i viaggi lunghi
+  e si risponde a «Ti sei dimenticato di qualcosa?». `p5/weekly.py` (`weekly_profile_to_params`) ricava km annui,
+  quote di strada e viaggio più lungo; con «forse» l'intervallo dei km si allarga (`experience.km_underestimation`).
+  Con la settimana la domanda sulle strade si salta. Il grafico mostra i km per giorno e Volta commenta la sosta
+  invernale.
+- **Tre livelli** (§9.11): 1 il verdetto; 2 «Perché questo numero?», con ogni voce di costo che mostra formula,
+  valori, fonte e data; 3 modalità esperto, con la tabella dei parametri modificabili (il calcolo si aggiorna) e i
+  link alle pagine di dettaglio. Il livello di partenza dipende dalla scommessa, il pulsante «Più dettagli» sale.
+- **Pagina `/metodologia`**: formule, ipotesi, tutti i parametri con min, base, max, fonte e data, gli intervalli
+  dei «non so».
+- **Confidenza onesta**: se nessuna grandezza è incerta la barra dice «dati insufficienti»; se dipende da valori
+  di prova compare l'etichetta «esempio» (`confidence_display`).
+- **Animazioni** brevi (sotto 0,5 s): Volta respira, cambia espressione con una dissolvenza, salta quando è
+  sorpreso; i numeri contano fino al valore; i grafici si trasformano. Tutto spento con `prefers-reduced-motion`.
+- **Niente testo interno** (§9.15): un test controlla che pagine e risposte delle API non contengano
+  «milestone», «M1»…«M7», «da fare», «TODO».
+
+Scelte rispetto alla v4:
+- La sessione dal vivo per il pubblico (voti in aula) non è stata fatta: c'è solo la funzione
+  `audience_aggregate` in `p5/weekly.py`, testata, pronta per una pagina futura.
+- I modelli di settimana e la correzione dei km dichiarati sono ipotesi del gruppo, da validare (per esempio con
+  tracce GPS).
+
+## Metterlo online
+
+Il file `render.yaml` nella radice della repository descrive il servizio per [Render](https://render.com):
+da Render, **New → Blueprint**, si sceglie questa repository e il ramo; Render legge `render.yaml`
+(cartella `p5_v2`, `pip install -r requirements-web.txt`, avvio con uvicorn) e dà un indirizzo
+`https://….onrender.com` da condividere. Nel piano gratuito il sito si addormenta dopo 15 minuti senza visite: la
+prima apertura dopo una pausa richiede circa un minuto. Le richieste di report salvate in `data/richieste/` si
+perdono a ogni riavvio.
+
 ## Intervista con Volta (specifica v3)
 
 La specifica di riferimento è ora [`docs/specifica_v3.md`](docs/specifica_v3.md). Il sito ha due pagine nuove:

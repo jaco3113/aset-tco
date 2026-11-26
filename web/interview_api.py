@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+import yaml
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -11,9 +12,11 @@ from p5.analysis import winter_feasibility
 from p5.catalog import load_catalog, road_class_consumption
 from p5.configurator import load_profiles, merge_parameters
 from p5.experience import (
+    HYPOTHESES,
     STAGES,
     bet_gap,
     confidence,
+    confidence_display,
     cumulative_cost,
     delta,
     export_story_json,
@@ -58,6 +61,8 @@ class Bet(BaseModel):
 
 
 class InterviewIn(BaseModel):
+    level: int = 1                         # 1 verdetto, 2 «perché questo numero?», 3 esperto
+    overrides: dict[str, float] = Field(default_factory=dict)   # livello 3: valori base modificati
     thermal_id: str
     electric_id: str
     answers: dict[str, Any] = Field(default_factory=dict)
@@ -89,7 +94,6 @@ def _monthly_temps(place: Optional[str]) -> Optional[list]:
 def setup() -> dict:
     params, borrowed, catalog, is_demo, profiles = _data()
     terr_path = DATA / "territory.yaml"
-    import yaml
     terr = yaml.safe_load(terr_path.read_text(encoding="utf-8"))
     return {
         "is_demo_catalog": is_demo,
@@ -103,6 +107,8 @@ def setup() -> dict:
         "municipalities": terr["municipalities"],
         "thresholds": _thresholds(params),
         "borrowed_count": len(borrowed),
+        "week_templates": yaml.safe_load((DATA / "week_templates.yaml").read_text(encoding="utf-8")),
+        "weeks_per_year": params.value("experience.weeks_per_year"),
     }
 
 
@@ -113,6 +119,13 @@ def evaluate(body: InterviewIn) -> dict:
         thermal_entry, electric_entry = catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id)
         built = build_interview_state(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed))
         state = built.state
+        if body.overrides:
+            unknown = set(body.overrides) - set(state.values)
+            if unknown:
+                raise ValueError(f"parametri sconosciuti: {', '.join(sorted(unknown))}")
+            from dataclasses import replace as _replace
+            state = _replace(state, values={**state.values, **{k: float(v) for k, v in body.overrides.items()}})
+            built.example_keys -= set(body.overrides)
         thermal, electric, common = state.build()
     except KeyError as exc:
         raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
@@ -121,7 +134,8 @@ def evaluate(body: InterviewIn) -> dict:
 
     th = _thresholds(params)
     n, seed = int(params.value("experience.mc_samples")), int(params.value("experience.mc_seed"))
-    conf = confidence(state, n, seed)
+    shown = confidence_display(state, n, seed, built.example_keys)
+    conf = shown["value"] if shown else 1.0
     d = delta(state)
     be = breakeven(thermal, electric, common)
     gap = bet_gap(body.bet.km, be.d_star)
@@ -170,13 +184,21 @@ def evaluate(body: InterviewIn) -> dict:
     try:
         trip = body.answers.get("trips") or {}
         leg = float(trip.get("km", 0)) / 2 if isinstance(trip, dict) else 0
+        if built.weekly:
+            leg = built.weekly["longest_trip_km"]
         wf = winter_feasibility(electric_entry, leg or 200, params)
         winter = {"range_km": wf["range_winter_km"], "usable_km": wf["usable_km"], "leg_km": leg or 200,
                   "needs_charging": wf["needs_charging"], "default_leg": not leg}
     except (MissingDataError, ValueError) as exc:
         winter = {"error": str(exc)}
     charts["place"] = {"monthly_temps": temps, "winter": winter,
-                       "note": None if temps else "Temperature mensili del comune non ancora disponibili: la stagione non è considerata."}
+                       "note": None if temps else "Per ora il comune non cambia il risultato: la stagione non è considerata."}
+    if built.weekly:
+        w = built.weekly
+        charts["week"] = {"day_km": w["day_km"], "annual_km": w["annual_km"], "adt_km": w["adt_km"],
+                          "adt_km_range": w["adt_km_range"], "longest_trip_km": w["longest_trip_km"],
+                          "alphas": {"urban": w["alpha_urban"], "extra": w["alpha_extra"], "highway": w["alpha_highway"]},
+                          "winter": winter}
     cum = cumulative_cost(state, years * 12)
     charts["years"] = {k: cum[k] for k in ("months", "thermal", "electric", "crossover_month",
                                            "crossover_within_horizon", "net_at_horizon", "horizon_months")}
@@ -193,8 +215,11 @@ def evaluate(body: InterviewIn) -> dict:
 
     out = {
         "summary": {"annual_thermal": annual_tco(thermal, common), "annual_electric": annual_tco(electric, common),
-                    "delta": d, "winner": winner(d), "confidence": conf, "d_star": be.d_star, "status": be.status,
+                    "delta": d, "winner": winner(d), "confidence": shown["value"] if shown else None,
+                    "confidence_example": bool(shown and shown["example"]), "d_star": be.d_star, "status": be.status,
                     "years": years, "km": common.adt_km},
+        "explain": explain_items(state, built, params) if body.level >= 2 else None,
+        "parameters": parameter_panel(state, built) if body.level >= 3 else None,
         "mood": mood,
         "progress": prog,
         "next_question": nxt,
@@ -218,3 +243,68 @@ def evaluate(body: InterviewIn) -> dict:
                              "current": state.values.get(k), "answered": k in state.answered}
                          for k, r in sorted(state.ranges.items())}
     return out
+
+
+# ── Livello 2: «Perché questo numero?» (§9.11) ──────────────────────────────
+
+ITEM_FORMULAS = {
+    "depreciation": ("Svalutazione", "(P − R / (1+r)^T) · a,  P = listino − sconto + immatricolazione (+ wallbox)",
+                     ("list_price", "registration_cost", "residual_value", "wallbox_cost", "common.r", "common.T")),
+    "incentive": ("Incentivo", "− incentivo · a", ("incentive", "common.r", "common.T")),
+    "insurance": ("Assicurazione", "premio annuo", ("insurance",)),
+    "road_tax": ("Bollo", "media annua del bollo", ("road_tax",)),
+    "energy": ("Energia", "km · Σ α_k · consumo_k / 100 · prezzo (elettrica: prezzo medio casa e colonnina diviso il rendimento)",
+               ("common.adt_km", "common.alpha_urban", "common.alpha_highway", "fe_urban", "fe_extra", "fe_highway",
+                "common.fuel_price", "common.price_home", "common.price_public", "common.beta", "common.eta_home", "common.eta_public",
+                "common.pv_share")),
+    "maintenance": ("Manutenzione", "km · manutenzione per km", ("common.adt_km", "maintenance_per_km")),
+}
+
+
+def explain_items(state, built, params) -> dict:
+    """Per ogni voce di costo e ogni auto: valore annuo, formula, valori usati con fonte e data."""
+    from p5.model import breakdown
+    thermal, electric, common = state.build()
+    out = {}
+    for prefix, vehicle in (("thermal", thermal), ("electric", electric)):
+        bd = breakdown(vehicle, common)
+        items = []
+        for item, (label, formula, keys) in ITEM_FORMULAS.items():
+            if item == "energy" and prefix == "thermal":
+                keys = tuple(k for k in keys if not k.startswith(("common.price", "common.beta", "common.eta", "common.pv")))
+            if item == "energy" and prefix == "electric":
+                keys = tuple(k for k in keys if k != "common.fuel_price")
+            inputs = []
+            for k in keys:
+                full = k if k.startswith("common.") else f"{prefix}.{k}"
+                if full not in state.values:
+                    continue
+                inputs.append({"key": full, "value": state.values[full], "source": built.sources.get(full, ""),
+                               "example": full in built.example_keys})
+            items.append({"item": item, "label": label, "annual": bd[item], "formula": formula, "inputs": inputs})
+        out[prefix] = items
+    return out
+
+
+def parameter_panel(state, built) -> list:
+    """Livello 3: tutte le variabili con valore, intervallo, fonte e stato (risposta, esempio)."""
+    rows = []
+    for k in sorted(state.values):
+        r = state.ranges.get(k)
+        rows.append({"key": k, "value": state.values[k], "min": r.min if r else None, "base": r.base if r else None,
+                     "max": r.max if r else None, "source": built.sources.get(k, r.source if r else ""),
+                     "answered": k in state.answered, "example": k in built.example_keys})
+    return rows
+
+
+@router.get("/methodology")
+def methodology() -> dict:
+    """Pagina Metodologia e fonti: formule, ipotesi, tutti i parametri con la fonte (§9.11, livello 3)."""
+    params, borrowed, _, _, profiles = _data()
+    rows = [{"key": k, "unit": sp.unit, "min": sp.min, "base": sp.base, "max": sp.max, "source": sp.source,
+             "date": sp.date, "note": sp.note, "example": k in borrowed} for k, sp in sorted(params.specs.items())]
+    extra = ["La settimana tipo è estesa a tutto l'anno moltiplicandola per le settimane utili, da 44 a 52; le persone tendono a sottostimare i viaggi occasionali.",
+             "I modelli di settimana e gli intervalli di «non so» sono ipotesi del gruppo finché non hanno una fonte.",
+             "La confidenza è la quota di scenari plausibili, non una probabilità statistica."]
+    return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows,
+            "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

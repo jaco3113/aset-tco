@@ -9,6 +9,25 @@ const pct = (v) => `${nf(0).format(v * 100)}%`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CT = "#C9D6EA", GRID = "rgba(201, 214, 234, 0.10)", T_COLOR = "#94A3B8", E_COLOR = "#3B82F6";
 const SESSION_KEY = "p5_interview";
+// §9.13: con «riduci movimento» nessuna animazione parte, si mostra solo il risultato finale.
+const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (typeof Chart !== "undefined" && REDUCED()) Chart.defaults.animation = false;
+
+const shown = {};
+function countTo(id, value, fmt) {
+  const el = $(id);
+  const from = shown[id];
+  shown[id] = value;
+  if (REDUCED() || from == null || !Number.isFinite(from)) { el.textContent = fmt(value); return; }
+  const start = performance.now(), dur = 400;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - (1 - t) ** 3;
+    el.textContent = fmt(from + (value - from) * eased);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 const STEPS = ["bet", "auto", "km", "roads", "parking", "place", "years", "details", "verdict", "final"];
 const STAGE_OF = { bet: 0, auto: 0, km: 1, roads: 2, parking: 3, place: 4, years: 5, details: 6, verdict: 7, final: 7 };
@@ -25,6 +44,7 @@ function save() {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       answers: S.answers, bet: S.bet, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
+      level: S.level, overrides: S.overrides, kmMode: S.kmMode,
       step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
     }));
   } catch (_) { /* storage non disponibile */ }
@@ -35,7 +55,9 @@ function restore() {
     if (d) Object.assign(S, d);
   } catch (_) { /* ignora */ }
 }
-const level = () => (S.know === "molto" || S.formulas === true ? "esperto" : "base");
+// §9.11: tre livelli. 1 verdetto, 2 «Perché questo numero?», 3 esperto. Il primo dipende dalla scommessa.
+const initialLevel = () => (S.formulas === true ? 3 : S.know === "molto" ? 2 : 1);
+const level = () => ((S.level || 1) >= 3 ? "esperto" : "base");
 
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -50,7 +72,8 @@ async function api(path, body) {
 // ── Valutazione ──────────────────────────────────────────────────────────────
 function payload(extra = {}) {
   return {
-    thermal_id: S.thermal, electric_id: S.electric, answers: S.answers, bet: S.bet,
+    thermal_id: S.thermal, electric_id: S.electric, answers: S.answers, bet: S.bet, level: S.level || 1,
+    overrides: S.overrides || {},
     progress_max: S.progressMax, current_stage: STAGE_OF[S.step], final: S.step === "final", ...extra,
   };
 }
@@ -65,6 +88,7 @@ async function evaluate() {
     S.progressMax = Math.max(S.progressMax, r.progress.index === 7 && STAGE_OF[S.step] < 6 ? S.progressMax : r.progress.index);
     $("error").hidden = true;
     renderSummary(); renderChart(); renderStages();
+    if (S.step === "km" && S.kmMode === "guided") $("bubble").innerHTML = BUBBLE.km();
     return r;
   } catch (err) {
     if (seq !== S.seq) return null;
@@ -106,15 +130,23 @@ function renderSummary() {
     return;
   }
   const s = r.summary;
-  $("sum-t").textContent = `${eur(s.annual_thermal)}/anno`;
-  $("sum-e").textContent = `${eur(s.annual_electric)}/anno`;
+  countTo("sum-t", s.annual_thermal, (v) => `${eur(v)}/anno`);
+  countTo("sum-e", s.annual_electric, (v) => `${eur(v)}/anno`);
   $("sum-t-name").textContent = r.names.thermal;
   $("sum-e-name").textContent = r.names.electric;
-  $("conf-pct").textContent = pct(s.confidence);
-  $("conf-fill").style.width = `${s.confidence * 100}%`;
   const who = s.winner === "electric" ? "l'elettrica" : s.winner === "thermal" ? "la termica" : "nessuna delle due";
-  $("conf-text").textContent = `Conviene ${who} nel ${pct(s.confidence)} degli scenari che considero plausibili. ` +
-    "Non è una probabilità statistica: è la quota di scenari in cui il verdetto non cambia.";
+  $("conf-example").hidden = !(s.confidence != null && s.confidence_example);
+  if (s.confidence == null) {
+    $("conf-pct").textContent = "dati insufficienti";
+    $("conf-fill").style.width = "0";
+    $("conf-text").textContent = "Non ci sono intervalli di incertezza sui dati usati: non posso dire quanto è solido il verdetto.";
+  } else {
+    countTo("conf-pct", s.confidence, pct);
+    $("conf-fill").style.width = `${s.confidence * 100}%`;
+    $("conf-text").textContent = `Conviene ${who} nel ${pct(s.confidence)} degli scenari che considero plausibili. ` +
+      "Non è una probabilità statistica: è la quota di scenari in cui il verdetto non cambia.";
+  }
+  renderLevel();
   setVolta(r.mood);
   const demo = $("demo-banner");
   demo.hidden = !(r.is_demo_catalog || r.example);
@@ -128,9 +160,15 @@ function setVolta(mood) {
   const img = $("volta");
   if (mood === lastMood) return;
   lastMood = mood;
-  img.src = `/images/volta/volta_${mood}.png`;
-  img.alt = `Volta (${mood})`;
-  img.classList.remove("bounce"); void img.offsetWidth; img.classList.add("bounce");
+  const MOOD_ALT = { sicuro: "Volta sicuro", pensa: "Volta pensieroso", incerto: "Volta incerto", sorpreso: "Volta sorpreso", festa: "Volta festeggia" };
+  const apply = () => {
+    img.src = `/images/volta/volta_${mood}.png`;
+    img.alt = MOOD_ALT[mood] || "Volta";
+    img.classList.remove("swap", "surprise");
+    if (mood === "sorpreso" && !REDUCED()) { void img.offsetWidth; img.classList.add("surprise"); }
+  };
+  if (REDUCED()) { apply(); return; }
+  img.classList.add("swap"); setTimeout(apply, 150);   // dissolvenza breve tra due espressioni
 }
 
 // ── Domande ──────────────────────────────────────────────────────────────────
@@ -147,7 +185,7 @@ function choices(name, options, current, unknown = true) {
 }
 
 function bindChoices(onPick) {
-  $("question").querySelectorAll(".choice").forEach((b) => b.addEventListener("click", () => {
+  $("question").querySelectorAll(".choice[data-value]").forEach((b) => b.addEventListener("click", () => {
     const value = JSON.parse(b.dataset.value);
     $("question").querySelectorAll(`.choice[data-name="${b.dataset.name}"]`).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     onPick(b.dataset.name, value);
@@ -156,8 +194,8 @@ function bindChoices(onPick) {
 
 const BUBBLE = {
   bet: () => "Ciao, sono <strong>Volta</strong>. Prima dei numeri facciamo una scommessa: alla fine vediamo chi aveva ragione.",
-  auto: () => "Scegli le due auto da confrontare: una termica (o ibrida) e un'elettrica.",
-  km: () => "Quanti chilometri fai in un anno? È la risposta che pesa di più.",
+  auto: () => "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica.",
+  km: () => (S.kmMode === "guided" ? weekBubble() : "Quanti chilometri fai in un anno? È la risposta che pesa di più."),
   roads: () => "Città, statali o autostrada? L'elettrica consuma poco in città e di più in autostrada.",
   parking: () => "Dove dorme l'auto la notte? Ricaricare a casa costa molto meno che alla colonnina.",
   place: () => "In che comune vivi? Serve per clima, bollo e assicurazione.",
@@ -193,7 +231,7 @@ function renderQuestion() {
       ${choices("know", [["poco", "Poco"], ["abbastanza", "Abbastanza"], ["molto", "Molto"]], S.know, false)}
       <h2>Vuoi vedere formule e fonti?</h2>
       ${choices("formulas", [[false, "No, solo il verdetto"], [true, "Sì"]], S.formulas, false)}`;
-    bindChoices((name, v) => { if (name === "ev_wins") S.bet.ev_wins = v; else S[name] = v; save(); });
+    bindChoices((name, v) => { if (name === "ev_wins") S.bet.ev_wins = v; else { S[name] = v; S.level = initialLevel(); } save(); });
     const r = $("bet-km");
     r.addEventListener("input", () => { S.bet.km = Number(r.value); $("bet-km-out").textContent = `${km(S.bet.km)} km/anno`; save(); });
   } else if (S.step === "auto") {
@@ -216,16 +254,20 @@ function renderQuestion() {
       if (kind === "ice") { S.thermal = b.dataset.id; S.pickKind = "bev"; } else { S.electric = b.dataset.id; if (!S.thermal) S.pickKind = "ice"; }
       save(); renderQuestion(); evaluate();
     }));
+  } else if (S.step === "km" && S.kmMode === "guided") {
+    renderWeek(q);
   } else if (S.step === "km") {
     const bands = Object.entries(setup.km_bands).map(([k, v]) => [v.adt_km, v.label]);
     const value = typeof a.km === "number" ? a.km : null;
     q.innerHTML = `<h2>Quanto guidi in un anno?</h2>
+      ${modeSwitch()}
       ${choices("km", bands, a.km)}
       <div class="slider-row"><label class="label" for="km-exact">Oppure il numero esatto</label>
         <input type="range" id="km-exact" min="1000" max="60000" step="500" value="${value ?? setup.uncertainty.adt_km.base}">
         <span class="slider-value" id="km-out">${value != null ? `${km(value)} km/anno` : "—"}</span></div>
       <p class="help">«Non so» usa un profilo tipo e allarga l'incertezza.</p>`;
-    bindChoices((_, v) => { S.answers.km = v; if (typeof v === "number") $("km-out").textContent = `${km(v)} km/anno`; changed(); });
+    bindModeSwitch();
+    bindChoices((name, v) => { if (name !== "km") return; S.answers.km = v; if (typeof v === "number") $("km-out").textContent = `${km(v)} km/anno`; changed(); });
     const r = $("km-exact");
     r.addEventListener("input", () => { S.answers.km = Number(r.value); $("km-out").textContent = `${km(r.value)} km/anno`;
       q.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", "false")); changed(); });
@@ -242,7 +284,7 @@ function renderQuestion() {
         <input type="text" id="place" list="places" value="${esc(a.place && a.place !== "non_so" ? a.place : "")}" placeholder="Scrivi il comune" autocomplete="off"></label>
       <datalist id="places">${opts}</datalist>
       ${choices("place_unknown", [], a.place === "non_so" ? "non_so" : null)}
-      <p class="help">Clima, bollo e RC per territorio arrivano con i dati del milestone M3: per ora il comune resta nel riepilogo.</p>`;
+      <p class="help">Per ora il comune non cambia il risultato: clima, bollo e assicurazione restano quelli medi.</p>`;
     const input = $("place");
     input.addEventListener("change", () => { S.answers.place = input.value.trim() || undefined; changed(); });
     bindChoices(() => { S.answers.place = "non_so"; input.value = ""; changed(); });
@@ -294,6 +336,172 @@ function renderAdaptive(q) {
   hook($("trip-n"), trip); hook($("trip-km"), trip);
 }
 
+
+// ── Simulatore della settimana tipo (§9.12) ─────────────────────────────────
+const DAYS = [["lun", "L"], ["mar", "M"], ["mer", "M"], ["gio", "G"], ["ven", "V"], ["sab", "S"], ["dom", "D"]];
+const ROAD_PRESETS = { citta: { urban: 1 }, mista: { urban: 0.5, extra: 0.5 }, extra: { extra: 1 }, autostrada: { highway: 1 } };
+const ROAD_LABELS = { citta: "Città", mista: "Mista", extra: "Extraurbano", autostrada: "Autostrada" };
+const presetOf = (sh) => Object.keys(ROAD_PRESETS).find((k) => JSON.stringify(ROAD_PRESETS[k]) === JSON.stringify(
+  Object.fromEntries(Object.entries(sh).filter(([, v]) => v > 0)))) || "custom";
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+function modeSwitch() {
+  return `<div class="choices mode-switch" role="group" aria-label="Modalità">
+    <button type="button" class="choice" data-mode="fast" aria-pressed="${S.kmMode !== "guided"}">Veloce: una fascia di km</button>
+    <button type="button" class="choice" data-mode="guided" aria-pressed="${S.kmMode === "guided"}">Guidata: descrivo la mia settimana</button></div>`;
+}
+function bindModeSwitch() {
+  $("question").querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    S.kmMode = b.dataset.mode;
+    if (S.kmMode === "guided") {
+      if (!S.answers.week) loadTemplate(Object.keys(S.setup.week_templates.templates)[0]);
+      S.answers.roads = "week"; delete S.answers.km;
+    } else {
+      delete S.answers.week; if (S.answers.roads === "week") delete S.answers.roads;
+    }
+    changed(); renderQuestion(); renderChart();
+  }));
+}
+function loadTemplate(key) {
+  const t = S.setup.week_templates.templates[key];
+  S.answers.week = { template: key, trips: clone(t.trips), long_trips: clone(t.long_trips), forgot: null };
+}
+
+function renderWeek(q) {
+  const w = S.answers.week;
+  const tpl = S.setup.week_templates;
+  const tripRow = (t, i) => `<div class="trip" data-i="${i}">
+      <div class="trip-top"><input type="text" class="trip-name" value="${esc(t.name)}" aria-label="Nome del viaggio">
+        <button type="button" class="icon-btn trip-del" aria-label="Togli ${esc(t.name)}">×</button></div>
+      <div class="trip-fields">
+        <label>Km per tratta <input type="number" class="trip-km" min="0" max="2000" step="1" value="${t.km}"></label>
+        <label>Strade <select class="trip-road">${Object.entries(ROAD_LABELS).map(([k, l]) => `<option value="${k}"${presetOf(t.shares) === k ? " selected" : ""}>${l}</option>`).join("")}
+          ${presetOf(t.shares) === "custom" ? `<option value="custom" selected>Come nel modello</option>` : ""}</select></label>
+        <label class="ar"><input type="checkbox" class="trip-ar"${t.round_trip ? " checked" : ""}> Andata e ritorno</label>
+      </div>
+      <div class="days" role="group" aria-label="Giorni">${DAYS.map(([d, l]) => `<button type="button" class="day" data-day="${d}" aria-pressed="${(t.days || []).includes(d)}" aria-label="${d}">${l}</button>`).join("")}</div>
+    </div>`;
+  const longRow = (t, i) => `<div class="trip long" data-i="${i}">
+      <div class="trip-top"><input type="text" class="trip-name" value="${esc(t.name)}" aria-label="Nome del viaggio lungo">
+        <button type="button" class="icon-btn trip-del" aria-label="Togli ${esc(t.name)}">×</button></div>
+      <div class="trip-fields">
+        <label>Km per tratta <input type="number" class="trip-km" min="0" max="3000" step="10" value="${t.km}"></label>
+        <label>Volte all'anno <input type="number" class="trip-times" min="0" max="52" step="1" value="${t.times_per_year}"></label>
+        <label class="ar"><input type="checkbox" class="trip-ar"${t.round_trip ? " checked" : ""}> Andata e ritorno</label>
+      </div></div>`;
+  q.innerHTML = `<h2>Com'è la tua settimana tipo?</h2>
+    ${modeSwitch()}
+    <p class="help">Parti da un modello e modificalo. I modelli sono ipotesi, non statistiche.</p>
+    <div class="choices">${Object.entries(tpl.templates).map(([k, t]) => `<button type="button" class="choice" data-tpl="${k}" aria-pressed="${w.template === k}">${esc(t.label)}</button>`).join("")}</div>
+    <div class="trips" id="trips">${w.trips.map(tripRow).join("")}</div>
+    <div class="row-buttons">${tpl.tiles.map((t, i) => `<button type="button" class="btn btn-outline btn-small" data-tile="${i}">+ ${esc(t.name)}</button>`).join("")}</div>
+    <h3 class="sub">Viaggi lunghi, non settimanali</h3>
+    <div class="trips" id="long-trips">${w.long_trips.map(longRow).join("")}</div>
+    <button type="button" class="btn btn-outline btn-small" id="add-long">+ Viaggio lungo</button>
+    <h3 class="sub">Ti sei dimenticato di qualcosa?</h3>
+    <p class="help">Weekend, vacanze, visite: di solito ci si dimentica dei viaggi occasionali.</p>
+    ${choices("forgot", [["no", "No, è tutto"], ["maybe", "Forse: allarga i km"], ["add", "Sì, aggiungo un viaggio"]], w.forgot, false)}`;
+  bindModeSwitch();
+  const update = () => { changed(); renderChart(); };
+  q.querySelectorAll("[data-tpl]").forEach((b) => b.addEventListener("click", () => { loadTemplate(b.dataset.tpl); update(); renderQuestion(); }));
+  q.querySelectorAll("[data-tile]").forEach((b) => b.addEventListener("click", () => {
+    const t = clone(tpl.tiles[Number(b.dataset.tile)]);
+    w.trips.push({ ...t, days: ["lun"], round_trip: true }); update(); renderQuestion();
+  }));
+  $("add-long").addEventListener("click", () => { w.long_trips.push({ name: "Viaggio lungo", km: 200, times_per_year: 2, shares: { highway: 1 }, round_trip: true }); update(); renderQuestion(); });
+  const bindRows = (sel, list, isLong) => q.querySelectorAll(`${sel} .trip`).forEach((row) => {
+    const t = list[Number(row.dataset.i)];
+    row.querySelector(".trip-name").addEventListener("input", (e) => { t.name = e.target.value; save(); });
+    row.querySelector(".trip-km").addEventListener("input", (e) => { t.km = Math.max(0, Number(e.target.value) || 0); update(); });
+    row.querySelector(".trip-ar").addEventListener("change", (e) => { t.round_trip = e.target.checked; update(); });
+    row.querySelector(".trip-del").addEventListener("click", () => { list.splice(Number(row.dataset.i), 1); update(); renderQuestion(); });
+    if (isLong) {
+      row.querySelector(".trip-times").addEventListener("input", (e) => { t.times_per_year = Math.max(0, Number(e.target.value) || 0); update(); });
+    } else {
+      row.querySelector(".trip-road").addEventListener("change", (e) => { if (ROAD_PRESETS[e.target.value]) t.shares = clone(ROAD_PRESETS[e.target.value]); update(); });
+      row.querySelectorAll(".day").forEach((d) => d.addEventListener("click", () => {
+        const days = new Set(t.days || []);
+        if (days.has(d.dataset.day)) days.delete(d.dataset.day); else days.add(d.dataset.day);
+        t.days = DAYS.map(([x]) => x).filter((x) => days.has(x));
+        d.setAttribute("aria-pressed", String(days.has(d.dataset.day))); update();
+      }));
+    }
+  });
+  bindRows("#trips", w.trips, false);
+  bindRows("#long-trips", w.long_trips, true);
+  bindChoices((name, v) => {
+    if (name !== "forgot") return;
+    w.forgot = v === "add" ? null : v;
+    if (v === "add") { w.long_trips.push({ name: "Viaggio dimenticato", km: 100, times_per_year: 4, shares: { extra: 0.5, highway: 0.5 }, round_trip: true }); renderQuestion(); }
+    update();
+  });
+}
+
+function weekBubble() {
+  const c = S.result?.charts?.week;
+  if (!c) return "Descrivi una settimana normale: io la estendo a tutto l'anno.";
+  const w = c.winter || {};
+  if (w.needs_charging && c.longest_trip_km) return `Hai un viaggio lungo da ${km(c.longest_trip_km)} km: d'inverno serve una sosta per ricaricare.`;
+  return `Con questa settimana fai circa ${km(c.adt_km)} km all'anno.`;
+}
+
+
+// ── Livelli di profondità (§9.11) ───────────────────────────────────────────
+const KEY_LABELS = {
+  "common.adt_km": ["Km annui", "km/anno"], "common.alpha_urban": ["Quota in città", ""], "common.alpha_highway": ["Quota in autostrada", ""],
+  "common.fuel_price": ["Prezzo carburante", "€/l"], "common.price_home": ["Elettricità a casa", "€/kWh"], "common.price_public": ["Ricarica pubblica", "€/kWh"],
+  "common.beta": ["Quota di ricarica a casa", ""], "common.eta_home": ["Rendimento ricarica a casa", ""], "common.eta_public": ["Rendimento ricarica pubblica", ""],
+  "common.pv_share": ["Quota da fotovoltaico", ""], "common.r": ["Tasso di sconto", ""], "common.T": ["Anni di possesso", "anni"],
+};
+function keyLabel(k) {
+  if (KEY_LABELS[k]) return KEY_LABELS[k];
+  const [car, name] = k.split(".");
+  const names = { list_price: ["Prezzo di listino", "€"], registration_cost: ["Immatricolazione", "€"], residual_value: ["Valore residuo", "€"],
+    insurance: ["Assicurazione", "€/anno"], road_tax: ["Bollo", "€/anno"], maintenance_per_km: ["Manutenzione", "€/km"],
+    wallbox_cost: ["Wallbox", "€"], incentive: ["Incentivo", "€"], discount: ["Sconto", "€"],
+    fe_urban: ["Consumo in città", car === "electric" ? "kWh/100 km" : "l/100 km"], fe_extra: ["Consumo extraurbano", car === "electric" ? "kWh/100 km" : "l/100 km"],
+    fe_highway: ["Consumo in autostrada", car === "electric" ? "kWh/100 km" : "l/100 km"] };
+  const [l, u] = names[name] || [name, ""];
+  return [`${l} ${car === "thermal" ? "termica" : "elettrica"}`, u];
+}
+const fmtVal = (v) => nf(Math.abs(v) < 1 ? 3 : Math.abs(v) < 100 ? 2 : 0).format(v);
+
+function renderLevel() {
+  const r = S.result, lv = S.level || 1;
+  $("more").hidden = lv >= 3 || !r;
+  $("more").textContent = lv === 1 ? "Più dettagli: perché questo numero?" : "Più dettagli: modalità esperto";
+  const why = $("why"), expert = $("expert");
+  why.hidden = !(lv >= 2 && r && r.explain);
+  expert.hidden = !(lv >= 3 && r && r.parameters);
+  if (!why.hidden) {
+    const t = r.explain.thermal, e = r.explain.electric;
+    $("why-list").innerHTML = t.map((it, i) => `<button type="button" class="why-item" data-i="${i}">
+      <span>${esc(it.label)}</span><span>${eur(it.annual)}</span><span>${eur(e[i].annual)}</span></button>`).join("");
+    $("why-list").querySelectorAll(".why-item").forEach((b) => b.addEventListener("click", () => showWhy(Number(b.dataset.i))));
+  }
+  if (!expert.hidden) {
+    $("param-rows").innerHTML = r.parameters.map((p) => {
+      const [l, u] = keyLabel(p.key);
+      return `<tr><td>${esc(l)}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}${p.example ? ' <span class="tag-ex">esempio</span>' : ""}</td>
+        <td><input type="number" step="any" data-key="${esc(p.key)}" value="${p.value}" aria-label="${esc(l)}"> ${esc(u)}</td>
+        <td>${p.min == null ? "—" : `${fmtVal(p.min)} – ${fmtVal(p.max)}`}</td><td class="src">${esc(p.source)}</td></tr>`;
+    }).join("");
+    $("param-rows").querySelectorAll("input[data-key]").forEach((inp) => inp.addEventListener("change", () => {
+      S.overrides = { ...(S.overrides || {}), [inp.dataset.key]: Number(inp.value) }; changed();
+    }));
+  }
+}
+
+function showWhy(i) {
+  const r = S.result, t = r.explain.thermal[i], e = r.explain.electric[i];
+  const rows = (it) => it.inputs.map((x) => { const [l, u] = keyLabel(x.key);
+    return `<li><strong>${esc(l)}</strong>: ${fmtVal(x.value)} ${esc(u)}${x.example ? ' <span class="tag-ex">esempio</span>' : ""}<br><small>${esc(x.source || "")}</small></li>`; }).join("");
+  $("why-detail").hidden = false;
+  $("why-detail").innerHTML = `<h4>${esc(t.label)}</h4><p class="formula">${esc(t.formula)}</p>
+    <div class="why-cols"><div><p class="sum-label">Termica · ${eur(t.annual)}/anno</p><ul>${rows(t)}</ul></div>
+    <div><p class="sum-label">Elettrica · ${eur(e.annual)}/anno</p><ul>${rows(e)}</ul></div></div>`;
+}
+
 const FLIP_LABEL = {
   "common.fuel_price": ["Prezzo del carburante", (v) => `${nf(3).format(v)} €/l`],
   "electric.incentive": ["Incentivo sull'elettrica", (v) => eur(v)],
@@ -325,7 +533,7 @@ function renderVerdict(q) {
     <div class="flip-list">${Object.entries(v.flips).map(([k, f]) => {
       const [label, fmt] = FLIP_LABEL[k];
       return `<div class="flip"><span>${label}</span><span>${f.flip == null ? "non basta nessun valore possibile"
-        : `<b>${fmt(f.flip)}</b> (oggi ${fmt(f.current ?? 0)})`}</span></div>`; }).join("")}</div>
+        : `<b>${fmt(f.flip)}</b>, oggi ${fmt(f.current ?? 0)}`}</span></div>`; }).join("")}</div>
     ${r.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
     ${level() === "esperto" ? `<p class="note">Formule: TCO annuo = F + c · km, con F = (P − R/(1+r)^T) · a + assicurazione + bollo e c = energia + manutenzione per km; D* = ΔF / Δc. ΔF = ${eur(v.lines.electric.F - v.lines.thermal.F)}/anno, Δc = ${nf(4).format(v.lines.thermal.c - v.lines.electric.c)} €/km.</p>` : ""}
     <p><a class="btn btn-outline" href="/come-e-calcolato">Come è stato calcolato →</a></p>`;
@@ -340,7 +548,7 @@ function shareText() {
     `Costo annuo: termica ${eur(s.annual_thermal)}, elettrica ${eur(s.annual_electric)}`,
     `Conviene ${s.winner === "electric" ? "l'elettrica" : "la termica"} di ${eur(Math.abs(s.delta))} all'anno`,
     s.d_star != null ? `Pareggio: ${km(s.d_star)} km/anno` : "Pareggio: nessuno",
-    `Confidenza: ${pct(s.confidence)} degli scenari plausibili`,
+    s.confidence == null ? "Confidenza: dati insufficienti" : `Confidenza: ${pct(s.confidence)} degli scenari plausibili`,
     r.is_demo_catalog ? "Attenzione: catalogo di prova, numeri dimostrativi." : "",
     location.origin + "/intervista",
   ].filter(Boolean).join("\n");
@@ -425,6 +633,15 @@ function chartConfig() {
       { label: `Valore dopo ${c.auto.years} anni`, data: [c.auto.thermal.residual, c.auto.electric.residual], backgroundColor: "#93C5FD" }] },
       options: euroY(base), example: c.auto.example };
     case "km": {
+      if (S.kmMode === "guided" && c.week) {
+        const wk = c.week, order = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
+        const o2 = base; o2.plugins.legend.display = false; o2.scales.y.ticks.callback = (v) => `${km(v)} km`;
+        const [lo, hi] = wk.adt_km_range;
+        return { type: "bar", data: { labels: ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"], datasets: [
+          { label: "Km al giorno", data: order.map((d) => wk.day_km[d]), backgroundColor: E_COLOR, borderRadius: 4 }] }, options: o2,
+          example: true, title: ["La tua settimana", "Km per giorno della settimana tipo."],
+          extra: `Km all'anno: <strong>${hi > lo ? `da ${km(lo)} a ${km(hi)}` : km(lo)}</strong>. Strade: città ${pct(wk.alphas.urban)}, extraurbano ${pct(wk.alphas.extra)}, autostrada ${pct(wk.alphas.highway)}. Viaggio più lungo: ${km(wk.longest_trip_km)} km per tratta.` };
+      }
       const o = base; o.scales.y.ticks.callback = (v) => `${nf(2).format(v)} €/km`; o.scales.x.type = "linear";
       o.scales.x.ticks.callback = (v) => `${km(v)}`;
       const at = (arr) => { const i = c.km.km.reduce((b, k, j) => (Math.abs(k - c.km.user_km) < Math.abs(c.km.km[b] - c.km.user_km) ? j : b), 0); return arr[i]; };
@@ -455,7 +672,7 @@ function chartConfig() {
       return { type: "bar", data: { labels: ["Autonomia d'inverno", "Usabile con riserva", "Tratta del viaggio"], datasets: [
         { data: [w.range_km, w.usable_km, w.leg_km], backgroundColor: ["#1D4ED8", E_COLOR, "#FBBF24"] }] }, options: o,
         extra: (w.needs_charging ? `Per ${km(w.leg_km)} km d'inverno serve una ricarica durante il viaggio.` : `${km(w.leg_km)} km si fanno senza ricaricare.`) +
-          (w.default_leg ? " (Tratta di esempio: indica i viaggi lunghi per la tua.)" : "") + (c.place.note ? ` ${c.place.note}` : "") };
+          (w.default_leg ? " Tratta di esempio. Indica i tuoi viaggi lunghi per un calcolo su misura." : "") + (c.place.note ? ` ${c.place.note}` : "") };
     }
     case "years": case "final": {
       const y = c.years;
@@ -485,9 +702,9 @@ function renderChart() {
   const [title, caption] = TITLES[S.step];
   $("chart-title").textContent = title;
   $("chart-caption").textContent = caption;
-  if (S.chart) { S.chart.destroy(); S.chart = null; }
   const area = $("chart-area");
   if (S.step === "bet" || !S.result) {
+    if (S.chart) { S.chart.destroy(); S.chart = null; S.chartKey = null; }
     area.hidden = true;
     $("example-tag").hidden = true;
     $("chart-extra").innerHTML = S.step === "bet"
@@ -496,11 +713,23 @@ function renderChart() {
     return;
   }
   const cfg = chartConfig();
-  if (!cfg || cfg.none) { area.hidden = true; $("chart-extra").innerHTML = esc(cfg?.none || ""); return; }
+  if (cfg && cfg.title) { $("chart-title").textContent = cfg.title[0]; $("chart-caption").textContent = cfg.title[1]; }
+  if (!cfg || cfg.none) {
+    if (S.chart) { S.chart.destroy(); S.chart = null; S.chartKey = null; }
+    area.hidden = true; $("chart-extra").innerHTML = esc(cfg?.none || ""); return;
+  }
   area.hidden = false;
   $("example-tag").hidden = !cfg.example;
   $("chart-extra").innerHTML = cfg.extra || "";
-  if (typeof Chart !== "undefined") S.chart = new Chart($("chart"), { type: cfg.type, data: cfg.data, options: cfg.options });
+  if (typeof Chart === "undefined") return;
+  // §9.13: se il tipo di grafico non cambia, il grafico si trasforma invece di sparire e ricomparire
+  if (S.chart && S.chartKey === `${S.step}:${cfg.type}`) {
+    S.chart.data = cfg.data; S.chart.options = cfg.options; S.chart.update();
+  } else {
+    if (S.chart) S.chart.destroy();
+    S.chart = new Chart($("chart"), { type: cfg.type, data: cfg.data, options: cfg.options });
+    S.chartKey = `${S.step}:${cfg.type}`;
+  }
 }
 
 // ── Navigazione ──────────────────────────────────────────────────────────────
@@ -520,6 +749,12 @@ function requireAnswer() {
   const a = S.answers;
   const need = { km: "km", roads: "roads", parking: "parking", place: "place", years: "years" }[S.step];
   if (S.step === "auto" && !(S.thermal && S.electric)) return "Scegli una termica e un'elettrica.";
+  if (S.step === "km" && S.kmMode === "guided") {
+    const w = a.week;
+    if (!w || !(w.trips || []).length) return "Aggiungi almeno un viaggio alla settimana.";
+    if (!w.forgot) return "Rispondi a «Ti sei dimenticato di qualcosa?».";
+    return null;
+  }
   if (need && !(need in a)) return "Rispondi oppure scegli «Non so».";
   if (S.step === "details" && S.currentAdaptive && !(S.currentAdaptive in a)) return "Rispondi oppure scegli «Non so».";
   return null;
@@ -530,7 +765,11 @@ async function next() {
   if (msg) { $("error").hidden = false; $("error").textContent = msg; return; }
   $("error").hidden = true;
   const order = ["bet", "auto", "km", "roads", "parking", "place", "years"];
-  if (order.includes(S.step) && S.step !== "years") { go(order[order.indexOf(S.step) + 1]); return; }
+  if (order.includes(S.step) && S.step !== "years") {
+    let target = order[order.indexOf(S.step) + 1];
+    if (target === "roads" && S.kmMode === "guided" && S.answers.week) target = "parking";   // la settimana dice già le strade
+    go(target); return;
+  }
   if (S.step === "years" || S.step === "details") {
     if (S.step === "details" && S.currentAdaptive) S.adaptiveAsked.push(S.currentAdaptive);
     const r = await evaluate();
@@ -569,6 +808,9 @@ async function init() {
   const [setup, catalog] = await Promise.all([api("/api/interview/setup"), api("/api/catalog")]);
   S.setup = setup; S.catalog = catalog;
   restore();
+  if (!S.level) S.level = initialLevel();
+  $("more").addEventListener("click", () => { S.level = Math.min(3, (S.level || 1) + 1); save(); evaluate(); });
+  $("expert-reset").addEventListener("click", () => { S.overrides = {}; save(); evaluate(); });
   $("next").addEventListener("click", next);
   $("back").addEventListener("click", back);
   $("restart").addEventListener("click", (e) => {

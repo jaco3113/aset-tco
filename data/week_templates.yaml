@@ -1,0 +1,46 @@
+# Modelli di settimana tipo del simulatore (specifica v4, §9.12).
+# Sono IPOTESI, non statistiche: proposte dell'agente da validare dal gruppo e, se possibile,
+# da fondare su una fonte (per esempio un'indagine sulla mobilità). Finché manca, la source lo dice.
+# Ogni viaggio: km per tratta, quote di strada (urban/extra/highway), giorni, andata e ritorno.
+
+source: "Ipotesi del gruppo (proposta dell'agente), non una statistica"
+
+templates:
+  pendolare:
+    label: "Pendolare"
+    trips:
+      - {name: "Casa-lavoro", km: 18, shares: {urban: 0.5, extra: 0.5}, days: [lun, mar, mer, gio, ven], round_trip: true}
+      - {name: "Spesa", km: 4, shares: {urban: 1.0}, days: [sab], round_trip: true}
+      - {name: "Weekend fuori", km: 35, shares: {extra: 0.7, highway: 0.3}, days: [dom], round_trip: true}
+    long_trips:
+      - {name: "Vacanze e visite", km: 300, times_per_year: 3, shares: {highway: 1.0}, round_trip: true}
+  smart_working:
+    label: "Smart working"
+    trips:
+      - {name: "Ufficio", km: 18, shares: {urban: 0.5, extra: 0.5}, days: [mar, gio], round_trip: true}
+      - {name: "Spesa", km: 4, shares: {urban: 1.0}, days: [mer, sab], round_trip: true}
+      - {name: "Sport", km: 6, shares: {urban: 1.0}, days: [lun, ven], round_trip: true}
+    long_trips:
+      - {name: "Vacanze", km: 250, times_per_year: 2, shares: {highway: 1.0}, round_trip: true}
+  famiglia:
+    label: "Famiglia"
+    trips:
+      - {name: "Scuola", km: 5, shares: {urban: 1.0}, days: [lun, mar, mer, gio, ven], round_trip: true}
+      - {name: "Casa-lavoro", km: 12, shares: {urban: 0.7, extra: 0.3}, days: [lun, mar, mer, gio, ven], round_trip: true}
+      - {name: "Sport dei figli", km: 8, shares: {urban: 1.0}, days: [mar, gio, sab], round_trip: true}
+      - {name: "Weekend fuori", km: 50, shares: {extra: 0.6, highway: 0.4}, days: [dom], round_trip: true}
+    long_trips:
+      - {name: "Vacanze", km: 450, times_per_year: 2, shares: {highway: 1.0}, round_trip: true}
+  esco_poco:
+    label: "Esco poco"
+    trips:
+      - {name: "Spesa", km: 3, shares: {urban: 1.0}, days: [mer, sab], round_trip: true}
+      - {name: "Visite", km: 10, shares: {urban: 0.6, extra: 0.4}, days: [dom], round_trip: true}
+    long_trips: []
+
+# Tessere da aggiungere alla griglia (valori iniziali modificabili).
+tiles:
+  - {name: "Casa-lavoro", km: 15, shares: {urban: 0.6, extra: 0.4}}
+  - {name: "Spesa", km: 4, shares: {urban: 1.0}}
+  - {name: "Sport", km: 6, shares: {urban: 1.0}}
+  - {name: "Weekend fuori", km: 40, shares: {extra: 0.7, highway: 0.3}}

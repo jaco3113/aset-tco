@@ -15,6 +15,7 @@ from .configurator import Profiles
 from .experience import InterviewState, Range
 from .model import MissingDataError
 from .parameters import Parameters
+from .weekly import long_trips_from_dicts, trips_from_dicts, weekly_profile_to_params
 
 SPINE = ("km", "roads", "parking", "place", "years")
 ADAPTIVE = ("wallbox", "incentive", "work", "trips", "pv")
@@ -34,6 +35,7 @@ UNKNOWN = "non_so"
 @dataclass
 class BuiltState:
     state: InterviewState
+    weekly: Optional[dict] = None                     # risultato del simulatore della settimana, se usato
     sources: dict = field(default_factory=dict)       # variabile → fonte
     example_keys: set = field(default_factory=set)    # variabili con valori di prova o proposte
     notes: list = field(default_factory=list)
@@ -90,20 +92,42 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
         else:
             put(key, float(u["base"]), Range(u["min"], u["base"], u["max"], prof_src), prof_src, is_example=True)
 
-    # Km annui
-    km = answers.get("km")
-    usage("common.adt_km", "adt_km", "km", km)
+    # Settimana tipo (modalità Guidata, §9.12): sostituisce km, strade e viaggi lunghi
+    week = answers.get("week")
+    if isinstance(week, Mapping) and week.get("trips") is not None:
+        weeks = params.value("experience.weeks_per_year")
+        under_spec = params.spec("experience.km_underestimation")
+        under = (under_spec.max if week.get("forgot") == "maybe" else under_spec.base) or 0.0
+        prof = weekly_profile_to_params(trips_from_dicts(week.get("trips") or []),
+                                        long_trips_from_dicts(week.get("long_trips") or []), weeks, under)
+        lo, hi = prof["adt_km_range"]
+        src = "settimana tipo descritta dall'utente"
+        put("common.adt_km", prof["adt_km"], Range(lo, lo, hi, under_spec.source) if hi > lo else None, src,
+            is_answer=hi <= lo)
+        put("common.alpha_highway", prof["alpha_highway"], src=src, is_answer=True)
+        put("common.alpha_urban", prof["alpha_urban"], src=src, is_answer=True)
+        weekly = prof
+    else:
+        weekly = None
+        # Km annui
+        km = answers.get("km")
+        usage("common.adt_km", "adt_km", "km", km)
 
     # Strade e viaggi lunghi
     highway = None
-    if _answered(answers, "trips"):
+    if weekly is not None:
+        pass
+    elif _answered(answers, "trips"):
         trips = answers["trips"]
         long_km = float(trips.get("per_year", 0)) * float(trips.get("km", 0))
         base_km = values["common.adt_km"]
         highway = min(long_km / base_km, profiles.data["max_highway_share"]) if base_km > 0 else 0.0
-    usage("common.alpha_highway", "alpha_highway", "trips", highway)
+    if weekly is None:
+        usage("common.alpha_highway", "alpha_highway", "trips", highway)
     h = values["common.alpha_highway"]
-    if _answered(answers, "roads"):
+    if weekly is not None:
+        pass
+    elif _answered(answers, "roads"):
         mix = profiles.option("road_mix", answers["roads"])
         put("common.alpha_urban", mix["urban"] * (1 - h), src="risposta dell'utente", is_answer=True)
     else:
@@ -175,9 +199,10 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
     for entry in (thermal_entry, electric_entry):
         notes += [f"{entry.display_name}: {n}" for n in road_class_consumption(entry, params).notes]
     if not _answered(answers, "place"):
-        notes.append("Comune non indicato: clima, bollo e RC auto del territorio non sono ancora considerati.")
+        notes.append("Comune non indicato.")
+    notes.append("Per ora il comune non cambia il risultato: clima, bollo e assicurazione sono quelli medi.")
     state = InterviewState(values=values, ranges=ranges, answered=frozenset(answered))
-    return BuiltState(state=state, sources=sources, example_keys=example, notes=notes)
+    return BuiltState(state=state, weekly=weekly, sources=sources, example_keys=example, notes=notes)
 
 
 def adaptive_candidates(answers: Mapping, profiles: Profiles) -> list[str]:
@@ -187,6 +212,8 @@ def adaptive_candidates(answers: Mapping, profiles: Profiles) -> list[str]:
     parking = answers.get("parking")
     for q in order:
         if q in answers:
+            continue
+        if q == "trips" and isinstance(answers.get("week"), Mapping):
             continue
         if q == "wallbox" and parking not in (None, UNKNOWN) and not profiles.option("parking", parking)["wallbox_possible"]:
             continue

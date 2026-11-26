@@ -23,7 +23,7 @@
       <nav class="main-nav open-desktop" aria-label="Sezioni">
         <a href="/">Home</a>
         <a href="/#calcolatore">Calcolatore dettagliato</a>
-        <a href="/#metodo">Metodo</a>
+        <a href="/metodologia">Metodologia</a>
         <a class="btn btn-outline" href="#" id="restart">Ricomincia</a>
       </nav>
     </div>
@@ -68,9 +68,29 @@
           <div><span class="sum-label">Elettrica</span><span class="sum-name" id="sum-e-name">—</span><span class="sum-value" id="sum-e">—</span></div>
         </div>
         <div class="conf">
-          <div class="conf-head"><span>Confidenza nel verdetto</span><strong id="conf-pct">—</strong></div>
+          <div class="conf-head"><span>Confidenza nel verdetto</span><span class="example-tag" id="conf-example" hidden>esempio</span><strong id="conf-pct">—</strong></div>
           <div class="conf-bar"><span id="conf-fill"></span><i id="conf-threshold"></i></div>
           <p class="note" id="conf-text">Rispondi alle domande: più risposte, meno scenari possibili.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-small more" id="more" hidden>Più dettagli</button>
+      </div>
+      <div class="card why" id="why" hidden>
+        <p class="card-eyebrow">Perché questo numero?</p>
+        <p class="note">Tocca una voce: vedi la formula, i valori usati e da dove vengono.</p>
+        <div class="why-head"><span>Voce</span><span>Termica</span><span>Elettrica</span></div>
+        <div class="why-list" id="why-list"></div>
+        <div class="why-detail" id="why-detail" hidden></div>
+      </div>
+      <div class="card expert" id="expert" hidden>
+        <p class="card-eyebrow">Modalità esperto</p>
+        <p class="note">Puoi cambiare ogni parametro: il calcolo si aggiorna subito. Le tue modifiche restano solo in questo browser.</p>
+        <div class="table-scroll"><table class="param-table">
+          <thead><tr><th>Parametro</th><th>Valore</th><th>Intervallo</th><th>Fonte</th></tr></thead>
+          <tbody id="param-rows"></tbody></table></div>
+        <div class="row-buttons">
+          <button type="button" class="btn btn-outline btn-small" id="expert-reset">Torna ai valori di partenza</button>
+          <a class="btn btn-outline btn-small" href="/metodologia">Metodologia</a>
+          <a class="btn btn-outline btn-small" href="/come-e-calcolato">Come è calcolato</a>
         </div>
       </div>
     </aside>

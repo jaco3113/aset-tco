@@ -528,3 +528,14 @@ def sensitivity_d_star(state: InterviewState) -> list[dict]:
                      "impact": max(finite) if finite else 0.0})
     rows.sort(key=lambda row: -row["impact"])
     return rows
+
+
+def confidence_display(state: InterviewState, n: int, seed: int, example_keys=()) -> Optional[dict]:
+    """Confidenza da mostrare (§9.15): None se nessun parametro del verdetto ha un intervallo.
+
+    Altrimenti {"value": confidenza, "example": True se un parametro usato è un valore di esempio}.
+    """
+    has_range = any(r.max > r.min for k, r in state.ranges.items() if k not in state.answered)
+    if not has_range:
+        return None
+    return {"value": confidence(state, n, seed), "example": any(k in state.values for k in example_keys)}

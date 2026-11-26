@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metodologia e fonti · Termico vs Elettrico</title>
+  <meta name="description" content="Formule, ipotesi e tutti i parametri del confronto, ognuno con la sua fonte e la sua data.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/interview.css">
+  <style>
+    .method { padding-block: 40px 80px; display: flex; flex-direction: column; gap: 28px; max-width: 980px; }
+    .method h1 { font-family: var(--font-display, "Playfair Display", serif); font-weight: 500; font-size: clamp(30px, 5vw, 44px); margin: 0; }
+    .method h2 { font-size: 20px; margin: 0 0 10px; }
+    .formula-list { display: grid; gap: 10px; }
+    .formula-list div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .formula-list code { display: block; font-family: ui-monospace, monospace; margin: 6px 0; color: var(--green-3); white-space: pre-wrap; }
+    .hyp { margin: 0; padding-left: 20px; line-height: 1.6; }
+    .filter { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .filter input { flex: 1; min-width: 200px; background: transparent; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); padding: 9px 12px; font: 14px var(--font-body); }
+    .param-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .missing { color: var(--warn); }
+  </style>
+</head>
+<body class="interview-page">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/">
+        <span class="logo-name">Termico vs Elettrico</span>
+        <span class="logo-sub">Calcolatore TCO</span>
+      </a>
+      <nav class="main-nav" aria-label="Sezioni">
+        <a href="/">Home</a>
+        <a href="/come-e-calcolato">Come è calcolato</a>
+        <a class="btn btn-outline" href="/intervista">Intervista</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap method">
+    <section>
+      <p class="eyebrow">Metodologia e fonti</p>
+      <h1>Da dove vengono i numeri.</h1>
+      <p class="section-lead">Ogni valore usato dal sito ha una fonte e una data. Quando una fonte manca, il valore resta vuoto
+        e il sito non lo inventa: lo dice. I valori segnati «esempio» servono solo a far funzionare la prova.</p>
+    </section>
+
+    <section class="card">
+      <h2>Le formule</h2>
+      <div class="formula-list">
+        <div><strong>Costo annuo di possesso</strong><code>TCO = F + c · km</code>
+          <span class="note">F è la parte fissa all'anno, c il costo di ogni chilometro.</span></div>
+        <div><strong>Parte fissa</strong><code>F = (P − R / (1 + r)^T) · a(r, T) + assicurazione + bollo</code>
+          <span class="note">P è il prezzo pagato, R il valore residuo dopo T anni, a il fattore che spalma il capitale sugli anni.</span></div>
+        <div><strong>Fattore di annualità</strong><code>a(r, T) = r / (1 − (1 + r)^−T)</code>
+          <span class="note">Con r uguale a zero vale 1 / T.</span></div>
+        <div><strong>Costo per chilometro</strong><code>c = Σ αₖ · consumoₖ · gₖ · prezzo + manutenzione per km</code>
+          <span class="note">αₖ è la quota di strada di ogni tipo, città, extraurbano e autostrada; gₖ corregge per la temperatura.</span></div>
+        <div><strong>Prezzo dell'elettricità</strong><code>p = β · p_casa / η_casa + (1 − β) · p_pubblica / η_pubblica</code>
+          <span class="note">β è la quota di ricarica a casa, η il rendimento della ricarica; la quota da fotovoltaico abbassa p_casa.</span></div>
+        <div><strong>Pareggio</strong><code>D* = (F_elettrica − F_termica) / (c_termica − c_elettrica)</code>
+          <span class="note">Sono i km all'anno oltre i quali l'elettrica costa meno.</span></div>
+        <div><strong>Confidenza</strong><code>quota degli scenari plausibili in cui vince la stessa auto</code>
+          <span class="note">Le risposte «non so» diventano intervalli; il sito estrae 1.000 scenari con un seme fisso.</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Le ipotesi</h2>
+      <ul class="hyp" id="hyp"><li>Caricamento…</li></ul>
+    </section>
+
+    <section class="card">
+      <h2>Tutti i parametri</h2>
+      <div class="filter"><input type="search" id="filter" placeholder="Cerca un parametro o una fonte" aria-label="Cerca">
+        <span class="note" id="count"></span></div>
+      <div class="table-scroll"><table class="param-table">
+        <thead><tr><th>Parametro</th><th>Minimo</th><th>Base</th><th>Massimo</th><th>Unità</th><th>Fonte e data</th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Intervalli per le risposte «non so»</h2>
+      <p class="note" id="unc-source"></p>
+      <div class="table-scroll"><table class="param-table">
+        <thead><tr><th>Grandezza</th><th>Minimo</th><th>Base</th><th>Massimo</th></tr></thead>
+        <tbody id="unc"></tbody></table></div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const num = (v) => v == null ? '<span class="missing">manca</span>' : new Intl.NumberFormat("it-IT", { maximumFractionDigits: 4 }).format(v);
+    const UNC = { adt_km: "Km all'anno", alpha_urban: "Quota in città", beta: "Quota di ricarica a casa", alpha_highway: "Quota in autostrada",
+      pv_share: "Quota da fotovoltaico", incentive: "Incentivo, in euro" };
+    const src = (p) => {
+      const s = p.source || "";
+      const base = /^da compilare/i.test(s) ? "Fonte non ancora trovata: il valore non è usato. " + s.replace(/^da compilare:?\s*/i, "") : s;
+      return esc(base) + (p.date ? ` <small>· ${esc(p.date)}</small>` : "") + (p.note ? `<br><small>${esc(p.note)}</small>` : "")
+        + (p.example ? ' <span class="tag-ex">esempio</span>' : "");
+    };
+    fetch("/api/interview/methodology").then((r) => r.json()).then((d) => {
+      document.getElementById("hyp").innerHTML = d.hypotheses.map((h) => `<li>${esc(h)}</li>`).join("");
+      const rows = d.parameters.map((p) => ({ text: `${p.key} ${p.source} ${p.note || ""}`.toLowerCase(),
+        html: `<tr><td><code>${esc(p.key)}</code></td><td class="num">${num(p.min)}</td><td class="num">${num(p.base)}</td>
+          <td class="num">${num(p.max)}</td><td>${esc(p.unit)}</td><td class="src">${src(p)}</td></tr>` }));
+      const draw = () => {
+        const q = document.getElementById("filter").value.trim().toLowerCase();
+        const shown = rows.filter((r) => !q || r.text.includes(q));
+        document.getElementById("rows").innerHTML = shown.map((r) => r.html).join("");
+        document.getElementById("count").textContent = `${shown.length} parametri su ${rows.length}`;
+      };
+      document.getElementById("filter").addEventListener("input", draw); draw();
+      document.getElementById("unc-source").textContent = d.profiles_source || "";
+      document.getElementById("unc").innerHTML = Object.entries(d.uncertainty).map(([k, v]) =>
+        `<tr><td>${esc(UNC[k] || k)}</td><td class="num">${num(v.min)}</td><td class="num">${num(v.base)}</td><td class="num">${num(v.max)}</td></tr>`).join("");
+    }).catch(() => { document.getElementById("hyp").innerHTML = "<li>Non riesco a caricare i dati. Riprova tra poco.</li>"; });
+  })();
+  </script>
+</body>
+</html>

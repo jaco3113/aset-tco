@@ -197,8 +197,7 @@ with st.sidebar:
         st.divider()
         st.caption(f"Da compilare in data/parameters.yaml: {len(real_missing)} parametri.")
     st.divider()
-    st.caption("Modalità Veloce · consumi del catalogo (Livello 1). Clima, territorio e intervallo "
-               "di incertezza arrivano nei prossimi milestone.")
+    st.caption("Modalità Veloce: consumi del catalogo. Clima e territorio usano i valori medi nazionali.")
 
 
 # ── Intestazione e passi ────────────────────────────────────────────────────
@@ -371,7 +370,7 @@ if S.step == 2:
                                                         value=a.long_trips_per_year)))
     remember("long_trip_km", float(c2.number_input("Quanti km per viaggio (andata e ritorno)?", min_value=0,
                                                    max_value=5000, step=50, value=int(a.long_trip_km))))
-    st.caption("Il comune (clima, bollo e RC auto per territorio) arriva con il prossimo milestone.")
+    st.caption("Per ora il comune non cambia il risultato: clima, bollo e assicurazione sono quelli medi.")
     nav()
 
 

@@ -1,4 +1,6 @@
 """Intervista con Volta: dalle risposte allo stato del modello e API (specifica v3, §9)."""
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -95,3 +97,63 @@ def test_pages_served():
     assert "Volta" in client.get("/intervista").text
     assert "Come è stato calcolato" in client.get("/come-e-calcolato").text
     assert client.get("/images/volta/volta_festa.png").status_code == 200
+
+
+WEEK = {"trips": [{"name": "Casa-lavoro", "km": 20, "shares": {"urban": 0.5, "extra": 0.5},
+                   "days": ["lun", "mar", "mer", "gio", "ven"], "round_trip": True}],
+        "long_trips": [{"name": "Vacanze", "km": 400, "times_per_year": 2, "shares": {"highway": 1.0}, "round_trip": True}],
+        "forgot": "no"}
+BASE = {"thermal_id": "test_petrol_a", "electric_id": "test_bev_a", "current_stage": 7}
+
+
+def test_api_week_sets_km_and_chart():
+    r = client.post("/api/interview", json={**BASE, "answers": {"week": WEEK, "roads": "week", "parking": "private_box", "years": 5}}).json()
+    wk = r["charts"]["week"]
+    assert wk["day_km"]["lun"] == pytest.approx(40) and wk["day_km"]["sab"] == 0
+    assert r["summary"]["km"] == pytest.approx(wk["adt_km"])
+    assert wk["longest_trip_km"] == 400
+    wide = client.post("/api/interview", json={**BASE, "answers": {"week": {**WEEK, "forgot": "maybe"}, "roads": "week"}}).json()
+    lo, hi = wide["charts"]["week"]["adt_km_range"]
+    assert hi > lo
+
+
+def test_api_levels_and_overrides():
+    ans = {"km": 15000, "roads": "city", "parking": "private_box", "years": 5}
+    l1 = client.post("/api/interview", json={**BASE, "answers": ans, "level": 1}).json()
+    assert not l1.get("explain") and not l1.get("parameters")
+    l2 = client.post("/api/interview", json={**BASE, "answers": ans, "level": 2}).json()
+    assert l2["explain"]["thermal"] and all("formula" in it for it in l2["explain"]["thermal"])
+    l3 = client.post("/api/interview", json={**BASE, "answers": ans, "level": 3}).json()
+    keys = {p["key"] for p in l3["parameters"]}
+    assert "electric.list_price" in keys
+    price = next(p["value"] for p in l3["parameters"] if p["key"] == "electric.list_price")
+    cheaper = client.post("/api/interview", json={**BASE, "answers": ans, "level": 3,
+                                                  "overrides": {"electric.list_price": price - 5000}}).json()
+    assert cheaper["summary"]["annual_electric"] < l3["summary"]["annual_electric"]
+
+
+def test_methodology_and_pages():
+    m = client.get("/api/interview/methodology").json()
+    assert m["hypotheses"] and any(p["key"] == "common.price_home" for p in m["parameters"])
+    assert "Metodologia" in client.get("/metodologia").text
+
+
+FORBIDDEN = re.compile(r"(?i:milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b")
+
+
+def _visible_strings(path):
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".js":   # solo i testi tra virgolette, non i nomi né i percorsi SVG
+        text = " ".join(s for s in re.findall(r'"([^"\n]*)"|`([^`]*)`', text) for s in s if not s.startswith("M6 "))
+    return text
+
+
+def test_no_internal_text_in_ui():
+    """§9.15: nessuna parola interna (milestone, M1–M7, «da fare», TODO) nelle pagine o nei testi delle API."""
+    static = ROOT / "web" / "static"
+    for f in [*static.glob("*.html"), *static.glob("*.js")]:
+        assert not FORBIDDEN.search(_visible_strings(f)), f.name
+    for payload in (client.get("/api/interview/methodology").json(), client.get("/api/interview/setup").json()):
+        assert not FORBIDDEN.search(json.dumps(payload, ensure_ascii=False))
+    r = client.post("/api/interview", json={**BASE, "answers": {"km": 15000}, "level": 3, "story": True}).json()
+    assert not FORBIDDEN.search(json.dumps(r, ensure_ascii=False))
