@@ -22,11 +22,12 @@
       <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav class="main-nav" id="main-nav" aria-label="Sezioni">
         <a href="#home">Home</a>
+        <a href="/intervista">Intervista</a>
         <a href="#calcolatore">Calcolatore</a>
         <a href="#voci">Voci di costo</a>
         <a href="#metodo">Metodo</a>
         <a href="#faq">FAQ</a>
-        <a class="btn btn-sage" href="#calcolatore">Calcola ora</a>
+        <a class="btn btn-sage" href="/intervista">Calcola ora</a>
       </nav>
     </div>
   </header>
@@ -42,11 +43,11 @@
             dove la ricarichi e per quanti anni la tieni: calcoliamo il costo totale di possesso, voce per voce,
             fino al punto di pareggio.</p>
           <div class="hero-actions">
-            <a class="btn btn-sage btn-lg" href="#calcolatore">
+            <a class="btn btn-sage btn-lg" href="/intervista">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              Calcola il confronto
+              Inizia con Volta
             </a>
-            <a class="btn btn-outline btn-lg" href="#metodo">Come funziona il modello</a>
+            <a class="btn btn-outline btn-lg" href="#calcolatore">Calcolatore dettagliato</a>
           </div>
           <div class="stats">
             <div class="stat"><span class="stat-num" id="stat-groups">10</span><span class="stat-label">Gruppi di costo</span></div>
@@ -55,41 +56,13 @@
           </div>
         </div>
         <div class="hero-card">
-          <div class="hero-visual" role="img" aria-label="Illustrazione: una pistola del carburante e un connettore di ricarica">
-            <svg viewBox="0 0 560 420" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#e3ebdc"/><stop offset="1" stop-color="#c7d6bb"/>
-                </linearGradient>
-              </defs>
-              <rect width="560" height="420" fill="url(#sky)"/>
-              <circle cx="460" cy="90" r="120" fill="#dbe5d2"/>
-              <path d="M0 330 Q140 290 280 320 T560 300 V420 H0Z" fill="#b5c8a6"/>
-              <path d="M0 360 Q160 330 300 355 T560 345 V420 H0Z" fill="#9cb68c"/>
-              <!-- pompa termica -->
-              <g transform="translate(70 70)">
-                <rect x="0" y="40" width="120" height="220" rx="14" fill="#3f6b4c"/>
-                <rect x="18" y="62" width="84" height="56" rx="6" fill="#e8eee0"/>
-                <path d="M30 80h60M30 96h40" stroke="#3f6b4c" stroke-width="6" stroke-linecap="round"/>
-                <path d="M120 120 h26 q16 0 16 16 v80 q0 14 -14 14" fill="none" stroke="#1e2b21" stroke-width="7" stroke-linecap="round"/>
-                <path d="M134 228 l28 0 l10 -18 l-14 -6 z" fill="#1e2b21"/>
-                <text x="60" y="200" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="34" fill="#e8eee0">€/l</text>
-              </g>
-              <!-- colonnina elettrica -->
-              <g transform="translate(330 90)">
-                <rect x="0" y="20" width="110" height="220" rx="16" fill="#f7f6f1" stroke="#3f6b4c" stroke-width="6"/>
-                <path d="M62 60 l-22 40 h20 l-12 36 l30 -46 h-20 l12 -30z" fill="#5f8a63"/>
-                <path d="M110 120 h22 q18 0 18 18 v74 q0 16 -16 16 h-6" fill="none" stroke="#1e2b21" stroke-width="7" stroke-linecap="round"/>
-                <rect x="112" y="220" width="30" height="22" rx="6" fill="#1e2b21"/>
-                <text x="55" y="196" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="22" fill="#3f6b4c">€/kWh</text>
-              </g>
-            </svg>
-          </div>
+          <div class="hero-visual volta"><img src="/images/volta/volta_sicuro.png" alt="Volta, lo scricciolo azzurro che ti guida nel confronto" width="460" height="645"></div>
           <ul class="checks">
             <li>TCO nominale, attualizzato e costo per km</li>
             <li>Annualità equivalente e costi personalizzabili</li>
             <li>Soglia di pareggio in km annui sulla durata scelta</li>
           </ul>
+          <p class="note">Volta ti fa una domanda alla volta e ti dice quanto è sicuro del verdetto.</p>
         </div>
       </div>
     </section>
@@ -465,6 +438,7 @@
       </div>
       <div>
         <p class="footer-title">Strumenti</p>
+        <a href="/intervista">Intervista con Volta</a>
         <a href="#calcolatore">Calcolatore</a>
         <a href="#confronto">Risultati del confronto</a>
         <a href="#report">Report</a>

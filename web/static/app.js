@@ -196,10 +196,10 @@ const carName = (v) => `${v.brand} ${v.model} ${v.version}`;
 
 function silhouette(v) {
   const path = SILHOUETTES[String(v.body_type).toLowerCase()] || SILHOUETTES.berlina;
-  const color = v.kind === "bev" ? "#5f8a63" : "#2f4d36";
+  const color = v.kind === "bev" ? "#3B82F6" : "#94A3B8";
   return `<svg viewBox="0 0 140 56" role="img" aria-label="Silhouette ${escapeHtml(v.body_type)}"><path d="${path}" fill="${color}"/>
-    <circle cx="38" cy="46" r="8" fill="#1e2b21"/><circle cx="104" cy="46" r="8" fill="#1e2b21"/>
-    <circle cx="38" cy="46" r="3" fill="#e9eee2"/><circle cx="104" cy="46" r="3" fill="#e9eee2"/></svg>`;
+    <circle cx="38" cy="46" r="8" fill="#0B1220"/><circle cx="104" cy="46" r="8" fill="#0B1220"/>
+    <circle cx="38" cy="46" r="3" fill="#9FB0C8"/><circle cx="104" cy="46" r="3" fill="#9FB0C8"/></svg>`;
 }
 
 function initCatalog() {
@@ -460,8 +460,9 @@ function renderItems() {
     row("Costo nominale per km", r.ice.cost_per_km, r.bev.cost_per_km, (v) => `${nf(2).format(v)} €/km`);
 }
 
-const GROUP_COLORS = ["#4a6b52", "#5f8a63", "#a5b996", "#2f4d36", "#c3d1b4"];
-const CHART_TEXT = "#2c3a2f";
+const GROUP_COLORS = ["#3B82F6", "#60A5FA", "#93C5FD", "#1D4ED8", "#64748B"];
+const CHART_TEXT = "#C9D6EA";
+const GRID = "rgba(201, 214, 234, 0.10)";
 const eurTick = (v) => `${nf(0).format(v)} €`;
 
 function upsert(id, config) {
@@ -486,7 +487,7 @@ function renderComposition() {
     options: {
       indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
       scales: {
-        x: { stacked: true, ticks: { callback: eurTick, color: CHART_TEXT }, grid: { color: "rgba(30,43,33,0.07)" } },
+        x: { stacked: true, ticks: { callback: eurTick, color: CHART_TEXT }, grid: { color: GRID } },
         y: { stacked: true, ticks: { color: CHART_TEXT, font: { weight: "600" } }, grid: { display: false } },
       },
       plugins: {
@@ -501,13 +502,13 @@ function renderBreakeven() {
   const r = state.result, be = r.breakeven;
   const years = parseInt($("years").value, 10);
   const datasets = [
-    { label: "Termico", data: r.curve.map((p) => ({ x: p.km, y: p.ice })), borderColor: "#2f4d36", backgroundColor: "#2f4d36", borderWidth: 2.5, pointRadius: 0, showLine: true },
-    { label: "Elettrico", data: r.curve.map((p) => ({ x: p.km, y: p.bev })), borderColor: "#5f8a63", backgroundColor: "#5f8a63", borderWidth: 2.5, pointRadius: 0, showLine: true },
+    { label: "Termico", data: r.curve.map((p) => ({ x: p.km, y: p.ice })), borderColor: "#94A3B8", backgroundColor: "#94A3B8", borderWidth: 2.5, pointRadius: 0, showLine: true },
+    { label: "Elettrico", data: r.curve.map((p) => ({ x: p.km, y: p.bev })), borderColor: "#3B82F6", backgroundColor: "#3B82F6", borderWidth: 2.5, pointRadius: 0, showLine: true },
   ];
   if (be.km != null) {
     const near = r.curve.reduce((a, b) => (Math.abs(b.km - be.km) < Math.abs(a.km - be.km) ? b : a));
     const y = near.ice + (near.bev - near.ice) / 2;
-    datasets.push({ label: "Pareggio", data: [{ x: be.km, y }], backgroundColor: "#5a2e22", borderColor: "#5a2e22", pointRadius: 6, pointHoverRadius: 8 });
+    datasets.push({ label: "Pareggio", data: [{ x: be.km, y }], backgroundColor: "#FBBF24", borderColor: "#FBBF24", pointRadius: 6, pointHoverRadius: 8 });
   }
   upsert("chart-breakeven", {
     type: "scatter",
@@ -517,7 +518,7 @@ function renderBreakeven() {
       scales: {
         x: { type: "linear", title: { display: true, text: "Chilometri annui", color: CHART_TEXT },
              ticks: { callback: (v) => `${km(v)} km`, color: CHART_TEXT }, grid: { display: false } },
-        y: { ticks: { callback: eurTick, color: CHART_TEXT }, grid: { color: "rgba(30,43,33,0.07)" } },
+        y: { ticks: { callback: eurTick, color: CHART_TEXT }, grid: { color: GRID } },
       },
       plugins: {
         legend: { position: "bottom", labels: { color: CHART_TEXT, boxWidth: 12, boxHeight: 12 } },

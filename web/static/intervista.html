@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intervista con Volta · Termico vs Elettrico</title>
+  <meta name="description" content="Una domanda alla volta: Volta confronta il costo totale di possesso di un'auto termica e di una elettrica.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/interview.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/interview.js" defer></script>
+</head>
+<body class="interview-page">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/">
+        <span class="logo-name">Termico vs Elettrico</span>
+        <span class="logo-sub">Calcolatore TCO</span>
+      </a>
+      <nav class="main-nav open-desktop" aria-label="Sezioni">
+        <a href="/">Home</a>
+        <a href="/#calcolatore">Calcolatore dettagliato</a>
+        <a href="/#metodo">Metodo</a>
+        <a class="btn btn-outline" href="#" id="restart">Ricomincia</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="progress-wrap" aria-label="Avanzamento">
+    <div class="wrap">
+      <ol class="stages" id="stages"></ol>
+      <p class="eta" id="eta"></p>
+    </div>
+  </div>
+
+  <main class="wrap interview">
+    <section class="ask" aria-live="polite">
+      <div class="volta-row">
+        <img id="volta" class="volta" src="/images/volta/volta_pensa.png" alt="Volta" width="533" height="703">
+        <div class="bubble" id="bubble"></div>
+      </div>
+      <p class="demo-banner" id="demo-banner" hidden></p>
+      <div class="question" id="question"></div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="nav-row">
+        <button type="button" class="btn btn-outline" id="back">Indietro</button>
+        <button type="button" class="btn btn-sage" id="next">Avanti</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card chart-card">
+        <div class="chart-head">
+          <h3 id="chart-title">Facciamo una scommessa</h3>
+          <span class="example-tag" id="example-tag" hidden>esempio</span>
+        </div>
+        <p class="section-text" id="chart-caption">Prima di guardare i numeri, dimmi cosa ti aspetti.</p>
+        <div class="chart-area" id="chart-area"><canvas id="chart"></canvas></div>
+        <div class="chart-extra" id="chart-extra"></div>
+      </div>
+      <div class="card summary" id="summary">
+        <p class="card-eyebrow">Riepilogo</p>
+        <div class="sum-grid">
+          <div><span class="sum-label">Termica</span><span class="sum-name" id="sum-t-name">—</span><span class="sum-value" id="sum-t">—</span></div>
+          <div><span class="sum-label">Elettrica</span><span class="sum-name" id="sum-e-name">—</span><span class="sum-value" id="sum-e">—</span></div>
+        </div>
+        <div class="conf">
+          <div class="conf-head"><span>Confidenza nel verdetto</span><strong id="conf-pct">—</strong></div>
+          <div class="conf-bar"><span id="conf-fill"></span><i id="conf-threshold"></i></div>
+          <p class="note" id="conf-text">Rispondi alle domande: più risposte, meno scenari possibili.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

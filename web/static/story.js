@@ -1,0 +1,191 @@
+/* Pagina a scroll «Come è stato calcolato» (specifica v3, §9.6).
+ * Legge lo stato dell'intervista dalla sessione, chiede al modello il racconto (export_story_json)
+ * e costruisce il grafico passo per passo. Lo scorrimento usa IntersectionObserver: nessuna libreria esterna. */
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const nf = (d) => new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
+const eur = (v) => `${nf(0).format(v)} €`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CT = "#C9D6EA", GRID = "rgba(201, 214, 234, 0.10)", T = "#94A3B8", E = "#3B82F6", Y = "#FBBF24";
+
+const FORMULAS = {
+  thermal_line: "TCO_T(km) = F_T + c_T · km,  F = (P − R/(1+r)^T) · a + assicurazione + bollo",
+  electric_line: "c_E = Σ α_k · fe_k · g_k / 100 · prezzo_eff + manutenzione",
+  breakeven: "D* = ΔF / Δc,  ΔF = F_E − F_T,  Δc = c_T − c_E",
+  you_are_here: "Δ = TCO_E(km) − TCO_T(km)  (< 0: conviene l'elettrica)",
+  incentive: "incentivo annuo = incentivo · a,  a = r / (1 − (1+r)^−T)",
+  season: "g_k(T_m) = 1 + (R_k − 1) · min(1, (23 − T_m)/33)   (sotto 23 °C)",
+  scenarios: "Ogni parametro con intervallo al min o al max, nella direzione che aiuta o penalizza l'elettrica",
+  tornado: "Un parametro alla volta al min e al max: spostamento di D* rispetto al caso base",
+  alpha: "D*(α): pareggio al variare della quota di km in città",
+  cloud: "confidenza = quota di N scenari (triangolari min, base, max) con lo stesso vincitore del caso base",
+  hypotheses: "",
+};
+const RELATED = {
+  thermal_line: ["thermal."], electric_line: ["electric."], incentive: ["electric.incentive"],
+  scenarios: [""], cloud: [""], you_are_here: ["common.adt_km"],
+};
+
+let story = null, ranges = {}, chart = null, current = 0;
+
+function lineDataset(label, series, color, dash) {
+  return { label, data: series.points.map(([x, y]) => ({ x, y })), showLine: true, pointRadius: 0, borderWidth: 2.5,
+           borderColor: color, backgroundColor: color, borderDash: dash || [] };
+}
+
+function config(step) {
+  const c = step.chart;
+  const base = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 },
+    plugins: { legend: { labels: { color: CT, boxWidth: 12, boxHeight: 12 } } },
+    scales: { x: { ticks: { color: CT }, grid: { color: GRID } }, y: { ticks: { color: CT, callback: (v) => eur(v) }, grid: { color: GRID } } } };
+  const linear = (o, unit) => { o.scales.x.type = "linear"; o.scales.x.ticks.callback = (v) => `${nf(0).format(v)}${unit || ""}`; return o; };
+  if (c.type === "lines") {
+    const ds = [];
+    if (c.series.thermal) ds.push(lineDataset("Termica", c.series.thermal, T));
+    if (c.series.electric) ds.push(lineDataset(step.id === "incentive" ? "Elettrica con incentivo" : "Elettrica", c.series.electric, E));
+    if (step.id === "incentive") {
+      const before = story.steps.find((s) => s.id === "breakeven").chart.series.electric;
+      ds.push(lineDataset("Elettrica senza incentivo", before, "#64748B", [6, 5]));
+    }
+    const t = c.series.thermal;
+    if (c.d_star != null && t) ds.push({ label: "Pareggio D*", data: [{ x: c.d_star, y: t.F + t.c * c.d_star }], backgroundColor: "#F1F5FB", pointRadius: 7, pointStyle: "rectRot" });
+    if (c.user_km != null && t) ds.push({ label: "Tu sei qui", data: [{ x: c.user_km, y: t.F + t.c * c.user_km },
+      { x: c.user_km, y: c.series.electric.F + c.series.electric.c * c.user_km }], backgroundColor: Y, pointRadius: 6 });
+    return { type: "scatter", data: { datasets: ds }, options: linear(base, " km") };
+  }
+  if (c.type === "monthly") {
+    if (!c.series.factor) return null;
+    const months = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+    base.scales.y.ticks.callback = (v) => `${nf(1).format(v)}`;
+    return { type: "bar", data: { labels: months, datasets: [{ label: "Consumo elettrica (kWh/100 km)", data: c.series.kwh_100km, backgroundColor: E }] }, options: base };
+  }
+  if (c.type === "band") {
+    const s = c.series;
+    base.plugins.legend.display = false;
+    return { type: "bar", data: { labels: ["Favorevole all'elettrica", "Base", "Sfavorevole all'elettrica"],
+      datasets: [{ data: [s.favourable, s.base, s.unfavourable], backgroundColor: [s.favourable < 0 ? E : T, s.base < 0 ? E : T, s.unfavourable < 0 ? E : T] }] },
+      options: base };
+  }
+  if (c.type === "tornado") {
+    const rows = c.series.slice(0, 8);
+    base.indexAxis = "y";
+    base.scales.x.ticks.callback = (v) => `${nf(0).format(v)} km`;
+    base.scales.x.ticks.maxRotation = 0;
+    base.scales.x.ticks.maxTicksLimit = 6;
+    base.scales.y.ticks.callback = function (v) { const l = this.getLabelForValue(v); return l.length > 34 ? `${l.slice(0, 33)}…` : l; };
+    return { type: "bar", data: { labels: rows.map((r) => label(r.key)), datasets: [
+      { label: "Parametro al minimo", data: rows.map((r) => (r.low_shift == null ? null : [0, r.low_shift])), backgroundColor: "#93C5FD", grouped: false },
+      { label: "Parametro al massimo", data: rows.map((r) => (r.high_shift == null ? null : [0, r.high_shift])), backgroundColor: "#1D4ED8", grouped: false }] },
+      options: base };
+  }
+  if (c.type === "alpha") {
+    base.scales.y.ticks.callback = (v) => `${nf(0).format(v)} km`;
+    const o = linear(base); o.scales.x.ticks.callback = (v) => `${nf(0).format(v * 100)}%`;
+    return { type: "scatter", data: { datasets: [{ label: "D* al variare della quota in città", data: c.series.filter((p) => p.d_star != null).map((p) => ({ x: p.alpha_urban, y: p.d_star })),
+      showLine: true, pointRadius: 0, borderWidth: 2.5, borderColor: E }] }, options: o };
+  }
+  if (c.type === "cloud") {
+    base.scales.y.ticks.callback = (v) => `${nf(0).format(v)} €`;
+    const o = linear(base, ""); o.scales.x.title = { display: true, text: "scenario", color: CT };
+    return { type: "scatter", data: { datasets: [
+      { label: "Conviene l'elettrica", data: c.series.map((p, i) => ({ x: i, y: p.delta })).filter((p) => p.y < 0), backgroundColor: E, pointRadius: 2.5 },
+      { label: "Conviene la termica", data: c.series.map((p, i) => ({ x: i, y: p.delta })).filter((p) => p.y >= 0), backgroundColor: T, pointRadius: 2.5 }] },
+      options: o };
+  }
+  return null;
+}
+
+const LABELS = {
+  "common.fuel_price": "Prezzo carburante", "common.price_home": "Elettricità a casa", "common.price_public": "Ricarica pubblica",
+  "common.eta_home": "Rendimento ricarica casa", "common.eta_public": "Rendimento ricarica pubblica", "common.r": "Tasso di sconto",
+  "common.adt_km": "Km annui", "common.alpha_urban": "Quota in città", "common.alpha_highway": "Quota in autostrada",
+  "common.beta": "Ricarica a casa", "common.pv_share": "Fotovoltaico", "electric.incentive": "Incentivo",
+  "electric.wallbox_cost": "Wallbox", "electric.fe_extra": "Consumo extraurbano elettrica",
+};
+function label(key) {
+  if (LABELS[key]) return LABELS[key];
+  const [car, name] = key.split(".");
+  const who = car === "thermal" ? "termica" : car === "electric" ? "elettrica" : "";
+  const map = { insurance: "Assicurazione", road_tax: "Bollo", maintenance_per_km: "Manutenzione", residual_value: "Valore residuo",
+                registration_cost: "Immatricolazione", list_price: "Prezzo" };
+  return `${map[name] || name} ${who}`.trim();
+}
+
+function paramRows(step) {
+  const prefixes = step.id === "tornado" ? step.chart.series.slice(0, 5).map((r) => r.key) : RELATED[step.id];
+  if (!prefixes) return "";
+  const keys = Object.keys(ranges).filter((k) => prefixes.some((p) => k === p || k.startsWith(p)));
+  if (!keys.length) return "";
+  const fmt = (v) => nf(Math.abs(v) < 10 ? 3 : 0).format(v);
+  return `<div class="param-row head"><span>Parametro</span><span>min</span><span>base</span><span>max</span></div>` +
+    keys.map((k) => { const r = ranges[k]; return `<div class="param-row"><span title="${esc(r.source)}">${esc(label(k))}${r.answered ? " (risposta)" : ""}</span>
+      <span>${fmt(r.min)}</span><span>${fmt(r.base)}</span><span>${fmt(r.max)}</span></div>`; }).join("");
+}
+
+function renderSteps() {
+  const expert = $("expert").checked;
+  $("story-steps").innerHTML = story.steps.map((s, i) => {
+    let body = `<p class="text">${esc(s.text)}</p>`;
+    if (s.id === "hypotheses") {
+      body += `<ul class="story-list">${s.chart.series.hypotheses.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`;
+      if (s.chart.series.sources.length) body += `<p class="num" style="margin-top:16px">Fonti dei parametri</p><ul class="story-list">${s.chart.series.sources.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    }
+    if (expert && FORMULAS[s.id]) body += `<div class="formula-box"><code>${esc(FORMULAS[s.id])}</code>${paramRows(s)}</div>`;
+    return `<section class="story-step${i === current ? " active" : ""}" data-i="${i}"><div class="card">
+      <span class="num">Passo ${s.step}${s.data_quality === "esempio" ? " · esempio" : ""}</span>${body}</div></section>`;
+  }).join("");
+  observe();
+}
+
+function show(i) {
+  current = i;
+  const s = story.steps[i];
+  document.querySelectorAll(".story-step").forEach((el) => el.classList.toggle("active", Number(el.dataset.i) === i));
+  $("g-title").textContent = { thermal_line: "La retta della termica", electric_line: "Arriva l'elettrica", breakeven: "Il pareggio D*",
+    you_are_here: "Tu sei qui", incentive: "L'effetto dell'incentivo", season: "La stagione", scenarios: "Tre scenari",
+    tornado: "Cosa sposta il pareggio", alpha: "Città o strada aperta", cloud: "La nuvola di scenari", hypotheses: "Ipotesi e fonti" }[s.id];
+  $("g-example").hidden = s.data_quality !== "esempio";
+  const cfg = config(s);
+  if (chart) { chart.destroy(); chart = null; }
+  $("g-area").hidden = !cfg;
+  $("g-extra").innerHTML = cfg ? "" : `<p>${esc(s.text)}</p>`;
+  if (s.id === "cloud") $("g-extra").innerHTML = `<p>Confidenza: <strong>${nf(0).format(s.chart.confidence * 100)}%</strong> degli scenari plausibili.</p>`;
+  if (cfg && typeof Chart !== "undefined") chart = new Chart($("g-chart"), cfg);
+}
+
+let observer = null;
+function observe() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) show(Number(e.target.dataset.i)); });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  document.querySelectorAll(".story-step").forEach((el) => observer.observe(el));
+}
+
+async function init() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem("p5_interview") || "null"); } catch (_) { /* */ }
+  if (!saved || !saved.thermal || !saved.electric) {
+    $("story-error").hidden = false;
+    $("story-error").innerHTML = 'Per vedere il racconto con i tuoi numeri fai prima l\'<a href="/intervista">intervista con Volta</a>.';
+    return;
+  }
+  $("expert").checked = saved.know === "molto" || saved.formulas === true;
+  const res = await fetch("/api/interview", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ thermal_id: saved.thermal, electric_id: saved.electric, answers: saved.answers || {}, bet: saved.bet || {},
+                           current_stage: 7, story: true }) });
+  if (!res.ok) { $("story-error").hidden = false; $("story-error").textContent = "Non riesco a calcolare il racconto."; return; }
+  const data = await res.json();
+  story = data.story; ranges = data.ranges || {};
+  $("story-lead").textContent = `${data.names.thermal} contro ${data.names.electric}, con le tue risposte. Scorri: a sinistra il ragionamento, a destra il grafico.`;
+  $("story-demo").hidden = !(data.is_demo_catalog || data.example);
+  $("story-demo").textContent = "Alcuni valori sono dimostrativi: i passi che li usano sono segnati «esempio».";
+  $("expert").addEventListener("change", renderSteps);
+  renderSteps();
+  show(0);
+}
+
+document.addEventListener("DOMContentLoaded", () => init().catch((e) => {
+  $("story-error").hidden = false; $("story-error").textContent = `Errore: ${e.message}`;
+}));

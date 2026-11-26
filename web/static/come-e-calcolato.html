@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Come è stato calcolato · Termico vs Elettrico</title>
+  <meta name="description" content="Il racconto del modello con i tuoi numeri: rette, pareggio, incentivi, stagione, scenari, sensibilità.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/interview.css">
+  <link rel="stylesheet" href="/static/story.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/story.js" defer></script>
+</head>
+<body class="interview-page">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/">
+        <span class="logo-name">Termico vs Elettrico</span>
+        <span class="logo-sub">Calcolatore TCO</span>
+      </a>
+      <nav class="main-nav" aria-label="Sezioni">
+        <a href="/">Home</a>
+        <a class="btn btn-outline" href="/intervista">Torna all'intervista</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="story-intro">
+      <p class="eyebrow">Come è stato calcolato</p>
+      <h1 class="story-title">Il tuo confronto, passo per passo.</h1>
+      <p class="section-lead" id="story-lead">Scorri: a sinistra il ragionamento, a destra il grafico che si costruisce con i tuoi numeri.</p>
+      <p class="demo-banner" id="story-demo" hidden></p>
+      <label class="check expert-toggle"><input type="checkbox" id="expert"><span>Mostra formule e parametri (profilo esperto)</span></label>
+    </section>
+    <p class="error" id="story-error" role="alert" hidden></p>
+    <div class="story" id="story">
+      <div class="story-steps" id="story-steps"></div>
+      <aside class="story-graphic">
+        <div class="card">
+          <div class="chart-head"><h3 id="g-title"></h3><span class="example-tag" id="g-example" hidden>esempio</span></div>
+          <div class="chart-area story-chart" id="g-area"><canvas id="g-chart"></canvas></div>
+          <div class="chart-extra" id="g-extra"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

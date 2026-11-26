@@ -35,6 +35,37 @@ Ancora `null` (il configuratore li prende dai dati di prova, segnalandoli): tass
 rendimento della ricarica pubblica, immatricolazione, valore base della wallbox, assicurazione
 dell'elettrica, bollo, manutenzione in €/km, quote residue a 3 e 8 anni. Il catalogo veicoli manca.
 
+## Intervista con Volta (specifica v3)
+
+La specifica di riferimento è ora [`docs/specifica_v3.md`](docs/specifica_v3.md). Il sito ha due pagine nuove:
+
+- **`/intervista`**: il percorso a domande con Volta (§9.3). Scommessa iniziale e livello (base o esperto) →
+  scelta delle auto dal catalogo → spina dorsale fissa (km, strade, ricarica, luogo, anni) → fino a 3 domande
+  adattive scelte da `next_question` (wallbox, incentivo, ricarica al lavoro, viaggi lunghi, fotovoltaico), che si
+  fermano quando la confidenza supera `robust_threshold` → verdetto con intervallo, D* e confronto con la scommessa →
+  puzzle «ribalta il verdetto» (`flip_requirement`) → finale con la gara (`cumulative_cost`) e il riepilogo da copiare
+  o scaricare. Layout 40/60 con la colonna destra ferma, barra delle tappe con tempo stimato, un grafico per domanda,
+  riepilogo con la barra di confidenza, Volta che cambia stato.
+- **`/come-e-calcolato`**: la pagina a scroll (§9.6) con gli 11 passi di `export_story_json`, costruiti con i numeri
+  dell'utente; nel profilo esperto mostra formule e righe min/base/max dei parametri. Lo scorrimento usa
+  IntersectionObserver, senza librerie esterne.
+
+Modello: `p5/experience.py` (confidenza, domanda successiva, ribalta il verdetto, costo cumulato, Volta, avanzamento,
+fattore di temperatura, racconto) e `p5/interview.py` (dalle risposte alle variabili del modello). Le risposte non date
+o «non so» restano incerte, con l'intervallo di `data/profiles.yaml` (§9.9). La scommessa resta solo nella sessione del
+browser (§3.6).
+
+Scelte rispetto alla v3:
+- **Interfaccia**: l'intervista è nel sito FastAPI, non in Streamlit, su decisione del gruppo, con il tema scuro blu
+  della §9.2 applicato a tutto il sito. Il configuratore Streamlit resta nel progetto.
+- **Luogo**: il comune si sceglie tra i capoluoghi, ma clima, bollo e RC per territorio richiedono i dati di M3
+  (temperature mensili, tabelle verificate); fino ad allora il grafico del luogo mostra l'autonomia d'inverno dal
+  catalogo e lo dice. Il fattore di temperatura (§5.6) è già implementato e testato.
+- **Scheda condivisibile**: testo da copiare o scaricare; il QR verso il confronto non c'è ancora.
+- **Proposte da validare**: soglia di «sorpresa» (`experience.gap_surprise`) e intervalli di incertezza delle
+  risposte (`profiles.yaml`, sezione `uncertainty`).
+- Immagini di Volta: `data/images/volta/` con `CREDITS.md` (prompt e data di generazione da compilare).
+
 ## Il sito «Termico vs Elettrico»
 
 Il sito pubblico del progetto, con l'aspetto delle schermate in `docs/riferimenti_design/`:

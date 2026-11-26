@@ -352,6 +352,34 @@ HYPOTHESES = (
 )
 
 
+def _it(v: float, digits: int = 0, sign: bool = False) -> str:
+    """Numero in formato italiano (1.234,5), per i testi del racconto."""
+    text = f"{abs(v):,.{digits}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    if v < 0:
+        return "−" + text
+    return ("+" if sign and v > 0 else "") + text
+
+
+_STORY_LABELS = {
+    "common.fuel_price": "prezzo del carburante", "common.price_home": "elettricità a casa",
+    "common.price_public": "ricarica pubblica", "common.eta_home": "rendimento a casa",
+    "common.eta_public": "rendimento pubblico", "common.r": "tasso di sconto", "common.adt_km": "km annui",
+    "common.alpha_urban": "quota in città", "common.alpha_highway": "quota in autostrada", "common.beta": "ricarica a casa",
+    "common.pv_share": "fotovoltaico", "electric.incentive": "incentivo", "electric.wallbox_cost": "wallbox",
+    "electric.fe_extra": "consumo extraurbano dell'elettrica",
+}
+
+
+def _label(key: str) -> str:
+    if key in _STORY_LABELS:
+        return _STORY_LABELS[key]
+    car, _, name = key.partition(".")
+    names = {"insurance": "assicurazione", "road_tax": "bollo", "maintenance_per_km": "manutenzione",
+             "residual_value": "valore residuo", "registration_cost": "immatricolazione", "list_price": "prezzo"}
+    who = {"thermal": "della termica", "electric": "dell'elettrica"}.get(car, "")
+    return f"{names.get(name, name)} {who}".strip()
+
+
 def _lines(thermal, electric, common, km_max: float) -> dict:
     out = {}
     for key, v in (("thermal", thermal), ("electric", electric)):
@@ -381,14 +409,14 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
         return {"step": i, "id": sid, "text": text, "chart": chart, "data_quality": q}
 
     steps = [
-        step(1, "thermal_line", f"La termica parte da {lines['thermal']['F']:.0f} €/anno di costi fissi e aggiunge "
-             f"{lines['thermal']['c']:.4f} € per ogni km.", {"type": "lines", "series": {"thermal": lines["thermal"]}}),
-        step(2, "electric_line", f"L'elettrica parte più in alto, {lines['electric']['F']:.0f} €/anno, ma sale meno: "
-             f"{lines['electric']['c']:.4f} €/km.", {"type": "lines", "series": lines}),
-        step(3, "breakeven", ("Le rette si incrociano a D* = %.0f km/anno: lì le due auto costano uguale." % be.d_star)
+        step(1, "thermal_line", f"La termica parte da {_it(lines['thermal']['F'])} €/anno di costi fissi e aggiunge "
+             f"{_it(lines['thermal']['c'], 3)} € per ogni km.", {"type": "lines", "series": {"thermal": lines["thermal"]}}),
+        step(2, "electric_line", f"L'elettrica parte {'più in alto' if lines['electric']['F'] > lines['thermal']['F'] else 'più in basso'}, {_it(lines['electric']['F'])} €/anno, "
+             f"e sale di {_it(lines['electric']['c'], 3)} €/km.", {"type": "lines", "series": lines}),
+        step(3, "breakeven", (f"Le rette si incrociano a D* = {_it(be.d_star)} km/anno: lì le due auto costano uguale.")
              if be.d_star is not None else "Le rette non si incrociano: una delle due auto costa sempre meno.",
              {"type": "lines", "series": lines, "d_star": be.d_star, "status": be.status}),
-        step(4, "you_are_here", f"Con {km:.0f} km/anno la differenza è {d:+.0f} €/anno: conviene "
+        step(4, "you_are_here", f"Con {_it(km)} km/anno la differenza (elettrica − termica) è {_it(d, sign=True)} €/anno: conviene "
              f"{'l elettrica' if d < 0 else 'la termica' if d > 0 else 'indifferentemente'}.".replace("l elettrica", "l'elettrica"),
              {"type": "lines", "series": lines, "d_star": be.d_star, "user_km": km, "delta": d}),
     ]
@@ -398,9 +426,9 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
     if inc:
         t2, e2, c2 = state.build({"electric.incentive": inc})
         be2 = breakeven(t2, e2, c2)
-        steps.append(step(5, "incentive", f"Con un incentivo di {inc:.0f} € la retta dell'elettrica scende di "
-                          f"{capital_cost(e2, c2).incentive_annual:.0f} €/anno e il pareggio va a "
-                          + (f"{be2.d_star:.0f} km/anno." if be2.d_star is not None else "nessun valore."),
+        steps.append(step(5, "incentive", f"Con un incentivo di {_it(inc)} € la retta dell'elettrica scende di "
+                          f"{_it(capital_cost(e2, c2).incentive_annual)} €/anno e il pareggio va a "
+                          + (f"{_it(be2.d_star)} km/anno." if be2.d_star is not None else "nessun valore."),
                           {"type": "lines", "series": _lines(t2, e2, c2, km_max), "d_star": be2.d_star,
                            "incentive": inc}))
     else:
@@ -414,8 +442,8 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
         tf = {k: g for k in ROAD_CLASSES}
         be_season = breakeven(thermal, electric, common, temperature_factors=tf)
         steps.append(step(6, "season", f"Con le temperature del tuo comune il consumo medio dell'elettrica aumenta "
-                          f"del {(g - 1) * 100:.0f}%; il pareggio diventa "
-                          + (f"{be_season.d_star:.0f} km/anno." if be_season.d_star is not None else "assente."),
+                          f"del {_it((g - 1) * 100)}%; il pareggio diventa "
+                          + (f"{_it(be_season.d_star)} km/anno." if be_season.d_star is not None else "assente."),
                           {"type": "monthly", "series": {"factor": monthly, "kwh_100km": [base_kwh * m for m in monthly]},
                            "g": g, "d_star": be_season.d_star}))
     else:
@@ -423,14 +451,14 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
                           "la stagione non è considerata.", {"type": "monthly", "series": {}}, "esempio"))
 
     sv = scenario_band(state)
-    steps.append(step(7, "scenarios", f"Nei tre scenari la differenza va da {sv['favourable']:+.0f} a "
-                      f"{sv['unfavourable']:+.0f} €/anno: {sv['verdict_text']}.",
+    steps.append(step(7, "scenarios", f"Nei tre scenari la differenza va da {_it(sv['favourable'], sign=True)} a "
+                      f"{_it(sv['unfavourable'], sign=True)} €/anno: {sv['verdict_text']}.",
                       {"type": "band", "series": sv}))
 
     tornado = sensitivity_d_star(state)
     top = tornado[:5]
     steps.append(step(8, "tornado", "I parametri che spostano di più il pareggio: "
-                      + ", ".join(f"{r['key']} ({r['impact']:.0f} km)" for r in top) + "." if top
+                      + ", ".join(f"{_label(r['key'])} ({_it(r['impact'])} km)" for r in top) + "." if top
                       else "Nessun parametro con intervallo sposta il pareggio.",
                       {"type": "tornado", "series": tornado}))
 
@@ -441,7 +469,7 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
     cloud = monte_carlo_cloud(state, samples, seed)
     conf = confidence(state, samples, seed)
     pct = conf * 100
-    steps.append(step(10, "cloud", f"Conviene {'l elettrica' if d < 0 else 'la termica'} nel {pct:.0f}% degli scenari "
+    steps.append(step(10, "cloud", f"Conviene {'l elettrica' if d < 0 else 'la termica'} nel {_it(pct)}% degli scenari "
                       "che considero plausibili.".replace("l elettrica", "l'elettrica"),
                       {"type": "cloud", "series": cloud, "confidence": conf}))
 

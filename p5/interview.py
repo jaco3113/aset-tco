@@ -1,0 +1,232 @@
+"""Dall'intervista allo stato del modello (specifica v3, §9.3 e §9.9).
+
+Ogni domanda corrisponde a una o più variabili di `InterviewState`. Una risposta data le fissa
+(variabile «risposta»); una domanda non ancora fatta o con risposta «non so» lascia la variabile
+incerta, con il profilo tipo come valore base e l'intervallo di `profiles.yaml` (che riduce la
+confidenza). I parametri di contesto e di categoria portano il loro intervallo da `parameters.yaml`.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Mapping, Optional
+
+from .catalog import CatalogEntry, road_class_consumption
+from .configurator import Profiles
+from .experience import InterviewState, Range
+from .model import MissingDataError
+from .parameters import Parameters
+
+SPINE = ("km", "roads", "parking", "place", "years")
+ADAPTIVE = ("wallbox", "incentive", "work", "trips", "pv")
+
+# Variabile del modello che ogni domanda adattiva fissa (per `next_question`).
+ADAPTIVE_KEYS = {
+    "wallbox": "electric.wallbox_cost",
+    "incentive": "electric.incentive",
+    "work": "common.beta",
+    "trips": "common.alpha_highway",
+    "pv": "common.pv_share",
+}
+
+UNKNOWN = "non_so"
+
+
+@dataclass
+class BuiltState:
+    state: InterviewState
+    sources: dict = field(default_factory=dict)       # variabile → fonte
+    example_keys: set = field(default_factory=set)    # variabili con valori di prova o proposte
+    notes: list = field(default_factory=list)
+
+
+def _answered(answers: Mapping, key: str) -> bool:
+    return key in answers and answers[key] is not None and answers[key] != UNKNOWN
+
+
+def _range_from_spec(spec, scale: float = 1.0) -> Optional[Range]:
+    if spec.base is None:
+        return None
+    lo = spec.min if spec.min is not None else spec.base
+    hi = spec.max if spec.max is not None else spec.base
+    return Range(lo * scale, spec.base * scale, hi * scale, spec.source)
+
+
+def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEntry, answers: Mapping,
+                          params: Parameters, profiles: Profiles, borrowed: set) -> BuiltState:
+    """Stato dell'intervista per una termica e un'elettrica del catalogo e le risposte date finora.
+
+    `borrowed` sono le chiavi dei parametri presi dai dati di prova: le variabili che ne dipendono
+    sono marcate come «esempio».
+    """
+    if thermal_entry.is_electric or not electric_entry.is_electric:
+        raise ValueError("serve un'auto termica (o ibrida) e un'auto elettrica")
+    unc = profiles.data["uncertainty"]
+    prof_src = profiles.source
+    values: dict = {}
+    ranges: dict = {}
+    answered: set = set()
+    sources: dict = {}
+    example: set = set()
+
+    def put(key, value, rng=None, src="", is_answer=False, is_example=False):
+        values[key] = value
+        if rng is not None and rng.max > rng.min:
+            ranges[key] = rng
+        if is_answer:
+            answered.add(key)
+        sources[key] = src
+        if is_example:
+            example.add(key)
+
+    def from_param(key, param_key, scale=1.0):
+        spec = params.spec(param_key)
+        value = params.value(param_key) * scale
+        put(key, value, _range_from_spec(spec, scale), spec.source, is_example=param_key in borrowed)
+
+    def usage(key, name, answer_key, answer_value=None):
+        u = unc[name]
+        if _answered(answers, answer_key):
+            put(key, float(answer_value), src="risposta dell'utente", is_answer=True)
+        else:
+            put(key, float(u["base"]), Range(u["min"], u["base"], u["max"], prof_src), prof_src, is_example=True)
+
+    # Km annui
+    km = answers.get("km")
+    usage("common.adt_km", "adt_km", "km", km)
+
+    # Strade e viaggi lunghi
+    highway = None
+    if _answered(answers, "trips"):
+        trips = answers["trips"]
+        long_km = float(trips.get("per_year", 0)) * float(trips.get("km", 0))
+        base_km = values["common.adt_km"]
+        highway = min(long_km / base_km, profiles.data["max_highway_share"]) if base_km > 0 else 0.0
+    usage("common.alpha_highway", "alpha_highway", "trips", highway)
+    h = values["common.alpha_highway"]
+    if _answered(answers, "roads"):
+        mix = profiles.option("road_mix", answers["roads"])
+        put("common.alpha_urban", mix["urban"] * (1 - h), src="risposta dell'utente", is_answer=True)
+    else:
+        u = unc["alpha_urban"]
+        put("common.alpha_urban", u["base"] * (1 - h), Range(u["min"] * (1 - h), u["base"] * (1 - h), u["max"] * (1 - h), prof_src),
+            prof_src, is_example=True)
+
+    # Ricarica a casa (parcheggio), al lavoro, wallbox
+    wallbox_possible = True
+    if _answered(answers, "parking"):
+        parking = profiles.option("parking", answers["parking"])
+        beta = float(parking["beta"])
+        wallbox_possible = bool(parking["wallbox_possible"])
+        if _answered(answers, "work") and answers["work"]:
+            beta = min(1.0, beta + float(profiles.data["work_charging_beta"]))
+        put("common.beta", beta, src="risposta dell'utente", is_answer=True)
+    else:
+        u = unc["beta"]
+        put("common.beta", float(u["base"]), Range(u["min"], u["base"], u["max"], prof_src), prof_src, is_example=True)
+
+    wb_spec = params.spec("category.wallbox_cost")
+    if _answered(answers, "wallbox"):
+        cost = params.value("category.wallbox_cost") if (answers["wallbox"] and wallbox_possible) else 0.0
+        put("electric.wallbox_cost", cost, src="risposta dell'utente; costo: " + wb_spec.source, is_answer=True,
+            is_example="category.wallbox_cost" in borrowed and cost > 0)
+    elif wallbox_possible:
+        from_param("electric.wallbox_cost", "category.wallbox_cost")
+    else:
+        put("electric.wallbox_cost", 0.0, src="parcheggio in strada: niente wallbox", is_answer=True)
+
+    usage("electric.incentive", "incentive", "incentive", answers.get("incentive"))
+    usage("common.pv_share", "pv_share", "pv", answers.get("pv"))
+
+    # Anni di possesso: intero, non campionato
+    years = int(answers["years"]) if _answered(answers, "years") else int(profiles.default("years"))
+    if years not in profiles.data["years"]["options"]:
+        raise ValueError(f"anni di possesso non previsti: {years}")
+    put("common.T", float(years), src="risposta dell'utente" if _answered(answers, "years") else prof_src,
+        is_answer=_answered(answers, "years"), is_example=not _answered(answers, "years"))
+
+    # Contesto
+    fuel = "diesel" if thermal_entry.powertrain == "ice_diesel" else "petrol"
+    from_param("common.fuel_price", f"common.fuel_price_{fuel}")
+    for name in ("r", "price_home", "price_public", "eta_home", "eta_public"):
+        from_param(f"common.{name}", f"common.{name}")
+
+    # Auto
+    for prefix, entry, tag in (("thermal", thermal_entry, "ice"), ("electric", electric_entry, "bev")):
+        price = entry.get("price.list_eur")
+        if price is None:
+            raise MissingDataError(f"prezzo di listino mancante per {entry.display_name}")
+        put(f"{prefix}.list_price", float(price), src=f"catalogo: {entry.get('price.source') or 'fonte non indicata'}")
+        from_param(f"{prefix}.registration_cost", "category.registration_cost")
+        from_param(f"{prefix}.insurance", f"category.insurance_{tag}")
+        from_param(f"{prefix}.road_tax", f"category.road_tax_{tag}")
+        from_param(f"{prefix}.maintenance_per_km", f"category.maintenance_per_km_{tag}")
+        from_param(f"{prefix}.residual_value", f"category.residual_share_{tag}_{years}y", scale=float(price))
+        put(f"{prefix}.discount", 0.0, src="nessuno sconto")
+        cons = road_class_consumption(entry, params)
+        for c, v in cons.mild.items():
+            put(f"{prefix}.fe_{c}", float(v), src="catalogo")
+        if entry.is_electric:
+            # l'interpolazione extraurbana è incerta (§5.4): il suo intervallo diventa quello di fe_extra
+            spec = params.spec("model.extra_interp")
+            city, hw = cons.mild["urban"], cons.mild["highway"]
+            ranges["electric.fe_extra"] = Range(city + spec.min * (hw - city), city + spec.base * (hw - city),
+                                                city + spec.max * (hw - city), spec.source)
+    notes = []
+    for entry in (thermal_entry, electric_entry):
+        notes += [f"{entry.display_name}: {n}" for n in road_class_consumption(entry, params).notes]
+    if not _answered(answers, "place"):
+        notes.append("Comune non indicato: clima, bollo e RC auto del territorio non sono ancora considerati.")
+    state = InterviewState(values=values, ranges=ranges, answered=frozenset(answered))
+    return BuiltState(state=state, sources=sources, example_keys=example, notes=notes)
+
+
+def adaptive_candidates(answers: Mapping, profiles: Profiles) -> list[str]:
+    """Domande adattive ancora da fare, nell'ordine dichiarato, escluse quelle che non hanno senso."""
+    order = profiles.data.get("adaptive_order", list(ADAPTIVE))
+    out = []
+    parking = answers.get("parking")
+    for q in order:
+        if q in answers:
+            continue
+        if q == "wallbox" and parking not in (None, UNKNOWN) and not profiles.option("parking", parking)["wallbox_possible"]:
+            continue
+        out.append(q)
+    return out
+
+
+# Risposte estreme di ogni domanda adattiva: la loro differenza di Δ misura quanto la domanda conta.
+def _extremes(q: str, profiles: Profiles) -> tuple:
+    unc = profiles.data["uncertainty"]
+    if q == "wallbox":
+        return False, True
+    if q == "incentive":
+        return unc["incentive"]["min"], unc["incentive"]["max"]
+    if q == "work":
+        return False, True
+    if q == "trips":
+        share = unc["alpha_highway"]["max"]
+        return {"per_year": 0, "km": 0}, {"per_year": 1, "km": share * unc["adt_km"]["base"]}
+    if q == "pv":
+        return unc["pv_share"]["min"], unc["pv_share"]["max"]
+    raise ValueError(f"domanda adattiva sconosciuta: {q}")
+
+
+def next_adaptive_question(thermal_entry, electric_entry, answers: Mapping, params, profiles, borrowed) -> Optional[str]:
+    """`next_question` (§9.7) sulle domande adattive: quella con l'escursione di Δ maggiore.
+
+    Per ciascuna si calcola Δ con la risposta al suo estremo basso e alto, le altre risposte invariate.
+    A parità vince l'ordine di `adaptive_order`. None se non resta nulla da chiedere o nulla conta.
+    """
+    from .experience import delta
+    best, best_swing = None, 1e-6
+    for q in adaptive_candidates(answers, profiles):
+        lo, hi = _extremes(q, profiles)
+        try:
+            d_lo = delta(build_interview_state(thermal_entry, electric_entry, {**answers, q: lo}, params, profiles, borrowed).state)
+            d_hi = delta(build_interview_state(thermal_entry, electric_entry, {**answers, q: hi}, params, profiles, borrowed).state)
+        except (ValueError, MissingDataError):
+            continue
+        swing = abs(d_hi - d_lo)
+        if swing > best_swing + 1e-9:
+            best, best_swing = q, swing
+    return best

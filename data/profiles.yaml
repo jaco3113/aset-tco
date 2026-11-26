@@ -39,3 +39,16 @@ max_highway_share: 0.8
 years:
   default: 5
   options: [3, 5, 8]
+
+# Incertezza delle risposte non date o «non so» (specifica v3, §9.9: «non so» allarga l'intervallo).
+# PROPOSTE DELL'AGENTE, da validare dal gruppo.
+uncertainty:
+  adt_km:        {min: 5000, base: 11500, max: 25000}
+  alpha_urban:   {min: 0.2,  base: 0.45,  max: 0.7}
+  beta:          {min: 0.0,  base: 0.6,   max: 0.85}
+  alpha_highway: {min: 0.0,  base: 0.05,  max: 0.3}
+  pv_share:      {min: 0.0,  base: 0.0,   max: 0.5}
+  incentive:     {min: 0,    base: 0,     max: 3000}
+
+# Ordine delle domande adattive (a parità di effetto vince la prima).
+adaptive_order: [wallbox, incentive, work, trips, pv]
