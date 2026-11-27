@@ -68,7 +68,7 @@ Scelte rispetto alla v4:
 
 Il file `render.yaml` nella radice della repository descrive il servizio per [Render](https://render.com):
 da Render, **New → Blueprint**, si sceglie questa repository e il ramo; Render legge `render.yaml`
-(cartella `p5_v2`, `pip install -r requirements-web.txt`, avvio con uvicorn) e dà un indirizzo
+(`pip install -r requirements-web.txt`, avvio con uvicorn) e dà un indirizzo
 `https://….onrender.com` da condividere. Nel piano gratuito il sito si addormenta dopo 15 minuti senza visite: la
 prima apertura dopo una pausa richiede circa un minuto. Le richieste di report salvate in `data/richieste/` si
 perdono a ogni riavvio.
