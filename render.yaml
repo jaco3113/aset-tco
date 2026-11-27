@@ -1,5 +1,5 @@
 # Servizio web per Render (https://render.com): New → Blueprint → questa repository.
-# Pubblica il sito «Termico vs Elettrico»..
+# Pubblica il sito «Termico vs Elettrico».
 services:
   - type: web
     name: termico-vs-elettrico
