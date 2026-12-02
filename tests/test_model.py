@@ -16,6 +16,7 @@ from p5 import (
     fixed_costs,
     purchase_price,
     road_tax_average,
+    road_tax_equivalent,
     sweep_alpha,
     tco_per_km,
     variable_cost,
@@ -150,9 +151,46 @@ def test_temperature_factor_hook(electric, common):
 def test_road_tax_schedule(thermal, common):
     yearly = replace(thermal, road_tax_schedule=[0, 0, 0, 0, 0, 30])
     assert road_tax_average(yearly.road_tax_schedule, 6) == pytest.approx(5.0)
-    assert fixed_costs(yearly, common) == pytest.approx(fixed_costs(thermal, common) - 200 + 5)
+    # D03: in F entra il bollo attualizzato, non la media semplice
+    eq = road_tax_equivalent(yearly.road_tax_schedule, common.r, 6)
+    assert fixed_costs(yearly, common) == pytest.approx(fixed_costs(thermal, common) - 200 + eq)
     with pytest.raises(ValueError):
         road_tax_average([10, 20], 6)
+
+
+@pytest.mark.parametrize("r, expected", [(0.0, 5.0), (0.01, 4.88), (0.03, 4.64)])
+def test_road_tax_equivalent(r, expected):
+    """Esenzione 5 anni, poi 25% di 120 €/anno, T = 6 (piano di lavoro, caso 6)."""
+    schedule = [0, 0, 0, 0, 0, 0.25 * 120]
+    assert road_tax_equivalent(schedule, r, 6) == pytest.approx(expected, abs=0.005)
+    assert road_tax_equivalent(150, r, 6) == 150   # bollo costante: invariato
+
+
+@pytest.mark.parametrize("status, included", [("to_buy", True), ("owned", False), ("shared", False), ("none", False)])
+def test_wallbox_status(electric, common, status, included):
+    """D09: il costo della wallbox entra nel prezzo solo se va comprata."""
+    ev = replace(electric, wallbox_status=status)
+    assert purchase_price(ev, common) == 30000 + (1000 if included else 0)
+
+
+def test_wallbox_status_invalid(electric):
+    with pytest.raises(ValueError):
+        replace(electric, wallbox_status="forse")
+
+
+def test_maintenance_per_km_moves_breakeven(thermal, electric, common):
+    """D06: la manutenzione è per km, quindi cambia c e D*."""
+    base = breakeven(thermal, electric, common).d_star
+    cheaper = breakeven(thermal, replace(electric, maintenance_per_km=0.015), common).d_star
+    assert cheaper < base
+    assert cheaper == pytest.approx((4361.0 - 2950.6) / (0.1480 - 0.05777), rel=REL)
+
+
+def test_energy_conversion_case_7(electric, common):
+    """D02: 10 000 km, 18 kWh/100 km, rendimento 90%, 0,30 €/kWh → 600 €."""
+    ev = replace(electric, fe={"urban": 18, "extra": 18, "highway": 18})
+    home = replace(common, beta=1.0, price_home=0.30, eta_home=0.9)
+    assert energy_per_km(ev, home) * 10000 == pytest.approx(600)
 
 
 # --- Un esempio per ogni stato (§5.3) -----------------------------------------
@@ -246,3 +284,5 @@ def test_cashflow_yearly_road_tax(thermal, common):
     assert [r["road_tax"] for r in rows] == [0, 0, 0, 0, 0, 0, 30]
     zero_rate = replace(common, r=0)
     assert tco_summary(yearly, zero_rate)["eac"] == pytest.approx(annual_tco(yearly, zero_rate))
+    # con il bollo attualizzato (D03) l'EAC dei flussi coincide con F + c·km anche con r > 0
+    assert tco_summary(yearly, common)["eac"] == pytest.approx(annual_tco(yearly, common))

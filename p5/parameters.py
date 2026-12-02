@@ -21,7 +21,11 @@ import yaml
 
 from .model import MissingDataError
 
-_ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "date", "note"}
+_ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "date", "note", "kind", "territory"}
+
+# Tipo del dato (D14): misurato (prova o rilevazione), dichiarato (listino, tariffa, norma,
+# dato del costruttore), stimato (ipotesi o stima del gruppo o di terzi).
+DATA_KINDS = ("misurato", "dichiarato", "stimato")
 
 
 @dataclass(frozen=True)
@@ -35,6 +39,8 @@ class ParamSpec:
     source: str
     note: str = ""
     date: str = ""
+    kind: str = ""          # misurato, dichiarato, stimato (vuoto = da classificare)
+    territory: str = ""     # dove vale il dato, per esempio "Italia" o "Svizzera"
 
     @property
     def key(self) -> str:
@@ -120,9 +126,13 @@ def _parse(group: str, name: str, raw) -> ParamSpec:
             raise ValueError(f"{key}: base minore di min")
         if values["max"] is not None and values["base"] > values["max"]:
             raise ValueError(f"{key}: base maggiore di max")
+    kind = str(raw.get("kind") or "")
+    if kind and kind not in DATA_KINDS:
+        raise ValueError(f"{key}: tipo di dato {kind!r} non valido (atteso uno di {DATA_KINDS})")
     return ParamSpec(group=group, name=name, unit=str(raw.get("unit") or ""),
                      source=str(raw.get("source") or ""), note=str(raw.get("note") or ""),
-                     date=str(raw.get("date") or ""), **values)
+                     date=str(raw.get("date") or ""), kind=kind, territory=str(raw.get("territory") or ""),
+                     **values)
 
 
 def _number_or_none(key: str, value) -> Optional[float]:

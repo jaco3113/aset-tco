@@ -533,9 +533,13 @@ function renderBreakeven() {
     $("breakeven-text").textContent = `Pareggio a circa ${km(be.km)} km/anno, pari a ${km(be.total_km)} km complessivi in ${years} anni. ` +
       `Metodo: ricerca numerica per bisezione. ${above ? "Sopra" : "Sotto"} la soglia è favorito l'elettrico; ${above ? "sotto" : "sopra"} la soglia vale il contrario, mantenendo invariati gli altri parametri.`;
   } else {
-    $("breakeven-text").textContent = be.status === "ev_always_cheaper"
-      ? "Nessun pareggio: l'elettrico costa meno a ogni percorrenza dell'intervallo."
-      : "Nessun pareggio: il termico costa meno a ogni percorrenza dell'intervallo.";
+    const who = be.status === "ev_always_cheaper" ? "l'elettrico" : "il termico";
+    const where = be.parallel
+      ? " Le due rette sono parallele: la differenza non cambia con i km, quindi un pareggio non c'è."
+      : be.root_outside_km != null
+        ? ` Il pareggio cadrebbe a circa ${km(be.root_outside_km)} km/anno, fuori dall'intervallo cercato.`
+        : "";
+    $("breakeven-text").textContent = `Nessun pareggio nell'intervallo: ${who} costa meno a ogni percorrenza.${where}`;
   }
   $("breakeven-note").textContent = `${range} La soglia è condizionata al valore residuo inserito: un diverso chilometraggio può richiedere ` +
     "una nuova quotazione dell'usato. Non equivale a un numero di anni necessario a recuperare l'investimento.";

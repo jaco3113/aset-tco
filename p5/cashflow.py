@@ -7,9 +7,8 @@ anni 1…T (con il bollo dell'anno y, §5.5), rivendita all'anno T.
     TCO_PV  = P − incentivo + Σ_y C_y / (1+r)^y − R / (1+r)^T
     EAC     = TCO_PV · a
 
-Con bollo costante l'EAC coincide con F + c · km della specifica. Con un bollo variabile la
-specifica usa la media semplice (1/T)·Σ road_tax_y, mentre qui il bollo di ogni anno è
-attualizzato: la differenza è piccola e si annulla con r = 0.
+L'EAC coincide con F + c · km anche con un bollo variabile, perché F usa il bollo
+equivalente attualizzato (`road_tax_equivalent`, D03).
 """
 from __future__ import annotations
 

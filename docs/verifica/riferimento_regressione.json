@@ -1,0 +1,124 @@
+{
+ "rows": [
+  {
+   "case": "1",
+   "what": "fattore di annualità a",
+   "expected": 0.172548,
+   "site": 0.1725483667108813
+  },
+  {
+   "case": "1",
+   "what": "F termica (€/anno)",
+   "expected": 2950.6,
+   "site": 2950.580400530576
+  },
+  {
+   "case": "1",
+   "what": "F elettrica (€/anno)",
+   "expected": 4361.0,
+   "site": 4360.967334217627
+  },
+  {
+   "case": "1",
+   "what": "c termica (€/km)",
+   "expected": 0.148,
+   "site": 0.148
+  },
+  {
+   "case": "1",
+   "what": "c elettrica (€/km)",
+   "expected": 0.06777,
+   "site": 0.06776800000000001
+  },
+  {
+   "case": "1",
+   "what": "D* (km/anno)",
+   "expected": 17579,
+   "site": 17578.857982937618
+  },
+  {
+   "case": "1",
+   "what": "TCO annuo termica a 10 250 km, calcolatore dettagliato",
+   "expected": 4467.6,
+   "site": 4467.580400530574
+  },
+  {
+   "case": "1",
+   "what": "TCO annuo elettrica a 10 250 km, calcolatore dettagliato",
+   "expected": 5055.6425,
+   "site": 5055.589334217625
+  },
+  {
+   "case": "1",
+   "what": "D* nel calcolatore dettagliato",
+   "expected": 17579,
+   "site": 19263.96369934082
+  },
+  {
+   "case": "2",
+   "what": "D* con α urbano = 0",
+   "expected": 24790,
+   "site": 24793.216849260818
+  },
+  {
+   "case": "2",
+   "what": "D* con α urbano = 1",
+   "expected": 13620,
+   "site": 13616.66506098834
+  },
+  {
+   "case": "3",
+   "what": "incentivo 3000 €: quota annua",
+   "expected": 517.6,
+   "site": 517.645100132644
+  },
+  {
+   "case": "3",
+   "what": "incentivo 3000 €: D*",
+   "expected": 11127,
+   "site": 11127.004606072474
+  },
+  {
+   "case": "4",
+   "what": "r = 0: a",
+   "expected": 0.16666666666666666,
+   "site": 0.16666666666666666
+  },
+  {
+   "case": "4",
+   "what": "r = 0: TCO nominale − attualizzato (termica)",
+   "expected": 0.0,
+   "site": 0.0
+  },
+  {
+   "case": "5",
+   "what": "β = 0: prezzo dell'elettrica senza wallbox (€)",
+   "expected": 30000,
+   "site": 30000.0
+  },
+  {
+   "case": "6",
+   "what": "bollo, media semplice (€/anno)",
+   "expected": 5.0,
+   "site": 5.0
+  },
+  {
+   "case": "6",
+   "what": "bollo attualizzato, r = 1% (€/anno)",
+   "expected": 4.88,
+   "site": 4.876451001326439
+  },
+  {
+   "case": "6",
+   "what": "bollo attualizzato, r = 3% (€/anno)",
+   "expected": 4.64,
+   "site": 4.637925013505312
+  },
+  {
+   "case": "7",
+   "what": "energia: 10 000 km, 18 kWh/100 km, η 90%, 0,30 €/kWh (€)",
+   "expected": 600,
+   "site": 600.0
+  }
+ ]
+}

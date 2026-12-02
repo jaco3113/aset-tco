@@ -273,10 +273,18 @@ def breakeven_km(inputs: SiteInputs, km_min: float, km_max: float, tol: float = 
         raise ValueError("intervallo di ricerca non valido")
     lo, hi = km_min, km_max
     f_lo, f_hi = delta_pv(inputs, lo), delta_pv(inputs, hi)
-    if f_lo <= 0 and f_hi <= 0:
-        return {"km": None, "status": "ev_always_cheaper", "range": (km_min, km_max)}
-    if f_lo >= 0 and f_hi >= 0:
-        return {"km": None, "status": "ice_always_cheaper", "range": (km_min, km_max)}
+    # D04: la differenza è una retta nei km. Pendenza quasi nulla → rette parallele, nessun pareggio.
+    slope = (f_hi - f_lo) / (hi - lo)
+    scale = max(abs(f_lo), abs(f_hi), 1.0)
+    parallel = abs(slope) * (hi - lo) <= 1e-9 * scale
+    if (f_lo <= 0 and f_hi <= 0) or (f_lo >= 0 and f_hi >= 0):
+        status = "ev_always_cheaper" if f_lo <= 0 and f_hi <= 0 else "ice_always_cheaper"
+        # radice fuori dall'intervallo cercato: si segnala dove sarebbe, se positiva
+        outside = None if parallel else lo - f_lo / slope
+        if outside is not None and outside <= 0:
+            outside = None
+        return {"km": None, "status": status, "range": (km_min, km_max), "parallel": parallel,
+                "root_outside_km": outside}
     status = "ev_cheaper_above" if f_lo > 0 else "ev_cheaper_below"
     for _ in range(max_iter):
         mid = (lo + hi) / 2
@@ -288,7 +296,8 @@ def breakeven_km(inputs: SiteInputs, km_min: float, km_max: float, tol: float = 
         if hi - lo < tol:
             break
     km = (lo + hi) / 2
-    return {"km": km, "total_km": km * inputs.years, "status": status, "range": (km_min, km_max)}
+    return {"km": km, "total_km": km * inputs.years, "status": status, "range": (km_min, km_max),
+            "parallel": False, "root_outside_km": None}
 
 
 def compare(inputs: SiteInputs, km_min: float, km_max: float, chart_max_km: float,

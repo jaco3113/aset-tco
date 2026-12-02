@@ -344,8 +344,11 @@ def temperature_factor(cold_ratio: float, monthly_temps: Sequence[float], hot_fa
 HYPOTHESES = (
     "Prezzi e tariffe costanti nel tempo.",
     "Costi operativi costanti negli anni, tranne il bollo.",
-    "Assicurazione e manutenzione non dipendono dal tipo di strada né dai km.",
-    "Il valore residuo non dipende dai km (limite noto).",
+    "L'assicurazione non dipende dai km; la manutenzione è un costo per km, uguale su ogni tipo di strada.",
+    "Il valore residuo non dipende dai km percorsi: è un limite dichiarato del modello.",
+    "Il bollo di ogni anno è attualizzato e ripartito sugli anni come il capitale.",
+    "La quota di ricarica a casa è una quota dell'energia che entra nella batteria, non dei km.",
+    "I correttivi per tipo di strada e per temperatura non sono ancora calibrati su misure.",
     "Il fattore di temperatura è lineare tra i punti di ancoraggio; la termica non ne ha.",
     "Il consumo extraurbano dell'elettrica è un'interpolazione tra città e 110 km/h.",
     "Il fotovoltaico azzera il costo dell'energia autoconsumata.",

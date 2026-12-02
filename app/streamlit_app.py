@@ -857,7 +857,7 @@ if S.step == 5:
                     [f"{e['entry'].display_name}: {n}" for n in e["notes"]]:
                 st.info(note)
             st.markdown("- Prezzi e tariffe costanti nel tempo; costi operativi costanti, tranne il bollo.\n"
-                        "- Assicurazione e manutenzione non dipendono dal tipo di strada né dai km.\n"
+                        "- L'assicurazione non dipende dai km; la manutenzione è un costo per km.\n"
                         "- Il valore residuo non dipende dai km.\n"
                         "- Consumo extraurbano dell'elettrica interpolato tra città e 110 km/h.\n"
                         "- Senza wallbox si ricarica a casa con la presa domestica, se il parcheggio lo permette.\n"

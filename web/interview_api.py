@@ -248,11 +248,11 @@ def evaluate(body: InterviewIn) -> dict:
 # ── Livello 2: «Perché questo numero?» (§9.11) ──────────────────────────────
 
 ITEM_FORMULAS = {
-    "depreciation": ("Svalutazione", "(P − R / (1+r)^T) · a,  P = listino − sconto + immatricolazione (+ wallbox)",
+    "depreciation": ("Svalutazione", "(P − R / (1+r)^T) · a, con P = listino − sconto + immatricolazione + wallbox, se va comprata",
                      ("list_price", "registration_cost", "residual_value", "wallbox_cost", "common.r", "common.T")),
     "incentive": ("Incentivo", "− incentivo · a", ("incentive", "common.r", "common.T")),
     "insurance": ("Assicurazione", "premio annuo", ("insurance",)),
-    "road_tax": ("Bollo", "media annua del bollo", ("road_tax",)),
+    "road_tax": ("Bollo", "a · Σ bollo dell'anno y / (1+r)^y: ogni pagamento attualizzato e ripartito sugli anni", ("road_tax", "common.r", "common.T")),
     "energy": ("Energia", "km · Σ α_k · consumo_k / 100 · prezzo (elettrica: prezzo medio casa e colonnina diviso il rendimento)",
                ("common.adt_km", "common.alpha_urban", "common.alpha_highway", "fe_urban", "fe_extra", "fe_highway",
                 "common.fuel_price", "common.price_home", "common.price_public", "common.beta", "common.eta_home", "common.eta_public",
@@ -302,7 +302,7 @@ def methodology() -> dict:
     """Pagina Metodologia e fonti: formule, ipotesi, tutti i parametri con la fonte (§9.11, livello 3)."""
     params, borrowed, _, _, profiles = _data()
     rows = [{"key": k, "unit": sp.unit, "min": sp.min, "base": sp.base, "max": sp.max, "source": sp.source,
-             "date": sp.date, "note": sp.note, "example": k in borrowed} for k, sp in sorted(params.specs.items())]
+             "date": sp.date, "note": sp.note, "kind": sp.kind, "territory": sp.territory, "example": k in borrowed} for k, sp in sorted(params.specs.items())]
     extra = ["La settimana tipo è estesa a tutto l'anno moltiplicandola per le settimane utili, da 44 a 52; le persone tendono a sottostimare i viaggi occasionali.",
              "I modelli di settimana e gli intervalli di «non so» sono ipotesi del gruppo finché non hanno una fonte.",
              "La confidenza è la quota di scenari plausibili, non una probabilità statistica."]

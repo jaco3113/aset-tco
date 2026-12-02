@@ -306,7 +306,9 @@ function renderAdaptive(q) {
   if (!id) { q.innerHTML = `<h2>Ho già abbastanza per risponderti.</h2>`; return; }
   const u = S.setup.uncertainty;
   if (id === "wallbox") {
-    q.innerHTML = `<h2>Installeresti una wallbox?</h2>${choices("wallbox", [[true, "Sì"], [false, "No"]], a.wallbox)}`;
+    q.innerHTML = `<h2>E la wallbox?</h2>
+      <p class="help">Il suo costo entra nel conto solo se va comprata.</p>
+      ${choices("wallbox", [["to_buy", "La comprerei"], ["owned", "Ce l'ho già"], ["shared", "C'è quella del condominio"], ["none", "Niente wallbox"]], a.wallbox)}`;
   } else if (id === "incentive") {
     const v = typeof a.incentive === "number" ? a.incentive : 0;
     q.innerHTML = `<h2>Hai diritto a un incentivo già certo?</h2>

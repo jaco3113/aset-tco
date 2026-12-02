@@ -35,6 +35,16 @@ Ancora `null` (il configuratore li prende dai dati di prova, segnalandoli): tass
 rendimento della ricarica pubblica, immatricolazione, valore base della wallbox, assicurazione
 dell'elettrica, bollo, manutenzione in €/km, quote residue a 3 e 8 anni. Il catalogo veicoli manca.
 
+## Verifica del modello (piano di lavoro del 2 dicembre 2026)
+
+`python scripts/verifica_modello.py` rifà i casi della §14.1 e del piano di lavoro con l'aritmetica scritta per
+esteso e li confronta con il modello dell'intervista e con il calcolatore dettagliato. Scrive
+`docs/verifica/verifica_modello.md`, con la tabella e il rapporto dei test, e il riferimento di regressione;
+`docs/verifica/esito_piano_di_lavoro.md` dice cosa è stato fatto per ogni punto. Modifiche al modello:
+bollo attualizzato (`road_tax_equivalent`), stato della wallbox (`wallbox_status`), tipo e territorio di ogni
+parametro (`kind`, `territory`), pareggio del calcolatore dettagliato con rette parallele e radice fuori
+dall'intervallo.
+
 ## Novità della specifica v4
 
 Specifica di riferimento: [`docs/specifica_v4.md`](docs/specifica_v4.md). Resta FastAPI, con il tema blu.

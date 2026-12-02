@@ -13,7 +13,7 @@ from typing import Mapping, Optional
 from .catalog import CatalogEntry, road_class_consumption
 from .configurator import Profiles
 from .experience import InterviewState, Range
-from .model import MissingDataError
+from .model import WALLBOX_STATUSES, MissingDataError
 from .parameters import Parameters
 from .weekly import long_trips_from_dicts, trips_from_dicts, weekly_profile_to_params
 
@@ -150,8 +150,13 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
 
     wb_spec = params.spec("category.wallbox_cost")
     if _answered(answers, "wallbox"):
-        cost = params.value("category.wallbox_cost") if (answers["wallbox"] and wallbox_possible) else 0.0
-        put("electric.wallbox_cost", cost, src="risposta dell'utente; costo: " + wb_spec.source, is_answer=True,
+        status = wallbox_status(answers["wallbox"])
+        cost = params.value("category.wallbox_cost") if (status == "to_buy" and wallbox_possible) else 0.0
+        src = {"to_buy": "risposta dell'utente; costo: " + wb_spec.source,
+               "owned": "risposta dell'utente: la wallbox c'è già, non si paga",
+               "shared": "risposta dell'utente: wallbox condivisa già installata, non si paga",
+               "none": "risposta dell'utente: niente wallbox"}[status]
+        put("electric.wallbox_cost", cost, src=src, is_answer=True,
             is_example="category.wallbox_cost" in borrowed and cost > 0)
     elif wallbox_possible:
         from_param("electric.wallbox_cost", "category.wallbox_cost")
@@ -205,6 +210,17 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
     return BuiltState(state=state, weekly=weekly, sources=sources, example_keys=example, notes=notes)
 
 
+def wallbox_status(answer) -> str:
+    """Stato della wallbox (D09) dalla risposta: to_buy, owned, shared, none. Accetta anche sì/no."""
+    if answer is True:
+        return "to_buy"
+    if answer is False:
+        return "none"
+    if answer in WALLBOX_STATUSES:
+        return answer
+    raise ValueError(f"risposta sulla wallbox non valida: {answer!r}")
+
+
 def adaptive_candidates(answers: Mapping, profiles: Profiles) -> list[str]:
     """Domande adattive ancora da fare, nell'ordine dichiarato, escluse quelle che non hanno senso."""
     order = profiles.data.get("adaptive_order", list(ADAPTIVE))
@@ -225,7 +241,7 @@ def adaptive_candidates(answers: Mapping, profiles: Profiles) -> list[str]:
 def _extremes(q: str, profiles: Profiles) -> tuple:
     unc = profiles.data["uncertainty"]
     if q == "wallbox":
-        return False, True
+        return "none", "to_buy"
     if q == "incentive":
         return unc["incentive"]["min"], unc["incentive"]["max"]
     if q == "work":

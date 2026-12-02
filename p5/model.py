@@ -16,6 +16,9 @@ from typing import Literal, Mapping, Optional, Sequence, Union
 ROAD_CLASSES = ("urban", "extra", "highway")
 VehicleKind = Literal["thermal", "electric"]
 
+# Stato della wallbox (D09): il costo entra nel prezzo solo se va comprata.
+WALLBOX_STATUSES = ("to_buy", "owned", "shared", "none")
+
 BREAKEVEN_STATUSES = (
     "ev_cheaper_above",
     "ev_cheaper_below",
@@ -52,6 +55,7 @@ class VehicleParams:
     wallbox_cost: float = 0.0                           # solo E
     incentive: float = 0.0                              # solo E
     name: str = ""
+    wallbox_status: str = "to_buy"                      # solo E: to_buy, owned, shared, none
 
     def __post_init__(self) -> None:
         if self.kind not in ("thermal", "electric"):
@@ -63,6 +67,8 @@ class VehicleParams:
             raise ValueError("lo sconto non può superare il prezzo di listino")
         if self.kind == "thermal" and (self.wallbox_cost or self.incentive):
             raise ValueError("wallbox e incentivo valgono solo per l'auto elettrica")
+        if self.wallbox_status not in WALLBOX_STATUSES:
+            raise ValueError(f"stato della wallbox non valido: {self.wallbox_status!r} (atteso uno di {WALLBOX_STATUSES})")
         schedule = self.road_tax_schedule
         values = [schedule] if isinstance(schedule, (int, float)) else list(schedule)
         if not values:
@@ -161,9 +167,9 @@ def annuity_factor(r: float, T: float) -> float:
 
 
 def purchase_price(vehicle: VehicleParams, common: CommonParams) -> float:
-    """P = listino − sconto + immatricolazione (+ wallbox se E e beta > 0)."""
+    """P = listino − sconto + immatricolazione (+ wallbox se E, da comprare e beta > 0)."""
     price = vehicle.list_price - vehicle.discount + vehicle.registration_cost
-    if vehicle.is_electric and common.beta > 0:
+    if vehicle.is_electric and common.beta > 0 and vehicle.wallbox_status == "to_buy":
         price += vehicle.wallbox_cost
     return price
 
@@ -177,21 +183,44 @@ def capital_cost(vehicle: VehicleParams, common: CommonParams) -> CapitalCost:
 
 
 def road_tax_average(schedule: Union[float, Sequence[float]], T: float) -> float:
-    """road_tax_avg = (1/T) · Σ_{y=1..T} road_tax_y (§5.5).
+    """Media semplice (1/T) · Σ_{y=1..T} road_tax_y: solo per confronto, non entra in F.
 
     Un valore singolo è un bollo costante. Una lista deve avere un valore per ciascuno
     dei T anni (T intero).
     """
     if isinstance(schedule, (int, float)):
         return float(schedule)
-    values = list(schedule)
-    if not float(T).is_integer() or len(values) != int(T):
-        raise ValueError(f"il bollo per anno deve avere {T} valori (ne ha {len(values)})")
+    values = _road_tax_values(schedule, T)
     return sum(values) / T
 
 
+def road_tax_equivalent(schedule: Union[float, Sequence[float]], r: float, T: float) -> float:
+    """Bollo annuo equivalente (D03): a(r, T) · Σ_{y=1..T} road_tax_y / (1+r)^y.
+
+    Ogni pagamento è attualizzato all'anno in cui si paga (fine anno y) e poi ripartito con il
+    fattore di annualità, come il capitale. Con un bollo costante vale il bollo stesso;
+    con r = 0 coincide con la media semplice.
+    """
+    if isinstance(schedule, (int, float)):
+        return float(schedule)
+    values = _road_tax_values(schedule, T)
+    pv = sum(v / (1.0 + r) ** y for y, v in enumerate(values, start=1))
+    return pv * annuity_factor(r, T)
+
+
+def _road_tax_values(schedule: Sequence[float], T: float) -> list[float]:
+    values = list(schedule)
+    if not float(T).is_integer() or len(values) != int(T):
+        raise ValueError(f"il bollo per anno deve avere {T} valori (ne ha {len(values)})")
+    return values
+
+
 def effective_electricity_price(common: CommonParams) -> float:
-    """price_eff = beta · (1 − pv_share) · price_home / eta_home + (1 − beta) · price_public / eta_public."""
+    """price_eff = beta · (1 − pv_share) · price_home / eta_home + (1 − beta) · price_public / eta_public.
+
+    beta è la quota dell'energia che entra nella batteria ricaricata a casa, non la quota dei km (D08):
+    il prezzo vale per kWh in batteria, i rendimenti riportano ai kWh pagati alla rete.
+    """
     home = (1.0 - common.pv_share) * common.price_home
     return common.beta * home / common.eta_home + (1.0 - common.beta) * common.price_public / common.eta_public
 
@@ -220,9 +249,9 @@ def energy_per_km(
 
 
 def fixed_costs(vehicle: VehicleParams, common: CommonParams) -> float:
-    """F = capital_annual + insurance + road_tax_avg  [€/anno]."""
+    """F = capital_annual + insurance + road_tax_eq  [€/anno], bollo attualizzato (D03)."""
     return (capital_cost(vehicle, common).capital_annual + vehicle.insurance
-            + road_tax_average(vehicle.road_tax_schedule, common.T))
+            + road_tax_equivalent(vehicle.road_tax_schedule, common.r, common.T))
 
 
 def variable_cost(vehicle: VehicleParams, common: CommonParams,
@@ -279,7 +308,7 @@ def breakdown(vehicle: VehicleParams, common: CommonParams, km: Optional[float] 
     """Scomposizione per voce in €/anno a un dato chilometraggio (§10.1)."""
     km = _km(common, km)
     cap = capital_cost(vehicle, common)
-    road_tax = road_tax_average(vehicle.road_tax_schedule, common.T)
+    road_tax = road_tax_equivalent(vehicle.road_tax_schedule, common.r, common.T)
     energy = energy_per_km(vehicle, common, alphas, temperature_factors) * km
     maintenance = vehicle.maintenance_per_km * km
     total = cap.capital_annual + vehicle.insurance + road_tax + energy + maintenance

@@ -153,3 +153,16 @@ def test_validation(mockup, change, message):
 def test_extraordinary_year_must_be_in_horizon(mockup):
     with pytest.raises(ValueError, match="intervento straordinario"):
         replace(mockup, ice=replace(mockup.ice, extraordinary=500, extraordinary_year=9))
+
+
+def test_breakeven_root_outside_and_parallel(mockup):
+    """D04: radice fuori dall'intervallo segnalata; Δc nullo → rette parallele."""
+    pricey_ev = replace(mockup, bev=replace(mockup.bev, price=80000))
+    be = breakeven_km(pricey_ev, 1000, 100000)
+    assert be["root_outside_km"] is not None and be["root_outside_km"] > 100000
+    assert delta_pv(pricey_ev, be["root_outside_km"]) == pytest.approx(0, abs=1e-6)
+    inside = breakeven_km(mockup, 1000, 100000)
+    assert inside["root_outside_km"] is None and not inside["parallel"]
+    flat = replace(mockup, annual_km=10000, fuel_price=0.0, price_home=0.0, price_public=0.0)
+    be_flat = breakeven_km(replace(flat, bev=replace(flat.bev, price=80000)), 1000, 100000)
+    assert be_flat["parallel"] and be_flat["km"] is None and be_flat["root_outside_km"] is None
