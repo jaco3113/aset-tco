@@ -1,0 +1,34 @@
+# Dati da verificare
+
+Generato da `scripts/dati_da_verificare.py`: non modificare a mano, rilancia lo script.
+
+Ordine: effetto sul pareggio D* (coppia d'esempio test_suv_petrol / test_bev_a, 10.250 km, strade miste, box, 5 anni;
+D* di partenza 10.803 km/anno). L'effetto è lo spostamento massimo di D* portando il solo parametro
+al min e al max. «—» vuol dire che manca l'intervallo, quindi l'effetto non si calcola: sono in fondo,
+ma non sono meno importanti. Effetto 0 vuol dire che il parametro non entra in questo caso (per esempio il
+valore residuo a 3 o 8 anni con un possesso di 5, o le settimane l'anno quando i km sono dati come numero).
+
+| # | Parametro | Perché | Effetto su D* (km/anno) | min | base | max | Tipo | Fonte |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `category.insurance_bev` | valore d'esempio (manca il dato reale) | 2.564 | 480 | 650 | 950 | esempio | DATO DI PROVA INVENTATO |
+| 2 | `category.road_tax_bev` | valore d'esempio (manca il dato reale) | 1.282 | 0 | 150 | 200 | esempio | DATO DI PROVA INVENTATO |
+| 3 | `category.wallbox_cost` | valore d'esempio (manca il dato reale) | 1.056 | 700 | 1.000 | 1.600 | esempio | DATO DI PROVA INVENTATO |
+| 4 | `category.road_tax_ice` | valore d'esempio (manca il dato reale) | 684 | 150 | 200 | 280 | esempio | DATO DI PROVA INVENTATO |
+| 5 | `common.r` | valore d'esempio (manca il dato reale) | 560 | 0 | 0,01 | 0,03 | esempio | DATO DI PROVA INVENTATO |
+| 6 | `model.extra_interp` | fonte da verificare o ipotesi | 241 | 0,3 | 0,5 | 0,7 | stimato | Specifica v2 §5.4: interpolazione tra consumo in città e a 110 km/h (ipotesi da dichiarare) |
+| 7 | `category.maintenance_km_ref` | fonte da verificare o ipotesi | 103 | 10.000 | 12.000 | 15.000 | stimato | ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente |
+| 8 | `common.eta_public` | valore d'esempio (manca il dato reale) | 88 | 0,85 | 0,909 | 0,95 | esempio | DATO DI PROVA INVENTATO |
+| 9 | `category.maintenance_km_share` | fonte da verificare o ipotesi | 59 | 0 | 0,5 | 1 | stimato | ipotesi: quota della manutenzione che cresce con i km, valore provvisorio da decidere dal gruppo |
+| 10 | `category.registration_cost` | valore d'esempio (manca il dato reale) | 0 | 400 | 600 | 900 | esempio | DATO DI PROVA INVENTATO |
+| 11 | `category.residual_share_bev_3y` | valore d'esempio (manca il dato reale) | 0 | 0,4 | 0,5 | 0,58 | esempio | DATO DI PROVA INVENTATO |
+| 12 | `category.residual_share_bev_8y` | valore d'esempio (manca il dato reale) | 0 | 0,14 | 0,22 | 0,3 | esempio | DATO DI PROVA INVENTATO |
+| 13 | `category.residual_share_ice_3y` | valore d'esempio (manca il dato reale) | 0 | 0,48 | 0,55 | 0,62 | esempio | DATO DI PROVA INVENTATO |
+| 14 | `category.residual_share_ice_8y` | valore d'esempio (manca il dato reale) | 0 | 0,18 | 0,25 | 0,32 | esempio | DATO DI PROVA INVENTATO |
+| 15 | `experience.hot_factor` | fonte da verificare o ipotesi | 0 | 1 | 1,12 | 1,2 | stimato | Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia) |
+| 16 | `experience.km_underestimation` | fonte da verificare o ipotesi | 0 | 0 | 0 | 0,2 | stimato | Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo |
+| 17 | `experience.weeks_per_year` | fonte da verificare o ipotesi | 0 | 44 | 48 | 52 | stimato | Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare) |
+| 18 | `experience.gap_surprise` | fonte da verificare o ipotesi | — | — | 0,5 | — | stimato | Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare) |
+| 19 | `experience.residual_sensitive_share` | fonte da verificare o ipotesi | — | — | 0,25 | — | stimato | ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare) |
+| 20 | `model.winter_reserve` | fonte da verificare o ipotesi | — | — | 0,8 | — | stimato | Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi) |
+
+Totale: 20 parametri.

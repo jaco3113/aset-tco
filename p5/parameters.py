@@ -13,6 +13,7 @@ Un `base` a `null` è ammesso nel file ma non viene mai sostituito: chi lo chied
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Optional, Union
@@ -25,7 +26,15 @@ _ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "date", "note", "kind",
 
 # Tipo del dato (D14): misurato (prova o rilevazione), dichiarato (listino, tariffa, norma,
 # dato del costruttore), stimato (ipotesi o stima del gruppo o di terzi).
-DATA_KINDS = ("misurato", "dichiarato", "stimato")
+DATA_KINDS = ("misurato", "dichiarato", "stimato", "esempio")
+
+# E4: una fonte che è un'ipotesi, una proposta o un valore da compilare, validare o verificare.
+_TO_CHECK = re.compile(r"da compilare|da verificare|da validare|da decidere|ipotesi|proposta|provvisori", re.I)
+
+
+def needs_check(source: str) -> bool:
+    """Vero se la fonte non basta: manca, oppure dice che il valore è un'ipotesi o va verificato."""
+    return not (source or "").strip() or bool(_TO_CHECK.search(source))
 
 
 @dataclass(frozen=True)
@@ -39,7 +48,7 @@ class ParamSpec:
     source: str
     note: str = ""
     date: str = ""
-    kind: str = ""          # misurato, dichiarato, stimato (vuoto = da classificare)
+    kind: str = ""          # misurato, dichiarato, stimato, esempio (vuoto = da classificare)
     territory: str = ""     # dove vale il dato, per esempio "Italia" o "Svizzera"
 
     @property

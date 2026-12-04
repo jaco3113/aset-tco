@@ -3,24 +3,24 @@
 # Non vanno usati come parametri del progetto né riportati nel paper.
 
 common:
-  r:            {min: 0.0,  base: 0.01, max: 0.03, unit: "-",     source: "DATO DI PROVA INVENTATO", kind: stimato}
-  fuel_price_petrol: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  fuel_price_diesel: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  price_home:   {min: 0.18, base: 0.22, max: 0.30, unit: "€/kWh", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  price_public: {min: 0.40, base: 0.45, max: 0.70, unit: "€/kWh", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  eta_home:     {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO", kind: stimato}
-  eta_public:   {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO", kind: stimato}
+  r:            {min: 0.0,  base: 0.01, max: 0.03, unit: "-",     source: "DATO DI PROVA INVENTATO", kind: esempio}
+  fuel_price_petrol: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  fuel_price_diesel: {min: 1.6, base: 1.8, max: 2.0, unit: "€/l", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  price_home:   {min: 0.18, base: 0.22, max: 0.30, unit: "€/kWh", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  price_public: {min: 0.40, base: 0.45, max: 0.70, unit: "€/kWh", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  eta_home:     {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO", kind: esempio}
+  eta_public:   {min: 0.85, base: 0.909, max: 0.95, unit: "-",    source: "DATO DI PROVA INVENTATO", kind: esempio}
 
 category:
-  registration_cost:      {min: 400, max: 900, base: 600,   unit: "€",      source: "DATO DI PROVA INVENTATO", kind: stimato}
-  wallbox_cost:           {min: 700, max: 1600, base: 1000,  unit: "€",      source: "DATO DI PROVA INVENTATO", kind: stimato}
-  insurance_ice:          {min: 450, max: 900, base: 600,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  insurance_bev:          {min: 480, max: 950, base: 650,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  road_tax_ice:           {min: 150, max: 280, base: 200,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  road_tax_bev:           {min: 0, max: 200, base: 150,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_ice_3y:  {min: 0.48, max: 0.62, base: 0.55,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_ice_5y:  {min: 0.33, max: 0.47, base: 0.40,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_ice_8y:  {min: 0.18, max: 0.32, base: 0.25,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_bev_3y:  {min: 0.4, max: 0.58, base: 0.50,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_bev_5y:  {min: 0.27, max: 0.45, base: 0.37,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
-  residual_share_bev_8y:  {min: 0.14, max: 0.3, base: 0.22,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: stimato}
+  registration_cost:      {min: 400, max: 900, base: 600,   unit: "€",      source: "DATO DI PROVA INVENTATO", kind: esempio}
+  wallbox_cost:           {min: 700, max: 1600, base: 1000,  unit: "€",      source: "DATO DI PROVA INVENTATO", kind: esempio}
+  insurance_ice:          {min: 450, max: 900, base: 600,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  insurance_bev:          {min: 480, max: 950, base: 650,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  road_tax_ice:           {min: 150, max: 280, base: 200,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  road_tax_bev:           {min: 0, max: 200, base: 150,   unit: "€/anno", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_ice_3y:  {min: 0.48, max: 0.62, base: 0.55,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_ice_5y:  {min: 0.33, max: 0.47, base: 0.40,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_ice_8y:  {min: 0.18, max: 0.32, base: 0.25,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_bev_3y:  {min: 0.4, max: 0.58, base: 0.50,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_bev_5y:  {min: 0.27, max: 0.45, base: 0.37,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}
+  residual_share_bev_8y:  {min: 0.14, max: 0.3, base: 0.22,  unit: "quota del listino", source: "DATO DI PROVA INVENTATO", kind: esempio}

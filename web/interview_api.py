@@ -42,7 +42,7 @@ from p5.model import (
     fixed_costs,
     variable_cost,
 )
-from p5.parameters import load_parameters
+from p5.parameters import load_parameters, needs_check
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -141,6 +141,41 @@ def scenario_ranges(state, params) -> dict:
         lo, hi = min(spec.min, cur), max(spec.max, cur)
         out[key] = Range(lo, cur, hi, spec.source)
     return out
+
+
+def _km(v) -> str:
+    return f"{v:,.0f}".replace(",", ".")
+
+
+def _pct(v) -> str:
+    return f"{v * 100:.0f}%".replace(".", ",")
+
+
+def declared_limits(params, borrowed) -> list[dict]:
+    """E1: limiti dichiarati del modello, con i valori presi da parameters.yaml (nessun numero scritto qui)."""
+    w, q, km_ref = params.spec("experience.weeks_per_year"), params.spec("category.maintenance_km_share"), params.spec("category.maintenance_km_ref")
+    under = params.spec("experience.km_underestimation")
+    n_example = len(borrowed)
+    return [
+        {"title": "Il valore residuo non dipende dai km",
+         "text": "Il valore dell'auto a fine possesso è una quota del listino che cambia con gli anni ma non con la percorrenza. "
+                 "Chi fa molti km avrà probabilmente un residuo più basso: quando basta poco a ribaltare il verdetto, il risultato lo dice."},
+        {"title": "Coefficienti non calibrati",
+         "text": "I correttivi del consumo (interpolazione tra città e 110 km/h, effetto del freddo e del caldo) sono ipotesi della "
+                 "specifica o vengono da studi pubblicati, non da misure su queste auto: non sono stati calibrati con dati di guida reale."},
+        {"title": "Settimane l'anno: un'ipotesi",
+         "text": f"La settimana tipo diventa un anno moltiplicandola per {w.base:.0f} settimane (tra {w.min:.0f} e {w.max:.0f}). "
+                 f"La sottostima dei km dichiarati vale {_pct(under.base)}, con un massimo di {_pct(under.max)}, "
+                 "finché la validazione con le tracce GPS non darà un valore."},
+        {"title": "Manutenzione e km: un'ipotesi",
+         "text": f"La quota della manutenzione che cresce con i km (q) vale {_pct(q.base)}, tra {_pct(q.min)} e {_pct(q.max)}, "
+                 f"e i km a cui si riferisce la media annua sono {_km(km_ref.base)} (tra {_km(km_ref.min)} e {_km(km_ref.max)}). "
+                 "Sono valori provvisori da decidere dal gruppo."},
+        {"title": "Numeri d'esempio",
+         "text": (f"{n_example} parametri non hanno ancora un dato reale e usano un valore d'esempio, segnato «esempio» nella tabella. "
+                  "Anche il catalogo delle auto è d'esempio finché non viene compilato.") if n_example else
+                 "Tutti i parametri hanno un dato reale."},
+    ]
 
 
 @router.get("/setup")
@@ -363,7 +398,9 @@ def parameter_panel(state, built) -> list:
         r = state.ranges.get(k)
         rows.append({"key": k, "value": state.values[k], "min": r.min if r else None, "base": r.base if r else None,
                      "max": r.max if r else None, "source": built.sources.get(k, r.source if r else ""),
-                     "answered": k in state.answered, "example": k in built.example_keys})
+                     "answered": k in state.answered, "example": k in built.example_keys,
+                     "to_check": k not in built.example_keys and k not in state.answered
+                     and needs_check(built.sources.get(k, r.source if r else ""))})
     return rows
 
 
@@ -372,9 +409,10 @@ def methodology() -> dict:
     """Pagina Metodologia e fonti: formule, ipotesi, tutti i parametri con la fonte (§9.11, livello 3)."""
     params, borrowed, _, _, profiles = _data()
     rows = [{"key": k, "unit": sp.unit, "min": sp.min, "base": sp.base, "max": sp.max, "source": sp.source,
-             "date": sp.date, "note": sp.note, "kind": sp.kind, "territory": sp.territory, "example": k in borrowed} for k, sp in sorted(params.specs.items())]
+             "date": sp.date, "note": sp.note, "kind": sp.kind, "territory": sp.territory, "example": k in borrowed,
+             "to_check": k not in borrowed and needs_check(sp.source)} for k, sp in sorted(params.specs.items())]
     extra = ["La settimana tipo è estesa a tutto l'anno moltiplicandola per le settimane utili, da 44 a 52; le persone tendono a sottostimare i viaggi occasionali.",
              "I modelli di settimana e gli intervalli di «non so» sono ipotesi del gruppo finché non hanno una fonte.",
              "La confidenza è la quota di scenari plausibili, non una probabilità statistica."]
-    return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows,
+    return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows, "limits": declared_limits(params, borrowed),
             "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

@@ -530,7 +530,7 @@ function renderLevel() {
   if (!expert.hidden) {
     $("param-rows").innerHTML = r.parameters.map((p) => {
       const [l, u] = keyLabel(p.key);
-      return `<tr><td>${esc(l)}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}${p.example ? ' <span class="tag-ex">esempio</span>' : ""}</td>
+      return `<tr><td>${esc(l)}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}${p.example ? ' <span class="tag-ex">esempio</span>' : ""}${p.to_check ? ' <span class="tag-ex tag-check">da verificare</span>' : ""}</td>
         <td><input type="number" step="any" data-key="${esc(p.key)}" value="${p.value}" aria-label="${esc(l)}"> ${esc(u)}</td>
         <td>${p.min == null ? "—" : `${fmtVal(p.min)} – ${fmtVal(p.max)}`}</td><td class="src">${esc(p.source)}</td></tr>`;
     }).join("");

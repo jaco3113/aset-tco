@@ -1,0 +1,58 @@
+# Bibliografia
+
+Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei dati:
+non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
+manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
+
+## Fonti esterne (24)
+
+- ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
+- ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
+- IVASS IPER Q2 2025 (auto.it 03/10/2025). Usata per: `territorio: insurance.values[10]`, `territorio: insurance.values[11]`, `territorio: insurance.values[12]`, `territorio: insurance.values[6]`, `territorio: insurance.values[7]`, `territorio: insurance.values[8]` e altri 1.
+- IVASS IPER Q2 2026. Usata per: `territorio: insurance.values[2]`.
+- IVASS IPER Q2 2026 (Teleborsa 24/09/2026). Usata per: `territorio: insurance.values[0]`.
+- IVASS IPER Q2 2026, media nazionale (Teleborsa 24/09/2026) (consultata: 2026-09-24). Usata per: `category.insurance_ice`.
+- MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA 1/11) (consultata: 2026-11-14). Usata per: `common.fuel_price_diesel`.
+- MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA via soldionline 1/11) (consultata: 2026-11-14). Usata per: `common.fuel_price_petrol`.
+- Osservatorio Adiconsum/TariffEV, 437 tariffe, ricarica pubblica AC (quifinanza.it) (consultata: 2026-08). Usata per: `common.price_public`.
+- Report IPER IVASS (ivass.it): da qui non raggiungibile. Usata per: `territorio: insurance.values[13]`.
+- Segugio.it. Usata per: `territorio: insurance.values[4]`, `territorio: insurance.values[5]`.
+- Segugio.it (preventivi, non IVASS). Usata per: `territorio: insurance.values[3]`.
+- Survey Sicurauto 2019 via AutoScout24.it, media elettrico (consultata: 2026-05-11). Usata per: `category.maintenance_annual_ref_bev`.
+- Survey Sicurauto 2019 via AutoScout24.it, media termico (benzina e diesel insieme) (consultata: 2026-05-11). Usata per: `category.maintenance_annual_ref_ice`.
+- TCS (Svizzera) / Green NCAP, 26 auto elettriche testate 2022-2025, comunicato 'perdita di carica' (consultata: 2025-12-09). Usata per: `common.eta_home`.
+- assicurazione.it. Usata per: `territorio: insurance.values[1]`.
+- auto.it, 'Ricarica domestica elettrica: quanto costa davvero' (stima indicativa di mercato, apparecchio + installazione, IVA esclusa) (consultata: 2026-05-14). Usata per: `category.wallbox_cost`.
+- carVertical via Sicurauto.it, dati richieste storico veicolo di clienti italiani (campione non indicato) (consultata: 2023-11-16). Usata per: `category.residual_share_bev_5y`, `category.residual_share_ice_5y`.
+- dieselnet.com/standards/cycles/wltp.php, ciclo WLTC classe 3b (fonte non ufficiale UNECE). Usata per: `model.wltc_low_distance_km`, `model.wltc_medium_distance_km`.
+- go-electra. Usata per: `territorio: road_tax_bev.regions[2]`.
+- go-electra, quotidianomotori.it. Usata per: `territorio: road_tax_bev.regions[1]`.
+- go-electra, quotidianomotori.it (22/10/2026). Usata per: `territorio: road_tax_bev.regions[0]`.
+- money.it, auto.it. Usata per: `territorio: road_tax_bev.regions[3]`.
+- motorimagazine.it. Usata per: `territorio: road_tax_bev.regions[4]`.
+
+## Scelte di modello, ipotesi e dati da compilare (21)
+
+Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non hanno ancora una fonte.
+
+- Lista del 4/12/2026, B2: sotto questa confidenza il fumetto «Ho già la risposta per te» sparisce (isteresi rispetto a robust_threshold). Usata per: `experience.ready_hide_threshold`.
+- Lista del 4/12/2026, C4: durata del possesso come scenario del tornado; il valore base resta la risposta dell'utente. Usata per: `experience.scenario_years`.
+- Lista del 4/12/2026, C4: tasso di attualizzazione come scenario del tornado; il valore base resta quello del modello. Usata per: `experience.scenario_rate`.
+- Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare). Usata per: `experience.gap_surprise`.
+- Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi). Usata per: `model.winter_reserve`.
+- Specifica v2 §5.4: interpolazione tra consumo in città e a 110 km/h (ipotesi da dichiarare). Usata per: `model.extra_interp`.
+- Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia). Usata per: `experience.hot_factor`.
+- Specifica v3 §9.5. Usata per: `experience.mc_samples`.
+- Specifica v3 §9.5: seme fisso per la riproducibilità. Usata per: `experience.mc_seed`.
+- Specifica v3 §9.5: sopra, Volta è sicuro. Usata per: `experience.volta_high`.
+- Specifica v3 §9.5: sopra, il verdetto è robusto e l'intervista si chiude. Usata per: `experience.robust_threshold`.
+- Specifica v3 §9.5: sotto, Volta è incerto. Usata per: `experience.volta_low`.
+- Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo. Usata per: `experience.km_underestimation`.
+- Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare). Usata per: `experience.weeks_per_year`.
+- da compilare (consultata: 2026-03-02). Usata per: `category.insurance_bev`, `category.registration_cost`, `category.residual_share_bev_3y`, `category.residual_share_bev_8y`, `category.residual_share_ice_3y`, `category.residual_share_ice_8y` e altri 3.
+- da compilare: la tabella ACI per potenza è in data/territory.yaml. Usata per: `category.road_tax_ice`.
+- da compilare: le regole regionali sono in data/territory.yaml. Usata per: `category.road_tax_bev`.
+- da compilare: scelta di modello (consultata: 2026-11-03). Usata per: `common.r`.
+- ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente. Usata per: `category.maintenance_km_ref`.
+- ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare). Usata per: `experience.residual_sensitive_share`.
+- ipotesi: quota della manutenzione che cresce con i km, valore provvisorio da decidere dal gruppo. Usata per: `category.maintenance_km_share`.

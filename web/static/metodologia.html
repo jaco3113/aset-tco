@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/interview.css">
   <style>
+    .limits dt { font-weight: 600; margin-top: 12px; } .limits dd { margin: 4px 0 0; color: var(--muted, #94A3B8); line-height: 1.5; }
+    .tag-check { background: rgba(148,163,184,.18); color: #CBD5E1; }
     .method { padding-block: 40px 80px; display: flex; flex-direction: column; gap: 28px; max-width: 980px; }
     .method h1 { font-family: var(--font-display, "Playfair Display", serif); font-weight: 500; font-size: clamp(30px, 5vw, 44px); margin: 0; }
     .method h2 { font-size: 20px; margin: 0 0 10px; }
@@ -76,6 +78,11 @@
     </section>
 
     <section class="card">
+      <h2>Limiti dichiarati</h2>
+      <dl class="limits" id="limits"><dt>Caricamento…</dt></dl>
+    </section>
+
+    <section class="card">
       <h2>Tutti i parametri</h2>
       <div class="filter"><input type="search" id="filter" placeholder="Cerca un parametro o una fonte" aria-label="Cerca">
         <span class="note" id="count"></span></div>
@@ -103,10 +110,12 @@
       const s = p.source || "";
       const base = /^da compilare/i.test(s) ? "Fonte non ancora trovata: il valore non è usato. " + s.replace(/^da compilare:?\s*/i, "") : s;
       return esc(base) + (p.date ? ` <small>· ${esc(p.date)}</small>` : "") + (p.note ? `<br><small>${esc(p.note)}</small>` : "")
-        + (p.example ? ' <span class="tag-ex">esempio</span>' : "");
+        + (p.example ? ' <span class="tag-ex">esempio</span>' : "")
+        + (p.to_check ? ' <span class="tag-ex tag-check">da verificare</span>' : "");
     };
     fetch("/api/interview/methodology").then((r) => r.json()).then((d) => {
       document.getElementById("hyp").innerHTML = d.hypotheses.map((h) => `<li>${esc(h)}</li>`).join("");
+      document.getElementById("limits").innerHTML = d.limits.map((l) => `<dt>${esc(l.title)}</dt><dd>${esc(l.text)}</dd>`).join("");
       const rows = d.parameters.map((p) => ({ text: `${p.key} ${p.source} ${p.note || ""} ${p.kind || ""} ${p.territory || ""}`.toLowerCase(),
         html: `<tr><td><code>${esc(p.key)}</code></td><td class="num">${num(p.min)}</td><td class="num">${num(p.base)}</td>
           <td class="num">${num(p.max)}</td><td>${esc(p.unit)}</td><td>${esc(p.kind || "—")}</td><td>${esc(p.territory || "—")}</td><td class="src">${src(p)}</td></tr>` }));

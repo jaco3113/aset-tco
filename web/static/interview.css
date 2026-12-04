@@ -153,6 +153,7 @@
 .tag-ans, .tag-ex { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 5px; border-radius: 4px; }
 .tag-ans { background: rgba(59,130,246,.2); color: #93C5FD; }
 .tag-ex { background: rgba(251,191,36,.15); color: var(--warn); }
+.tag-check { background: rgba(148,163,184,.18); color: #CBD5E1; }
 .conf-head .example-tag { margin-left: auto; margin-right: 8px; }
 /* Animazioni brevi (< 0,5 s) */
 .volta { animation: idle 3.2s ease-in-out infinite; transition: opacity .3s; }

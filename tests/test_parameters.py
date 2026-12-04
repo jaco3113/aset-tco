@@ -38,3 +38,13 @@ def test_unknown_parameter():
     params = parameters_from_mapping({"g": {"x": {"base": 1, "source": "s"}}})
     with pytest.raises(KeyError):
         params.value("g.y")
+
+
+def test_needs_check_e4():
+    """E4: fonti mancanti, ipotesi o «da verificare» vanno segnate nell'interfaccia."""
+    from p5.parameters import needs_check
+    assert needs_check("") and needs_check("  ")
+    assert needs_check("ipotesi: quota della manutenzione")
+    assert needs_check("Studio AAA 2026, da verificare")
+    assert needs_check("Proposta dell'agente")
+    assert not needs_check("IVASS IPER Q2 2026, media nazionale")

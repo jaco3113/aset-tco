@@ -1,24 +1,63 @@
 # P5 – Termico o elettrico
 
-Configuratore che confronta il costo totale di possesso (TCO) di due auto del catalogo in base
-all'uso dell'utente, con verdetto, intervallo di incertezza e punto di pareggio D* in km/anno.
-La specifica completa è in [`docs/specifica_v2.md`](docs/specifica_v2.md).
+Sito «Termico vs Elettrico» per il corso di Automazione dei sistemi elettrici di trasporto: confronta il costo
+totale di possesso (TCO) di un'auto termica e di una elettrica in base a come la usi, con verdetto, confidenza e
+punto di pareggio D* in km/anno. Il sito è un'applicazione **FastAPI** (non Streamlit): l'intervista con Volta,
+il racconto «Come è stato calcolato», il calcolatore dettagliato e la pagina della metodologia.
+La specifica di riferimento è [`docs/specifica_v4.md`](docs/specifica_v4.md).
 
-## Stato
+## Installazione
 
-| Milestone | Contenuto | Stato |
-|---|---|---|
-| **M1** | Libreria del modello di costo, caricamento del catalogo, test | **fatto** (in attesa del catalogo v0.2) |
-| **M2** | Configuratore Streamlit, modalità Veloce, grafici | **fatto** (con dati di prova) |
-| M3 | Clima γ(T), territorio (bollo, RC auto), modalità Guidata | da fare |
-| **M4** | Sensibilità, verdetto robusto, fattibilità invernale, valore della ricarica a casa | **fatto** (con dati di prova; più spider e Monte Carlo) |
-| M5 | Import GPX/CSV, modello fisico, calibrazione WLTP, modalità Precisa | da fare |
-| M6 | V2G e degradazione batteria (opzionale) | da fare |
+Serve Python 3.10 o più recente.
 
-**Per chiudere M1 manca un file:** le voci di `P5_catalogo_veicoli_v0.2.yaml` vanno copiate in
-`data/catalog.yaml`. Fino ad allora i test del catalogo (§14.3) girano su
-`tests/fixtures/catalog_test.yaml`, un catalogo di prova con la stessa struttura e numeri
-dichiaratamente inventati, e il test sul catalogo vero viene saltato con un messaggio.
+```bash
+python -m pip install -r requirements.txt        # sito, test e strumenti
+# solo per il sito: python -m pip install -r requirements-web.txt
+```
+
+## Avvio del sito
+
+```bash
+python -m uvicorn web.app:app --reload --port 8000
+```
+
+Poi apri http://localhost:8000: la home, `/intervista` (Volta), `/come-e-calcolato` (il racconto, dopo
+l'intervista) e `/metodologia` (formule, ipotesi, limiti e tabella dei parametri).
+
+## Test
+
+```bash
+python -m pytest                     # tutti i test
+python -m pytest tests/test_ui.py    # solo il browser (serve node con Playwright; altrimenti è saltato)
+```
+
+## Verifica e file generati
+
+```bash
+python scripts/verifica_modello.py            # rifà i casi a mano, scrive docs/verifica/ e la regressione
+python scripts/verifica_modello.py --check    # controlla senza scrivere: esce con 1 se qualcosa è cambiato
+python scripts/dati_da_verificare.py          # docs/dati_da_verificare.md, ordinato per effetto su D*
+python scripts/bibliografia.py                # docs/bibliografia.md dalle fonti dei file dei dati
+python scripts/tempo_montecarlo.py            # tempi del Monte Carlo (N = 1000) e dell'intervista
+python scripts/km_da_traccia.py traccia.gpx   # km e quote di strada da una traccia GPX o CSV (validazione)
+```
+
+Per **rigenerare la regressione** dopo una modifica voluta del modello: rilancia `python scripts/verifica_modello.py`
+(riscrive `docs/verifica/riferimento_regressione.json`, che contiene solo i valori attesi e quelli calcolati a mano),
+controlla la tabella in `docs/verifica/verifica_modello.md` e fai il commit dei due file insieme alla modifica.
+Gli script di `dati_da_verificare` e `bibliografia` hanno anche `--check`, usato dai test.
+
+## Dati
+
+Tutti i numeri stanno in `data/parameters.yaml`, con min, base, max, fonte, data, tipo (misurato, dichiarato,
+stimato, esempio) e territorio. Dove il dato reale manca il sito usa i valori d'esempio di `data/demo/` e lo dice;
+l'elenco di cosa manca è in [`docs/dati_da_verificare.md`](docs/dati_da_verificare.md), le fonti in
+[`docs/bibliografia.md`](docs/bibliografia.md), i crediti in [`CREDITS.md`](CREDITS.md).
+
+## Storia del progetto
+
+Le sezioni seguenti raccontano le versioni precedenti, compreso il primo configuratore Streamlit
+(`app/streamlit_app.py`), che resta nel progetto ma non è il sito.
 
 ## Dati importati
 
@@ -161,22 +200,6 @@ Il configuratore Streamlit con il catalogo (sotto) resta disponibile.
 Sul piano gratuito il sito si addormenta dopo un po' di inattività (la prima apertura impiega circa un minuto)
 e i file scritti sul server non sono permanenti: le richieste di report salvate in `data/richieste/` si perdono
 a ogni riavvio. `Procfile` e `requirements-web.txt` servono anche per Railway o servizi simili.
-
-## Avvio
-
-Dalla cartella `p5_v2`:
-
-```bash
-python -m pip install -r requirements.txt
-python -m streamlit run app/streamlit_app.py
-```
-
-Si apre il configuratore nel browser (di solito su http://localhost:8501). Per i test: `python -m pytest`.
-
-**Dati di prova.** Finché `data/catalog.yaml` è vuoto e `data/parameters.yaml` ha valori `null`,
-il configuratore usa i file in `data/demo/`, con numeri inventati, e lo dice con un avviso in cima
-alla pagina. Nella barra laterale si può spegnere l'interruttore «Completa i dati mancanti con i dati
-di prova»: allora i valori mancanti bloccano il calcolo con un messaggio, come chiede la specifica.
 
 ## Struttura
 

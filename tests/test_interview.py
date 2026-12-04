@@ -223,3 +223,25 @@ def test_tornado_scenarios_c4():
     assert {"common.fuel_price", "common.price_home", "common.maintenance_km_share"} <= set(rows)
     assert "valore residuo della termica" in r["story"]["tornado_missing"]
     assert "km annui" in r["story"]["tornado_answered"]
+
+
+def test_methodology_declared_limits_e1():
+    """E1: la pagina della metodologia dichiara i cinque limiti, con i valori presi da parameters.yaml."""
+    d = client.get("/api/interview/methodology").json()
+    titles = " ".join(l["title"] for l in d["limits"]).lower()
+    for word in ("residuo", "calibrati", "settimane", "manutenzione", "esempio"):
+        assert word in titles
+    text = " ".join(l["text"] for l in d["limits"])
+    assert "48 settimane" in text and "tra 44 e 52" in text and "50%, tra 0% e 100%" in text and "12.000" in text
+
+
+def test_ui_flags_to_check_e4():
+    """E4: la metodologia e il pannello esperto segnano «da verificare» i dati con fonte debole, «esempio» quelli inventati."""
+    d = client.get("/api/interview/methodology").json()
+    by_key = {p["key"]: p for p in d["parameters"]}
+    assert by_key["category.maintenance_km_share"]["to_check"] is True
+    assert by_key["category.insurance_ice"]["to_check"] is False
+    assert all(not (p["example"] and p["to_check"]) for p in d["parameters"])
+    r = client.post("/api/interview", json={**STORY_BODY, "story": False, "level": 3}).json()
+    panel = {p["key"]: p for p in r["parameters"]}
+    assert panel["common.maintenance_km_share"]["to_check"] is True
