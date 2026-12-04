@@ -4,6 +4,8 @@ Documento di specifica del progetto P5 (corso: Automazione dei sistemi elettrici
 Il testo è in italiano, gli identificatori nel codice in inglese (snake_case).
 **Sostituisce** la v3, la v2 e la specifica `P5_specifica_modello_costo.md`. Novità della v4: **simulatore della settimana tipo** al posto del caricamento GPS per gli utenti (9.12), **tre livelli di profondità** (9.11), animazioni (9.13), **scommessa del pubblico** in tempo reale (9.14), regole di testo e di confidenza nell'interfaccia (9.15), GPS riservato alla validazione del gruppo (sezione 11), nuovi test (14.6). La v3 aveva introdotto l'intervista con Volta (sezione 9) e le funzioni `confidence`, `next_question`, `flip_requirement`, `cumulative_cost`.
 
+**Aggiornamento del 4 dicembre 2026.** Valgono la lista di completamento del 4/12 e le modifiche segnate qui: β lato batteria, manutenzione con quota q, bollo attualizzato, stato della wallbox, tipo e territorio di ogni parametro. Il README segue il sito FastAPI, non Streamlit.
+
 **Stack.** Nell'implementazione il gruppo ha scelto un sito **FastAPI** con frontend web, non Streamlit. I riferimenti a Streamlit in questo documento valgono come indicazioni di comportamento (layout, sticky, componenti), non come vincolo tecnico.
 
 ---
@@ -98,7 +100,8 @@ TCO_annuo(km) = F + c · km
 | `residual_value` | € | valore a fine orizzonte |
 | `insurance` | €/anno | da provincia e profilo |
 | `road_tax_schedule` | €/anno per anno | vedi 5.5 |
-| `maintenance_per_km` | €/km | costante |
+| `maintenance_annual_ref` | €/anno | manutenzione annua della fonte, riferita a `maintenance_km_ref` km/anno |
+| `maintenance_km_share` (q) | 0–1 | quota della manutenzione che cresce con i km; **ipotesi** 0,5, decisione del gruppo |
 | `fe_urban`, `fe_extra`, `fe_highway` | l/100 km (T), kWh/100 km alla batteria (E) | da catalogo, mappatura in 5.4 |
 
 **Comuni:**
@@ -109,7 +112,7 @@ TCO_annuo(km) = F + c · km
 | `T` | anni | orizzonte di possesso |
 | `adt_km` | km/anno | |
 | `alpha_urban`, `alpha_extra`, `alpha_highway` | – | quote di km, somma = 1 |
-| `beta` | 0–1 | quota di ricarica a casa |
+| `beta` | 0–1 | quota dell'**energia lato batteria** ricaricata a casa (non dei km) |
 | `pv_share` | 0–1 | quota dell'energia domestica da fotovoltaico, default 0 |
 | `fuel_price` | €/l | |
 | `price_home`, `price_public` | €/kWh | |
@@ -132,7 +135,7 @@ a = r / (1 − (1+r)^(−T))        (se r = 0: a = 1/T)
 **Costo capitale annuo (per ogni auto):**
 
 ```
-P = list_price − discount + registration_cost + (wallbox_cost se E e beta > 0)
+P = list_price − discount + registration_cost + (wallbox_cost se E, beta > 0 e wallbox da comprare)
 
 depreciation_annual = (P − residual_value / (1+r)^T) · a
 incentive_annual    = incentive · a
@@ -142,8 +145,17 @@ capital_annual      = depreciation_annual − incentive_annual
 **Costi fissi:**
 
 ```
-F = capital_annual + insurance + road_tax_avg
+F = capital_annual + insurance + road_tax_eq + M_fissa
 ```
+
+**Manutenzione** (aggiornamento del 4/12/2026): una parte cresce con i km, il resto è fisso.
+
+```
+M_fissa = (1 − q) · maintenance_annual_ref                       [€/anno, entra in F]
+m_km    = q · maintenance_annual_ref / maintenance_km_ref        [€/km, entra in c]
+```
+
+Con q = 1 la manutenzione è tutta per km, con q = 0 tutta fissa. D\* resta in forma chiusa.
 
 **Energia per km** (somme sulle classi di strada k ∈ {urban, extra, highway}):
 
@@ -160,7 +172,7 @@ dove `g_k` è il fattore di temperatura della classe k (5.6).
 **Costi per km e totale:**
 
 ```
-c = energy + maintenance_per_km
+c = energy + m_km
 TCO_annuo(km) = F + c · km          TCO_per_km = TCO_annuo / km
 ```
 
@@ -210,8 +222,12 @@ Se il catalogo ha solo il consumo combinato, usarlo per tutte le classi e segnal
 Il bollo non è costante nell'orizzonte: per le elettriche esiste un'esenzione che dipende dalla regione.
 
 ```
-road_tax_avg = (1/T) · Σ_{y=1..T} road_tax_y
+road_tax_eq = a(r, T) · Σ_{y=1..T} road_tax_y / (1+r)^y
 ```
+
+Ogni pagamento è attualizzato all'anno in cui si paga e ripartito con il fattore di annualità, come il capitale
+(aggiornamento del 4/12/2026). Con un bollo costante vale il bollo stesso; con r = 0 coincide con la media semplice
+(1/T) · Σ road_tax_y, che resta solo come confronto.
 
 Regola per le elettriche, da `territory.yaml` (fonti di stampa, **da verificare su fonte ufficiale**):
 
@@ -527,8 +543,10 @@ Il ricavo nominale `r_nom` va dato come **intervallo** (scenario pessimistico ci
 
 - Prezzi e tariffe costanti nel tempo.
 - I costi operativi sono costanti negli anni (scontarli e riannualizzarli darebbe lo stesso valore), tranne il bollo.
-- Assicurazione e manutenzione non dipendono da α né dai km.
-- Il valore residuo non dipende dai km (limite noto).
+- L'assicurazione non dipende da α né dai km. La manutenzione ha una quota q che cresce con i km (5.3), uguale su ogni tipo di strada.
+- Il valore residuo non dipende dai km (limite dichiarato). Se basta cambiarlo di meno del 25% per ribaltare il verdetto, il risultato lo dice.
+- β è la quota dell'energia che entra nella batteria ricaricata a casa, non la quota dei km.
+- Il bollo di ogni anno è attualizzato (5.5).
 - Il fattore di temperatura è lineare tra i punti di ancoraggio; la termica non ha fattore di temperatura.
 - Il consumo extraurbano dell'elettrica è un'interpolazione tra città e 110 km/h.
 - Il fotovoltaico azzera il costo dell'energia autoconsumata (ignorando eventuali vendite).
@@ -575,7 +593,8 @@ Risultati attesi (tolleranza 1%):
 
 ### 14.2 Bollo e temperatura (M3)
 
-- **Bollo:** esenzione 5 anni poi 25%, `tax_equivalent = 120 €/anno`, `T = 6`: `road_tax_avg = 0.25·120/6 = 5.0 €/anno`. Esenzione permanente: 0.
+- **Bollo:** esenzione 5 anni poi 25%, `tax_equivalent = 120 €/anno`, `T = 6`: media semplice `0.25·120/6 = 5.0 €/anno`; valore attualizzato che entra in F `road_tax_eq` ≈ **4,88 €/anno** a r = 1% e ≈ **4,64 €/anno** a r = 3%. Esenzione permanente: 0.
+- **Manutenzione (A1):** con q = 1 e `m_km` = 0,040 / 0,025 €/km il pareggio del caso base è 17.579; con q = 0 e manutenzione fissa a 410 e 256,25 €/anno è **19.264**. Il calcolatore dettagliato e il modello dell'intervista danno lo stesso D\*.
 - **Temperatura**, con la ë-C3 Standard Range 44 kWh (città: mite 114, freddo 172 Wh/km → `R_urban` = 1.5088):
   - tutti i mesi a 23 °C: `g_urban = 1`;
   - tutti i mesi a −10 °C: `g_urban = 1.5088`;

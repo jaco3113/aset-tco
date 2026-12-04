@@ -30,6 +30,7 @@ from .model import (
     purchase_price,
     road_tax_average,
     road_tax_equivalent,
+    maintenance_split,
     sweep_alpha,
     tco_per_km,
     variable_cost,

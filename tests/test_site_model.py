@@ -131,8 +131,9 @@ def test_breakeven_statuses(mockup):
     cheap_ev = replace(mockup, bev=replace(mockup.bev, price=15000))
     assert breakeven_km(cheap_ev, 1000, 100000)["status"] == "ev_always_cheaper"
     pricey_ev = replace(mockup, bev=replace(mockup.bev, price=80000))
-    assert breakeven_km(pricey_ev, 1000, 100000)["status"] == "ice_always_cheaper"
-    assert breakeven_km(pricey_ev, 1000, 100000)["km"] is None
+    # pareggio oltre l'intervallo: stato del modello, km fuori intervallo segnalati (A2, D04)
+    be = breakeven_km(pricey_ev, 1000, 100000)
+    assert be["status"] == "ev_cheaper_above" and be["km"] is None and be["root_outside_km"] > 100000
 
 
 def test_compare_curve(mockup):
@@ -166,3 +167,4 @@ def test_breakeven_root_outside_and_parallel(mockup):
     flat = replace(mockup, annual_km=10000, fuel_price=0.0, price_home=0.0, price_public=0.0)
     be_flat = breakeven_km(replace(flat, bev=replace(flat.bev, price=80000)), 1000, 100000)
     assert be_flat["parallel"] and be_flat["km"] is None and be_flat["root_outside_km"] is None
+    assert be_flat["status"] == "ev_never_cheaper"

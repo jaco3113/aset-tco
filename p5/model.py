@@ -49,19 +49,20 @@ class VehicleParams:
     residual_value: float
     insurance: float
     road_tax_schedule: Union[float, Sequence[float]]   # €/anno: un valore costante o uno per anno
-    maintenance_per_km: float
+    maintenance_per_km: float                           # m_km: quota della manutenzione che cresce con i km
     fe: Mapping[str, float]                             # consumo per classe di strada: l/100 km (T), kWh/100 km alla batteria (E)
     discount: float = 0.0
     wallbox_cost: float = 0.0                           # solo E
     incentive: float = 0.0                              # solo E
     name: str = ""
     wallbox_status: str = "to_buy"                      # solo E: to_buy, owned, shared, none
+    maintenance_fixed: float = 0.0                      # M_fissa: quota della manutenzione fissa, €/anno (A1)
 
     def __post_init__(self) -> None:
         if self.kind not in ("thermal", "electric"):
             raise ValueError(f"tipo di auto non valido: {self.kind!r} (atteso 'thermal' o 'electric')")
         for attr in ("list_price", "registration_cost", "residual_value", "insurance",
-                     "maintenance_per_km", "discount", "wallbox_cost", "incentive"):
+                     "maintenance_per_km", "maintenance_fixed", "discount", "wallbox_cost", "incentive"):
             _non_negative(attr, getattr(self, attr))
         if self.discount > self.list_price:
             raise ValueError("lo sconto non può superare il prezzo di listino")
@@ -157,6 +158,20 @@ class BreakevenResult:
 # Formule (§5.3)
 # ---------------------------------------------------------------------------
 
+def maintenance_split(annual_ref: float, km_ref: float, km_share: float) -> tuple[float, float]:
+    """Manutenzione (A1): manutenzione(km) = M_fissa + m_km · km.
+
+    M_fissa = (1 − q) · M_annua_rif   [€/anno]
+    m_km    = q · M_annua_rif / km_rif [€/km]
+    q è la quota che dipende dai km; M_annua_rif e km_rif vengono dalla fonte.
+    """
+    _non_negative("maintenance_annual_ref", annual_ref)
+    _unit("maintenance_km_share", km_share)
+    if km_ref is None or not km_ref > 0:
+        raise ValueError(f"i km di riferimento della manutenzione devono essere positivi (ricevuto {km_ref})")
+    return (1.0 - km_share) * annual_ref, km_share * annual_ref / km_ref
+
+
 def annuity_factor(r: float, T: float) -> float:
     """a = r / (1 − (1+r)^(−T)); con r = 0, a = 1/T."""
     if not T > 0:
@@ -249,15 +264,15 @@ def energy_per_km(
 
 
 def fixed_costs(vehicle: VehicleParams, common: CommonParams) -> float:
-    """F = capital_annual + insurance + road_tax_eq  [€/anno], bollo attualizzato (D03)."""
+    """F = capital_annual + insurance + road_tax_eq + M_fissa  [€/anno], bollo attualizzato (D03)."""
     return (capital_cost(vehicle, common).capital_annual + vehicle.insurance
-            + road_tax_equivalent(vehicle.road_tax_schedule, common.r, common.T))
+            + road_tax_equivalent(vehicle.road_tax_schedule, common.r, common.T) + vehicle.maintenance_fixed)
 
 
 def variable_cost(vehicle: VehicleParams, common: CommonParams,
                   alphas: Optional[Mapping[str, float]] = None,
                   temperature_factors: Optional[Mapping[str, float]] = None) -> float:
-    """c = energy_per_km + maintenance_per_km  [€/km]."""
+    """c = energy_per_km + m_km  [€/km]: la parte della manutenzione che cresce con i km."""
     return energy_per_km(vehicle, common, alphas, temperature_factors) + vehicle.maintenance_per_km
 
 
@@ -310,7 +325,7 @@ def breakdown(vehicle: VehicleParams, common: CommonParams, km: Optional[float] 
     cap = capital_cost(vehicle, common)
     road_tax = road_tax_equivalent(vehicle.road_tax_schedule, common.r, common.T)
     energy = energy_per_km(vehicle, common, alphas, temperature_factors) * km
-    maintenance = vehicle.maintenance_per_km * km
+    maintenance = vehicle.maintenance_fixed + vehicle.maintenance_per_km * km
     total = cap.capital_annual + vehicle.insurance + road_tax + energy + maintenance
     return {
         "depreciation": cap.depreciation_annual,

@@ -23,6 +23,7 @@ from .model import (
     capital_cost,
     energy_per_km,
     fixed_costs,
+    maintenance_split,
     purchase_price,
     sweep_alpha,
     variable_cost,
@@ -31,7 +32,7 @@ from .model import (
 Builder = Callable[[Mapping[str, float]], tuple]
 
 _VEHICLE_FIELDS = ("list_price", "registration_cost", "residual_value", "insurance", "road_tax",
-                   "maintenance_per_km", "discount", "wallbox_cost", "incentive")
+                   "maintenance_per_km", "maintenance_fixed", "discount", "wallbox_cost", "incentive")
 _COMMON_FIELDS = ("r", "T", "adt_km", "alpha_urban", "alpha_extra", "alpha_highway", "beta", "pv_share",
                   "fuel_price", "price_home", "price_public", "eta_home", "eta_public")
 
@@ -69,6 +70,12 @@ def flat_builder(values: Mapping[str, float]):
         raw = {k[len(prefix):]: v for k, v in values.items() if k.startswith(prefix)}
         fe = {c: raw.pop(f"fe_{c}") for c in ROAD_CLASSES if f"fe_{c}" in raw}
         road_tax = raw.pop("road_tax", 0.0)
+        # A1: manutenzione da M_annua_rif, km_rif e q (comuni alle due auto)
+        if "maintenance_annual_ref" in raw:
+            fixed, per_km = maintenance_split(raw.pop("maintenance_annual_ref"),
+                                              common.get("maintenance_km_ref", values.get("common.maintenance_km_ref")),
+                                              common.get("maintenance_km_share", values.get("common.maintenance_km_share")))
+            raw["maintenance_fixed"], raw["maintenance_per_km"] = fixed, per_km
         cars.append(VehicleParams(kind=kind, fe=fe, road_tax_schedule=road_tax,
                                   **{k: v for k, v in raw.items() if k in _VEHICLE_FIELDS}))
     return cars[0], cars[1], CommonParams(**{k: v for k, v in common.items() if k in _COMMON_FIELDS})
@@ -180,7 +187,8 @@ def next_question(state: InterviewState, candidates: Sequence[str]) -> Optional[
 # Ribalta il verdetto (§9.7)
 # ---------------------------------------------------------------------------
 
-FLIP_PARAMS = ("common.fuel_price", "electric.discount", "electric.incentive", "common.adt_km")
+FLIP_PARAMS = ("common.fuel_price", "electric.discount", "electric.incentive", "common.adt_km",
+               "thermal.residual_value", "electric.residual_value")
 
 
 def flip_requirement(state: InterviewState, param: str) -> Optional[float]:
@@ -205,6 +213,10 @@ def flip_requirement(state: InterviewState, param: str) -> Optional[float]:
     root = x0 - d0 / slope
     if root < 0:
         return None
+    if param.endswith(".residual_value"):
+        car = param.split(".")[0]
+        if root > state.values.get(f"{car}.list_price", math.inf):
+            return None   # un valore residuo sopra il prezzo non è possibile
     if param in ("electric.discount", "electric.incentive"):
         price = state.values.get("electric.list_price", math.inf)
         other = "electric.incentive" if param == "electric.discount" else "electric.discount"
@@ -229,7 +241,8 @@ def _yearly_running(vehicle: VehicleParams, common: CommonParams, year: int) -> 
         values = list(schedule)
         tax = values[min(year, len(values)) - 1]
     km = common.adt_km
-    return vehicle.insurance + tax + energy_per_km(vehicle, common) * km + vehicle.maintenance_per_km * km
+    return (vehicle.insurance + tax + energy_per_km(vehicle, common) * km
+            + vehicle.maintenance_fixed + vehicle.maintenance_per_km * km)
 
 
 def cumulative_cost(state: InterviewState, months: int, search_limit_months: int = 1200) -> dict:
@@ -370,6 +383,8 @@ _STORY_LABELS = {
     "common.alpha_urban": "quota in città", "common.alpha_highway": "quota in autostrada", "common.beta": "ricarica a casa",
     "common.pv_share": "fotovoltaico", "electric.incentive": "incentivo", "electric.wallbox_cost": "wallbox",
     "electric.fe_extra": "consumo extraurbano dell'elettrica",
+    "common.maintenance_km_share": "quota della manutenzione che dipende dai km",
+    "common.maintenance_km_ref": "km di riferimento della manutenzione", "common.T": "anni di possesso",
 }
 
 
@@ -377,7 +392,7 @@ def _label(key: str) -> str:
     if key in _STORY_LABELS:
         return _STORY_LABELS[key]
     car, _, name = key.partition(".")
-    names = {"insurance": "assicurazione", "road_tax": "bollo", "maintenance_per_km": "manutenzione",
+    names = {"insurance": "assicurazione", "road_tax": "bollo", "maintenance_per_km": "manutenzione", "maintenance_annual_ref": "manutenzione annua",
              "residual_value": "valore residuo", "registration_cost": "immatricolazione", "list_price": "prezzo"}
     who = {"thermal": "della termica", "electric": "dell'elettrica"}.get(car, "")
     return f"{names.get(name, name)} {who}".strip()
@@ -542,3 +557,19 @@ def confidence_display(state: InterviewState, n: int, seed: int, example_keys=()
     if not has_range:
         return None
     return {"value": confidence(state, n, seed), "example": any(k in state.values for k in example_keys)}
+
+
+def residual_sensitivity(state: InterviewState, share: float) -> dict:
+    """A4: il verdetto è sensibile al valore residuo se basta cambiarlo di meno di `share` per ribaltarlo.
+
+    Il valore residuo non dipende dai km (limite dichiarato): quando conta, il risultato lo deve dire.
+    """
+    out = {}
+    for car in ("thermal", "electric"):
+        key = f"{car}.residual_value"
+        current = state.values.get(key)
+        flip = flip_requirement(state, key) if current else None
+        change = abs(flip - current) / current if (flip is not None and current) else None
+        out[car] = {"current": current, "flip": flip, "change": change}
+    out["sensitive"] = any(v["change"] is not None and v["change"] <= share for v in (out["thermal"], out["electric"]))
+    return out

@@ -454,12 +454,15 @@ const KEY_LABELS = {
   "common.fuel_price": ["Prezzo carburante", "€/l"], "common.price_home": ["Elettricità a casa", "€/kWh"], "common.price_public": ["Ricarica pubblica", "€/kWh"],
   "common.beta": ["Quota di ricarica a casa", ""], "common.eta_home": ["Rendimento ricarica a casa", ""], "common.eta_public": ["Rendimento ricarica pubblica", ""],
   "common.pv_share": ["Quota da fotovoltaico", ""], "common.r": ["Tasso di sconto", ""], "common.T": ["Anni di possesso", "anni"],
+  "common.maintenance_km_share": ["Quota della manutenzione che dipende dai km, ipotesi", ""],
+  "common.maintenance_km_ref": ["Km a cui si riferisce la manutenzione, ipotesi", "km/anno"],
 };
 function keyLabel(k) {
   if (KEY_LABELS[k]) return KEY_LABELS[k];
   const [car, name] = k.split(".");
   const names = { list_price: ["Prezzo di listino", "€"], registration_cost: ["Immatricolazione", "€"], residual_value: ["Valore residuo", "€"],
     insurance: ["Assicurazione", "€/anno"], road_tax: ["Bollo", "€/anno"], maintenance_per_km: ["Manutenzione", "€/km"],
+    maintenance_annual_ref: ["Manutenzione annua della fonte", "€/anno"],
     wallbox_cost: ["Wallbox", "€"], incentive: ["Incentivo", "€"], discount: ["Sconto", "€"],
     fe_urban: ["Consumo in città", car === "electric" ? "kWh/100 km" : "l/100 km"], fe_extra: ["Consumo extraurbano", car === "electric" ? "kWh/100 km" : "l/100 km"],
     fe_highway: ["Consumo in autostrada", car === "electric" ? "kWh/100 km" : "l/100 km"] };

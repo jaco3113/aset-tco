@@ -12,7 +12,12 @@ Flussi di cassa anno per anno, t = 0…N, per ciascuna auto:
     TCO_nom = Σ flussi        TCO_PV = Σ flussi / (1+r)^t
     EAC = TCO_PV · CRF(r, N)  (r = 0: TCO_nom / N)        costo per km = TCO_nom / (N · km)
 
-Il pareggio è la percorrenza annua in cui TCO_PV(BEV) = TCO_PV(ICEV), cercata per bisezione.
+Manutenzione (A1): manutenzione(km) = (1 − q) · M + q · M / km_rif · km, con M la manutenzione annua
+inserita, riferita a km_rif. Con q = 0 la manutenzione è fissa.
+
+Il pareggio è la percorrenza annua in cui TCO_PV(BEV) = TCO_PV(ICEV). La differenza è una retta nei km,
+quindi si calcola in forma chiusa D* = ΔF / Δc e si classifica con la stessa funzione del modello
+dell'intervista (`classify_breakeven`, A2).
 Funzioni pure: nessun numero reale è scritto qui, i valori arrivano dal chiamante.
 """
 from __future__ import annotations
@@ -21,7 +26,7 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Optional, Sequence
 
-from .model import annuity_factor
+from .model import annuity_factor, classify_breakeven, maintenance_split
 
 ITEMS = (
     ("purchase", "Prezzo d'acquisto"),
@@ -68,7 +73,7 @@ class CarInputs:
     price: float
     consumption: float                     # l/100 km (ICEV) o kWh/100 km al veicolo (BEV), di riferimento
     resale_net: float                      # ricavo netto a fine possesso
-    maintenance: float = 0.0               # €/anno
+    maintenance: float = 0.0               # €/anno alla percorrenza di riferimento maintenance_km_ref
     insurance: float = 0.0                 # €/anno
     discount: float = 0.0
     incentive_national: float = 0.0
@@ -109,6 +114,8 @@ class SiteInputs:
     bev_corrective: float = 1.0            # correttivo percorso × stagione per l'elettrica
     consumption_is_real: bool = False      # consumi già reali: niente correttivi
     bev_measured_at_grid: bool = False     # consumo BEV già alla rete: niente perdite di ricarica
+    maintenance_km_share: float = 0.0      # q: quota della manutenzione che dipende dai km (0 = tutta fissa)
+    maintenance_km_ref: Optional[float] = None   # km/anno a cui si riferisce la manutenzione inserita
 
     def __post_init__(self) -> None:
         if not (isinstance(self.years, int) and 1 <= self.years <= 30):
@@ -124,6 +131,10 @@ class SiteInputs:
         for name in ("price_home", "price_public", "fuel_price", "ice_corrective", "bev_corrective"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} non può essere negativo")
+        if not 0 <= self.maintenance_km_share <= 1:
+            raise ValueError("la quota della manutenzione che dipende dai km deve essere tra 0 e 1")
+        if self.maintenance_km_share > 0 and not (self.maintenance_km_ref or 0) > 0:
+            raise ValueError("servono i km a cui si riferisce la manutenzione")
         if not 0 <= self.wallbox.share <= 1:
             raise ValueError("la quota di wallbox allocata deve essere tra 0% e 100%")
         for label, car in (("termica", self.ice), ("elettrica", self.bev)):
@@ -203,6 +214,11 @@ def cash_flows(inputs: SiteInputs, kind: str, km: Optional[float] = None) -> lis
     wb = inputs.wallbox
     wallbox_net = (wb.cost + wb.installation - wb.contribution) * wb.share if home_charging else 0.0
     wallbox_terminal = wb.terminal_value * wb.share if home_charging else 0.0
+    if inputs.maintenance_km_share > 0:
+        m_fixed, m_km = maintenance_split(car.maintenance, inputs.maintenance_km_ref, inputs.maintenance_km_share)
+        maintenance = m_fixed + m_km * km
+    else:
+        maintenance = car.maintenance
     loan = car.loan if car.loan and car.loan.capital > 0 else None
     payment = loan_payment(loan) if loan else 0.0
 
@@ -217,7 +233,7 @@ def cash_flows(inputs: SiteInputs, kind: str, km: Optional[float] = None) -> lis
             if loan:
                 row["financing"] = -loan.capital + loan.fees
         else:
-            row.update(energy=energy, maintenance=car.maintenance, insurance=car.insurance,
+            row.update(energy=energy, maintenance=maintenance, insurance=car.insurance,
                        road_tax=car.road_tax[t - 1] if car.road_tax else 0.0,
                        parking=car.parking, other=car.other)
             if car.extraordinary and t == car.extraordinary_year:
@@ -263,41 +279,31 @@ def delta_pv(inputs: SiteInputs, km: float) -> float:
 
 def breakeven_km(inputs: SiteInputs, km_min: float, km_max: float, tol: float = 0.5,
                  max_iter: int = 200) -> dict:
-    """Percorrenza annua di pareggio per bisezione su [km_min, km_max].
+    """Percorrenza annua di pareggio in forma chiusa, con gli stati del modello dell'intervista (A2).
 
-    Restituisce `km` = None se nell'intervallo non c'è un cambio di segno, con lo stato:
-    "ev_cheaper_above" (sopra la soglia conviene l'elettrica), "ev_cheaper_below",
-    "ev_always_cheaper", "ice_always_cheaper".
+    TCO_PV(BEV) − TCO_PV(ICEV) è una retta nei km: A + B · km. Moltiplicando per il fattore di annualità
+    si ottengono ΔF = a · A e Δc = −a · B, come nel modello: D* = ΔF / Δc. `km` è il pareggio se cade in
+    [km_min, km_max]; se cade fuori è in `root_outside_km` (D04). `tol` e `max_iter` restano per
+    compatibilità e non sono più usati.
     """
     if not 0 < km_min < km_max:
         raise ValueError("intervallo di ricerca non valido")
-    lo, hi = km_min, km_max
-    f_lo, f_hi = delta_pv(inputs, lo), delta_pv(inputs, hi)
-    # D04: la differenza è una retta nei km. Pendenza quasi nulla → rette parallele, nessun pareggio.
-    slope = (f_hi - f_lo) / (hi - lo)
-    scale = max(abs(f_lo), abs(f_hi), 1.0)
-    parallel = abs(slope) * (hi - lo) <= 1e-9 * scale
-    if (f_lo <= 0 and f_hi <= 0) or (f_lo >= 0 and f_hi >= 0):
-        status = "ev_always_cheaper" if f_lo <= 0 and f_hi <= 0 else "ice_always_cheaper"
-        # radice fuori dall'intervallo cercato: si segnala dove sarebbe, se positiva
-        outside = None if parallel else lo - f_lo / slope
-        if outside is not None and outside <= 0:
-            outside = None
-        return {"km": None, "status": status, "range": (km_min, km_max), "parallel": parallel,
-                "root_outside_km": outside}
-    status = "ev_cheaper_above" if f_lo > 0 else "ev_cheaper_below"
-    for _ in range(max_iter):
-        mid = (lo + hi) / 2
-        f_mid = delta_pv(inputs, mid)
-        if (f_mid > 0) == (f_lo > 0):
-            lo, f_lo = mid, f_mid
-        else:
-            hi = mid
-        if hi - lo < tol:
-            break
-    km = (lo + hi) / 2
-    return {"km": km, "total_km": km * inputs.years, "status": status, "range": (km_min, km_max),
-            "parallel": False, "root_outside_km": None}
+    f_lo, f_hi = delta_pv(inputs, km_min), delta_pv(inputs, km_max)
+    slope = (f_hi - f_lo) / (km_max - km_min)
+    a = annuity_factor(inputs.discount_rate, inputs.years)
+    delta_f = a * (f_lo - slope * km_min)
+    delta_c = -a * slope
+    # tolleranza relativa: Δc sotto un miliardesimo dei costi in gioco vale zero (rette parallele, D04)
+    scale = max(abs(f_lo), abs(f_hi), 1.0) * a
+    if abs(delta_c) * km_max <= 1e-9 * scale:
+        delta_c = 0.0
+    result = classify_breakeven(delta_f, delta_c)
+    d_star = result.d_star if result.status in ("ev_cheaper_above", "ev_cheaper_below") else None
+    inside = d_star is not None and km_min <= d_star <= km_max
+    return {"km": d_star if inside else None, "total_km": d_star * inputs.years if inside else None,
+            "d_star": d_star, "status": result.status, "delta_f": delta_f, "delta_c": delta_c,
+            "range": (km_min, km_max), "parallel": delta_c == 0.0,
+            "root_outside_km": d_star if (d_star is not None and not inside) else None}
 
 
 def compare(inputs: SiteInputs, km_min: float, km_max: float, chart_max_km: float,

@@ -58,7 +58,7 @@ PARAM_LABELS = {
     "category.registration_cost": "Immatricolazione e messa su strada", "category.wallbox_cost": "Wallbox",
     "category.insurance_ice": "Assicurazione (termica)", "category.insurance_bev": "Assicurazione (elettrica)",
     "category.road_tax_ice": "Bollo (termica)", "category.road_tax_bev": "Bollo (elettrica)",
-    "category.maintenance_per_km_ice": "Manutenzione (termica)", "category.maintenance_per_km_bev": "Manutenzione (elettrica)",
+    "category.maintenance_annual_ref_ice": "Manutenzione annua (termica)", "category.maintenance_annual_ref_bev": "Manutenzione annua (elettrica)", "category.maintenance_km_ref": "Km di riferimento della manutenzione", "category.maintenance_km_share": "Quota della manutenzione che dipende dai km",
 }
 
 st.set_page_config(page_title="Termico o elettrico", page_icon="🚗", layout="wide")

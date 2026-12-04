@@ -18,6 +18,7 @@ from .model import (
     CommonParams,
     MissingDataError,
     VehicleParams,
+    maintenance_split,
     breakdown,
     breakeven,
     fixed_costs,
@@ -226,6 +227,7 @@ def build_vehicle(entry: CatalogEntry, setup: Setup, answers: Answers, params: P
         used.append(_used(params.spec(key)))
         return params.value(key)
 
+    maint = maintenance_split(cat(f"maintenance_annual_ref_{tag}"), cat("maintenance_km_ref"), cat("maintenance_km_share"))
     residual = list_price * cat(f"residual_share_{tag}_{years}y")
     used.append(UsedValue(f"Valore residuo dopo {years} anni", residual, "€", "listino × quota residua"))
     vehicle = VehicleParams(
@@ -236,7 +238,8 @@ def build_vehicle(entry: CatalogEntry, setup: Setup, answers: Answers, params: P
         residual_value=residual,
         insurance=cat(f"insurance_{tag}"),
         road_tax_schedule=cat(f"road_tax_{tag}"),
-        maintenance_per_km=cat(f"maintenance_per_km_{tag}"),
+        maintenance_fixed=maint[0],
+        maintenance_per_km=maint[1],
         fe=consumption.mild,
         wallbox_cost=cat("wallbox_cost") if entry.is_electric and setup.wallbox_installed else 0.0,
         incentive=answers.incentive if entry.is_electric else 0.0,

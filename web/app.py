@@ -112,6 +112,8 @@ class ComputeIn(BaseModel):
     consumption_is_real: bool = False
     bev_measured_at_grid: bool = False
     financing_enabled: bool = False
+    maintenance_km_share_pct: float = 0      # q in %: quota della manutenzione che dipende dai km
+    maintenance_km_ref: Optional[float] = None
     ice: CarIn
     bev: CarIn
     wallbox: WallboxIn = Field(default_factory=WallboxIn)
@@ -165,6 +167,7 @@ def build_inputs(body: ComputeIn, presets: dict) -> SiteInputs:
                               terminal_value=body.wallbox.terminal_value),
         ice_corrective=corrective["ice"], bev_corrective=corrective["bev"],
         consumption_is_real=body.consumption_is_real, bev_measured_at_grid=body.bev_measured_at_grid,
+        maintenance_km_share=body.maintenance_km_share_pct / 100, maintenance_km_ref=body.maintenance_km_ref,
     )
 
 
@@ -197,6 +200,13 @@ def presets() -> dict:
     data = load_presets()
     data["items"] = [{"key": k, "label": label} for k, label in ITEMS]
     data["groups"] = [{"key": k, "label": label} for k, label, _ in GROUPS]
+    # manutenzione (A1): q e km di riferimento da parameters.yaml, con fonte e tipo
+    params = load_parameters(ROOT / "data" / "parameters.yaml")
+    data["maintenance"] = {}
+    for name in ("maintenance_km_share", "maintenance_km_ref"):
+        sp = params.spec(f"category.{name}")
+        data["maintenance"][name] = {"value": sp.base, "min": sp.min, "max": sp.max, "source": sp.source,
+                                     "kind": sp.kind}
     return data
 
 

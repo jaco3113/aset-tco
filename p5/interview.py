@@ -178,6 +178,9 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
     from_param("common.fuel_price", f"common.fuel_price_{fuel}")
     for name in ("r", "price_home", "price_public", "eta_home", "eta_public"):
         from_param(f"common.{name}", f"common.{name}")
+    # manutenzione (A1): km di riferimento e quota q che dipende dai km, comuni alle due auto
+    from_param("common.maintenance_km_ref", "category.maintenance_km_ref")
+    from_param("common.maintenance_km_share", "category.maintenance_km_share")
 
     # Auto
     for prefix, entry, tag in (("thermal", thermal_entry, "ice"), ("electric", electric_entry, "bev")):
@@ -188,7 +191,7 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
         from_param(f"{prefix}.registration_cost", "category.registration_cost")
         from_param(f"{prefix}.insurance", f"category.insurance_{tag}")
         from_param(f"{prefix}.road_tax", f"category.road_tax_{tag}")
-        from_param(f"{prefix}.maintenance_per_km", f"category.maintenance_per_km_{tag}")
+        from_param(f"{prefix}.maintenance_annual_ref", f"category.maintenance_annual_ref_{tag}")
         from_param(f"{prefix}.residual_value", f"category.residual_share_{tag}_{years}y", scale=float(price))
         put(f"{prefix}.discount", 0.0, src="nessuno sconto")
         cons = road_class_consumption(entry, params)

@@ -175,6 +175,16 @@
                 <input type="number" id="discount_rate_pct" step="0.1" min="0" inputmode="decimal">
               </label>
               <p class="note">Ipotesi modificabile di costo opportunità. Con 0% il valore attuale coincide con il nominale.</p>
+              <label class="field">
+                <span class="label">Quota della manutenzione che dipende dai km (%)</span>
+                <input type="number" id="maintenance_km_share_pct" step="5" min="0" max="100" inputmode="decimal">
+              </label>
+              <label class="field">
+                <span class="label">Km all'anno a cui si riferisce la manutenzione inserita</span>
+                <input type="number" id="maintenance_km_ref" step="500" min="1" inputmode="numeric">
+              </label>
+              <p class="note" id="maintenance_note">La manutenzione inserita vale a questi km; la quota indicata cresce con i km,
+                il resto è fissa. Entrambi i valori sono ipotesi da decidere.</p>
             </div>
           </div>
 

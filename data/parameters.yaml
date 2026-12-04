@@ -162,24 +162,41 @@ category:
     kind: dichiarato
     territory: "Italia, varia per regione"
     source: "da compilare: le regole regionali sono in data/territory.yaml"
-  maintenance_per_km_ice:
-    min: null
-    base: null
-    max: null
-    unit: "€/km"
+  # Manutenzione (lista del 4/12, A1): manutenzione(km) = (1 − q) · M_annua_rif + q · M_annua_rif / km_rif · km
+  maintenance_annual_ref_ice:
+    base: 314
+    unit: "€/anno"
     kind: stimato
     territory: "Italia"
-    source: "da compilare"
-    note: "Disponibile solo in €/anno: 314 €/anno termico (benzina e diesel insieme), survey Sicurauto 2019 via AutoScout24.it (2026-05-11)"
-  maintenance_per_km_bev:
-    min: null
-    base: null
-    max: null
-    unit: "€/km"
+    source: "Survey Sicurauto 2019 via AutoScout24.it, media termico (benzina e diesel insieme)"
+    date: "2026-05-11"
+    note: "Valore annuo dichiarato dagli automobilisti; la fonte non dice a quanti km si riferisce"
+  maintenance_annual_ref_bev:
+    base: 182
+    unit: "€/anno"
     kind: stimato
     territory: "Italia"
-    source: "da compilare"
-    note: "Disponibile solo in €/anno: 182 €/anno elettrica, survey Sicurauto 2019 via AutoScout24.it (2026-05-11)"
+    source: "Survey Sicurauto 2019 via AutoScout24.it, media elettrico"
+    date: "2026-05-11"
+    note: "Valore annuo dichiarato dagli automobilisti; la fonte non dice a quanti km si riferisce"
+  maintenance_km_ref:
+    min: 10000
+    base: 12000
+    max: 15000
+    unit: "km/anno"
+    kind: stimato
+    territory: "Italia"
+    source: "ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente"
+    note: "Decisione del gruppo. Va sostituito con la percorrenza media del campione della fonte, se si trova"
+  maintenance_km_share:
+    min: 0
+    base: 0.5
+    max: 1
+    unit: "-"
+    kind: stimato
+    territory: "generale"
+    source: "ipotesi: quota della manutenzione che cresce con i km, valore provvisorio da decidere dal gruppo"
+    note: "q = 0 manutenzione tutta fissa, q = 1 tutta proporzionale ai km"
   residual_share_ice_3y:
     min: null
     base: null
@@ -243,4 +260,5 @@ experience:
   gap_surprise:     {kind: stimato, territory: "generale", base: 0.50, unit: "-",        source: "Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare)"}
   weeks_per_year:   {kind: stimato, territory: "generale", min: 44, base: 48, max: 52, unit: "settimane", source: "Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare)"}
   km_underestimation: {kind: stimato, territory: "generale", min: 0, base: 0, max: 0.2, unit: "-", source: "Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo"}
+  residual_sensitive_share: {kind: stimato, territory: "generale", base: 0.25, unit: "-", source: "ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare)"}
   hot_factor:       {kind: stimato, territory: "generale", min: 1.0, base: 1.12, max: 1.20, unit: "-", source: "Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia)"}

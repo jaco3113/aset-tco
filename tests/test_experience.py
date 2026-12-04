@@ -13,6 +13,7 @@ from p5.experience import (
     flip_requirement,
     next_question,
     progress,
+    residual_sensitivity,
     temperature_factor,
     volta_mood,
 )
@@ -175,3 +176,17 @@ def test_story_json(state):
     assert steps[3]["chart"]["user_km"] == 10250
     assert all(s["data_quality"] == "esempio" for s in steps)     # nessun valore verificato nel caso di prova
     assert story["summary"]["confidence"] == steps[9]["chart"]["confidence"]
+
+
+def test_residual_sensitivity(state):
+    """A4, calcolo a mano sul caso base: Δ a 10 250 km = 1410,4 − 0,08023 · 10 250 ≈ 588 €/anno.
+
+    Il residuo pesa a / (1+r)^T = 0,172548 / 1,06152 ≈ 0,16255 per euro: serve un residuo dell'elettrica
+    più alto di 588 / 0,16255 ≈ 3618 €, cioè 14 618 € (+32,9%).
+    """
+    out = residual_sensitivity(state, 0.25)
+    assert out["electric"]["flip"] == pytest.approx(14618, rel=REL)
+    assert out["electric"]["change"] == pytest.approx(0.329, abs=0.01)
+    assert out["sensitive"] is False
+    assert residual_sensitivity(state, 0.40)["sensitive"] is True
+    assert delta(state, {"electric.residual_value": out["electric"]["flip"]}) == pytest.approx(0, abs=1e-6)

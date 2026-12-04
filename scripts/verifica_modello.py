@@ -58,6 +58,14 @@ def hand_case(alpha_u=ALPHA_U, incentive=0.0, r=R, beta=BETA):
             "P_E": p_e, "inc_annual": incentive * a}
 
 
+def hand_case_fixed_maintenance():
+    """q = 0: la manutenzione a 10 250 km (410 e 256,25 €/anno) passa nei costi fissi."""
+    h = hand_case()
+    f_t = h["F_T"] + TH["maint"] * KM
+    f_e = h["F_E"] + EV["maint"] * KM
+    return (f_e - f_t) / ((h["c_T"] - TH["maint"]) - (h["c_E"] - EV["maint"]))
+
+
 def hand_road_tax(r):
     schedule = [0, 0, 0, 0, 0, 0.25 * 120]
     simple = sum(schedule) / T
@@ -90,6 +98,10 @@ def site_values():
         return breakeven(th, ev_, common_, alphas)
 
     base = d(0.5)
+    from p5 import maintenance_split
+    def q0(v, per_km):
+        fixed, m_km = maintenance_split(per_km * KM, KM, 0.0)
+        return replace(v, maintenance_fixed=fixed, maintenance_per_km=m_km)
     inc = replace(ev, incentive=3000)
     out = {
         "a": annuity_factor(R, T), "F_T": fixed_costs(th, common), "F_E": fixed_costs(ev, common),
@@ -97,6 +109,7 @@ def site_values():
         "D0": d(0.0).d_star, "D1": d(1.0).d_star,
         "inc_annual": capital_cost(inc, common).incentive_annual, "D_inc": d(0.5, inc).d_star,
         "a0": annuity_factor(0, T), "P_E_beta0": purchase_price(ev, replace(common, beta=0.0)),
+        "D_q0": breakeven(q0(th, TH["maint"]), q0(ev, EV["maint"]), common).d_star,
     }
     schedule = [0, 0, 0, 0, 0, 30]
     out["tax_simple"] = road_tax_average(schedule, T)
@@ -111,8 +124,12 @@ def site_values():
     return out
 
 
-def detailed_calculator():
-    """Calcolatore dettagliato (pagina principale) tramite la sua API, con gli stessi input."""
+def detailed_calculator(q=1.0):
+    """Calcolatore dettagliato (pagina principale) tramite la sua API, con gli stessi input.
+
+    La manutenzione si inserisce in €/anno ai km di riferimento (10 250) con la quota q che dipende dai km:
+    q = 1 riproduce il caso base, q = 0 la manutenzione tutta fissa (A1).
+    """
     sys.path.insert(0, str(ROOT))
     from fastapi.testclient import TestClient
     from web.app import app
@@ -121,7 +138,7 @@ def detailed_calculator():
     body = {
         "years": T, "annual_km": KM, "discount_rate_pct": R * 100, "public_share_pct": (1 - BETA) * 100,
         "price_home": P_HOME, "price_public": P_PUB, "fuel_price": FUEL, "charging_efficiency_pct": ETA * 100,
-        "consumption_is_real": True,
+        "consumption_is_real": True, "maintenance_km_share_pct": q * 100, "maintenance_km_ref": KM,
         # il calcolatore dettagliato vuole la manutenzione in €/anno: qui quella per km a 10 250 km
         "ice": {"price": TH["price"], "consumption": cons_t, "resale_net": TH["residual"], "insurance": TH["insurance"],
                 "maintenance": TH["maint"] * KM, "road_tax": [TH["tax"]] * T},
@@ -144,6 +161,8 @@ def rows():
     ts, te1 = hand_road_tax(0.01)
     _, te3 = hand_road_tax(0.03)
     dc = detailed_calculator()
+    dc0 = detailed_calculator(q=0.0)
+    hq0 = hand_case_fixed_maintenance()
     tco_t, tco_e = h["F_T"] + h["c_T"] * KM, h["F_E"] + h["c_E"] * KM
     R_ = []
 
@@ -160,8 +179,10 @@ def rows():
         "costo annuo equivalente dalla API /api/compute")
     add("1", "TCO annuo elettrica a 10 250 km, calcolatore dettagliato", 4361.0 + 0.06777 * KM, tco_e, dc["eac_E"],
         "costo annuo equivalente dalla API /api/compute")
-    add("1", "D* nel calcolatore dettagliato", 17579, h["D"], dc["D"],
-        "il calcolatore dettagliato tratta la manutenzione in €/anno, fissa nei km: D* diverso, vedi nota")
+    add("1", "D* nel calcolatore dettagliato, q = 1", 17579, h["D"], dc["D"],
+        "stessa formula del modello dell'intervista (A2)")
+    add("A1", "D* con manutenzione tutta fissa, q = 0: modello", 19264, hq0, s["D_q0"])
+    add("A1", "D* con manutenzione tutta fissa, q = 0: calcolatore dettagliato", 19264, hq0, dc0["D"])
     add("2", "D* con α urbano = 0", 24790, h0["D"], s["D0"])
     add("2", "D* con α urbano = 1", 13620, h1["D"], s["D1"])
     add("3", "incentivo 3000 €: quota annua", 517.6, hi["inc_annual"], s["inc_annual"])
@@ -177,7 +198,7 @@ def rows():
         row["dev_hand"] = _dev(row["hand"], row["expected"])
         row["dev_site"] = _dev(row["site"], row["expected"])
         row["dev_hand_site"] = _dev(row["site"], row["hand"])
-        row["ok"] = row["dev_site"] <= TOL and row["dev_hand_site"] <= TOL
+        row["ok"] = row["dev_site"] <= TOL and row["dev_hand_site"] <= 1e-6 + TOL * 0
     return R_
 
 
@@ -262,20 +283,36 @@ def write_markdown(table, tests):
     (OUT / "verifica_modello.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def check(table) -> list[str]:
+    """A3: ogni valore del sito contro il valore atteso indipendente salvato (specifica o ricalcolo).
+
+    Il riferimento contiene solo valori indipendenti dal codice del sito: l'atteso della specifica e il
+    ricalcolo scritto per esteso. Il sito deve stare entro l'1% dall'atteso e entro 1e-6 dal ricalcolo.
+    """
+    ref = json.loads(REFERENCE.read_text(encoding="utf-8"))["rows"]
+    if [r["what"] for r in table] != [r["what"] for r in ref]:
+        return ["l'elenco dei casi è cambiato: rigenerare il riferimento"]
+    bad = []
+    for now, old in zip(table, ref):
+        if _dev(now["site"], old["expected"]) > TOL or _dev(now["site"], old["hand"]) > 1e-6:
+            bad.append(now["what"])
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="confronta con il riferimento di regressione")
     args = ap.parse_args()
     table = rows()
     if args.check:
-        ref = json.loads(REFERENCE.read_text(encoding="utf-8"))
-        bad = [r["what"] for r, old in zip(table, ref["rows"]) if _dev(r["site"], old["site"]) > 1e-9]
-        print("regressione: nessuna differenza" if not bad else f"regressione: cambiati {bad}")
+        bad = check(table)
+        print("regressione: nessuna differenza" if not bad else f"regressione: diversi {bad}")
         sys.exit(1 if bad else 0)
     OUT.mkdir(parents=True, exist_ok=True)
     tests = pytest_report()
     write_markdown(table, tests)
-    REFERENCE.write_text(json.dumps({"rows": [{k: r[k] for k in ("case", "what", "expected", "site")} for r in table]},
+    # solo valori indipendenti dal codice del sito: atteso e ricalcolo (A3)
+    REFERENCE.write_text(json.dumps({"rows": [{k: r[k] for k in ("case", "what", "expected", "hand")} for r in table]},
                                     ensure_ascii=False, indent=1), encoding="utf-8")
     for r in table:
         print(f"{r['case']:>2} {r['what'][:60]:<60} atteso {fmt(r['expected']):>12} sito {fmt(r['site']):>12} "

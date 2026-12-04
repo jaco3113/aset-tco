@@ -286,3 +286,46 @@ def test_cashflow_yearly_road_tax(thermal, common):
     assert tco_summary(yearly, zero_rate)["eac"] == pytest.approx(annual_tco(yearly, zero_rate))
     # con il bollo attualizzato (D03) l'EAC dei flussi coincide con F + c·km anche con r > 0
     assert tco_summary(yearly, common)["eac"] == pytest.approx(annual_tco(yearly, common))
+
+
+# --- A1: manutenzione con quota q che dipende dai km ---------------------------
+
+def test_maintenance_split_formula():
+    from p5 import maintenance_split
+    fixed, per_km = maintenance_split(314, 12000, 0.5)
+    assert fixed == pytest.approx(157) and per_km == pytest.approx(157 / 12000)
+    assert maintenance_split(314, 12000, 0) == (314, 0)
+    with pytest.raises(ValueError):
+        maintenance_split(314, 0, 0.5)
+    with pytest.raises(ValueError):
+        maintenance_split(314, 12000, 1.5)
+
+
+def _with_maintenance(vehicle, annual_ref, km_ref, q):
+    from p5 import maintenance_split
+    fixed, per_km = maintenance_split(annual_ref, km_ref, q)
+    return replace(vehicle, maintenance_fixed=fixed, maintenance_per_km=per_km)
+
+
+def test_maintenance_q1_gives_base_breakeven(thermal, electric, common):
+    """q = 1 e m_km = 0,040 / 0,025 €/km: il pareggio torna a 17.579 km/anno."""
+    t = _with_maintenance(thermal, 0.040 * 10250, 10250, 1.0)
+    e = _with_maintenance(electric, 0.025 * 10250, 10250, 1.0)
+    assert breakeven(t, e, common).d_star == pytest.approx(17579, rel=REL)
+
+
+def test_maintenance_q0_gives_fixed_breakeven(thermal, electric, common):
+    """q = 0 e manutenzione fissa a 410 e 256,25 €/anno: il pareggio è 19.264 km/anno."""
+    t = _with_maintenance(thermal, 410, 10250, 0.0)
+    e = _with_maintenance(electric, 256.25, 10250, 0.0)
+    assert breakeven(t, e, common).d_star == pytest.approx(19264, rel=REL)
+
+
+def test_maintenance_q_moves_breakeven(thermal, electric, common):
+    values = [breakeven(_with_maintenance(thermal, 410, 10250, q), _with_maintenance(electric, 256.25, 10250, q),
+                        common).d_star for q in (0.0, 0.5, 1.0)]
+    assert values[0] > values[1] > values[2]
+    # a 10 250 km la manutenzione annua non dipende da q
+    for q in (0.0, 0.5, 1.0):
+        t = _with_maintenance(thermal, 410, 10250, q)
+        assert breakdown(t, common)["maintenance"] == pytest.approx(410)

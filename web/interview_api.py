@@ -23,6 +23,7 @@ from p5.experience import (
     flip_requirement,
     progress,
     scenario_band,
+    residual_sensitivity,
     volta_mood,
     winner,
 )
@@ -209,7 +210,11 @@ def evaluate(body: InterviewIn) -> dict:
     flips = {}
     for p in ("common.fuel_price", "electric.incentive", "electric.discount", "common.adt_km"):
         flips[p] = {"current": state.values.get(p), "flip": flip_requirement(state, p)}
-    charts["verdict"] = {"lines": lines, "km_max": km_max, "d_star": be.d_star, "status": be.status,
+    residual = residual_sensitivity(state, params.value("experience.residual_sensitive_share"))
+    if residual["sensitive"]:
+        built.notes.append("Il verdetto dipende molto dal valore residuo, che qui non tiene conto dei km percorsi: "
+                           "con molti km l'usato vale meno e il confronto può cambiare.")
+    charts["verdict"] = {"residual": residual, "lines": lines, "km_max": km_max, "d_star": be.d_star, "status": be.status,
                          "user_km": common.adt_km, "band": band, "flips": flips,
                          "bet": {"ev_wins": body.bet.ev_wins, "km": body.bet.km, "gap": gap, "wrong": bet_wrong}}
 
@@ -257,7 +262,8 @@ ITEM_FORMULAS = {
                ("common.adt_km", "common.alpha_urban", "common.alpha_highway", "fe_urban", "fe_extra", "fe_highway",
                 "common.fuel_price", "common.price_home", "common.price_public", "common.beta", "common.eta_home", "common.eta_public",
                 "common.pv_share")),
-    "maintenance": ("Manutenzione", "km · manutenzione per km", ("common.adt_km", "maintenance_per_km")),
+    "maintenance": ("Manutenzione", "(1 − q) · M_annua_rif + q · M_annua_rif / km_rif · km",
+                    ("maintenance_annual_ref", "common.maintenance_km_ref", "common.maintenance_km_share", "common.adt_km")),
 }
 
 

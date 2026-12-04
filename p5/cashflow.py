@@ -71,7 +71,7 @@ def cash_flows(vehicle: VehicleParams, common: CommonParams, km: Optional[float]
             row["incentive"] = -vehicle.incentive
         else:
             row["energy"] = energy
-            row["maintenance"] = vehicle.maintenance_per_km * km
+            row["maintenance"] = vehicle.maintenance_fixed + vehicle.maintenance_per_km * km
             row["insurance"] = vehicle.insurance
             row["road_tax"] = _road_tax_for_year(vehicle, t)
         if t == years:

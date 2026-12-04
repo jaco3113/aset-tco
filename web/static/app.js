@@ -14,7 +14,7 @@ const VEHICLE_FIELDS = [
   ["initial_costs", "Immatricolazione e altre spese iniziali (€)", 50],
   ["resale_net", "Ricavo netto auto a fine possesso (€)", 100],
   ["consumption", null, 0.1],
-  ["maintenance", "Manutenzione ordinaria (€/anno)", 10],
+  ["maintenance", "Manutenzione ordinaria (€/anno ai km di riferimento)", 10],
   ["insurance", "Assicurazione (€/anno)", 10],
   ["parking", "Parcheggi e accessi (€/anno)", 10],
   ["other", "Altri costi ricorrenti (€/anno)", 10],
@@ -156,6 +156,8 @@ function applyDefaults() {
   $("price_public").value = t.price_public.value;
   $("fuel_price").value = t.fuel_petrol.value;
   $("discount_rate_pct").value = +(t.discount_rate.value * 100).toFixed(2);
+  $("maintenance_km_share_pct").value = Math.round(p.maintenance.maintenance_km_share.value * 100);
+  $("maintenance_km_ref").value = p.maintenance.maintenance_km_ref.value;
   $("charging_efficiency_pct").value = Math.round(t.charging_efficiency.value * 100);
   $("annual_km").value = u.annual_km.value;
   $("years").value = u.years.value;
@@ -337,6 +339,21 @@ function suggest() {
 }
 
 // ── Raccolta dei dati ───────────────────────────────────────────────────────
+// I cinque stati del pareggio (C2), con la stessa classificazione del modello dell'intervista.
+function breakevenSentence(be) {
+  const out = be.root_outside_km != null ? ` Il pareggio cadrebbe a circa ${km(be.root_outside_km)} km/anno, fuori dall'intervallo del grafico.` : "";
+  switch (be.status) {
+    case "ev_always_cheaper": return "Nessun pareggio: l'elettrico costa meno a ogni percorrenza, perché costa meno sia di costi fissi sia per km.";
+    case "ev_never_cheaper": return be.parallel
+      ? "Nessun pareggio: le due rette sono parallele e il termico resta sotto a ogni percorrenza."
+      : "Nessun pareggio: il termico costa meno a ogni percorrenza, perché costa meno sia di costi fissi sia per km.";
+    case "equal": return "Le due auto costano uguale a ogni percorrenza: stessi costi fissi e stesso costo per km.";
+    case "ev_cheaper_above": return `L'elettrico conviene sopra il pareggio.${out}`;
+    case "ev_cheaper_below": return `L'elettrico conviene sotto il pareggio.${out}`;
+    default: return "";
+  }
+}
+
 function collect() {
   const years = parseInt($("years").value, 10);
   const car = (c) => {
@@ -353,6 +370,8 @@ function collect() {
     years,
     annual_km: num("annual_km"),
     discount_rate_pct: num("discount_rate_pct"),
+    maintenance_km_share_pct: num("maintenance_km_share_pct"),
+    maintenance_km_ref: num("maintenance_km_ref"),
     public_share_pct: num("public_share"),
     price_home: num("price_home"),
     price_public: num("price_public"),
@@ -409,8 +428,9 @@ function render() {
     $("kpi-breakeven").textContent = `${km(be.km)} km/anno`;
     $("kpi-breakeven-sub").textContent = `Durata fissa: ${years} anni`;
   } else {
-    $("kpi-breakeven").textContent = "Nessun pareggio";
-    $("kpi-breakeven-sub").textContent = `Tra ${km(be.range[0])} e ${km(be.range[1])} km/anno`;
+    $("kpi-breakeven").textContent = be.root_outside_km != null ? `${km(be.root_outside_km)} km/anno` : "Nessun pareggio";
+    $("kpi-breakeven-sub").textContent = be.root_outside_km != null
+      ? `Fuori dal grafico, che va da ${km(be.range[0])} a ${km(be.range[1])} km/anno` : breakevenSentence(be);
   }
 
   const winner = r.delta_pv > 0 ? "termico" : "elettrico";
@@ -527,19 +547,13 @@ function renderBreakeven() {
       },
     },
   });
-  const range = `Ricerca limitata a ${km(be.range[0])}–${km(be.range[1])} km/anno.`;
+  const range = `Grafico tra ${km(be.range[0])} e ${km(be.range[1])} km/anno.`;
   if (be.km != null) {
     const above = be.status === "ev_cheaper_above";
     $("breakeven-text").textContent = `Pareggio a circa ${km(be.km)} km/anno, pari a ${km(be.total_km)} km complessivi in ${years} anni. ` +
-      `Metodo: ricerca numerica per bisezione. ${above ? "Sopra" : "Sotto"} la soglia è favorito l'elettrico; ${above ? "sotto" : "sopra"} la soglia vale il contrario, mantenendo invariati gli altri parametri.`;
+      `Metodo: D* = ΔF / Δc, la stessa formula dell'intervista. ${above ? "Sopra" : "Sotto"} la soglia è favorito l'elettrico; ${above ? "sotto" : "sopra"} la soglia vale il contrario, mantenendo invariati gli altri parametri.`;
   } else {
-    const who = be.status === "ev_always_cheaper" ? "l'elettrico" : "il termico";
-    const where = be.parallel
-      ? " Le due rette sono parallele: la differenza non cambia con i km, quindi un pareggio non c'è."
-      : be.root_outside_km != null
-        ? ` Il pareggio cadrebbe a circa ${km(be.root_outside_km)} km/anno, fuori dall'intervallo cercato.`
-        : "";
-    $("breakeven-text").textContent = `Nessun pareggio nell'intervallo: ${who} costa meno a ogni percorrenza.${where}`;
+    $("breakeven-text").textContent = breakevenSentence(be);
   }
   $("breakeven-note").textContent = `${range} La soglia è condizionata al valore residuo inserito: un diverso chilometraggio può richiedere ` +
     "una nuova quotazione dell'usato. Non equivale a un numero di anni necessario a recuperare l'investimento.";
