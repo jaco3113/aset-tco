@@ -79,7 +79,7 @@ def test_api_interview_flow():
     assert r["mood"] in ("incerto", "pensa", "sicuro", "sorpreso", "festa")
     assert 0 <= r["summary"]["confidence"] <= 1
     assert set(r["charts"]) >= {"auto", "km", "roads", "charging", "place", "years", "verdict"}
-    assert [s["step"] for s in r["story"]["steps"]] == list(range(1, 12))
+    assert [s["step"] for s in r["story"]["steps"]] == list(range(1, 14))
     assert r["charts"]["verdict"]["flips"]["common.adt_km"]["flip"] == pytest.approx(r["summary"]["d_star"])
     final = client.post("/api/interview", json={**body, "final": True}).json()
     assert final["mood"] == "festa"
@@ -181,3 +181,45 @@ def test_confidence_text_in_summary():
     """B3: la confidenza ha sempre una frase che la spiega."""
     r = client.post("/api/interview", json={**BASE, "answers": {"km": 15000}}).json()
     assert r["summary"]["confidence_text"]
+
+
+# --- Lista del 4/12, blocco C ----------------------------------------------------------
+
+STORY_BODY = {"thermal_id": "test_suv_petrol", "electric_id": "test_bev_a",
+              "answers": {"km": 10250, "roads": "mixed", "parking": "private_box", "years": 5}, "story": True}
+
+
+def test_story_sections_c1():
+    """C1: la pagina a scroll ha tutte le sezioni chieste, con «cosa cambierebbe il verdetto» e il costo cumulato."""
+    r = client.post("/api/interview", json=STORY_BODY).json()
+    ids = [s["id"] for s in r["story"]["steps"]]
+    assert {"you_are_here", "cloud", "cumulative", "breakeven", "alpha", "tornado", "scenarios", "flip"} <= set(ids)
+    assert ids[-1] == "hypotheses"
+    cloud = next(s for s in r["story"]["steps"] if s["id"] == "cloud")
+    assert cloud["chart"]["drivers"] and "key" in cloud["chart"]["drivers"][0]
+    cum = next(s for s in r["story"]["steps"] if s["id"] == "cumulative")["chart"]
+    assert len(cum["series"]["months"]) == 5 * 12 + 1
+
+
+def test_story_coherent_with_summary_c6():
+    """C6: il racconto usa la stessa confidenza (N, seme), lo stesso D* e lo stesso stato del riepilogo."""
+    r = client.post("/api/interview", json=STORY_BODY).json()
+    story, summary = r["story"], r["summary"]
+    assert story["summary"]["samples"] == 1000 and story["summary"]["seed"] == 1
+    assert story["summary"]["confidence"] == summary["confidence"]
+    assert story["summary"]["d_star"] == pytest.approx(summary["d_star"])
+    assert story["summary"]["status"] == summary["status"]
+    assert story["summary"]["delta"] == pytest.approx(summary["delta"])
+    cloud = next(s for s in story["steps"] if s["id"] == "cloud")
+    assert cloud["chart"]["confidence"] == summary["confidence"]
+    assert len(cloud["chart"]["series"]) == 1000
+
+
+def test_tornado_scenarios_c4():
+    """C4: durata 4–10 anni e tasso 0–6% entrano nel tornado come scenari, anche se l'utente ha risposto."""
+    r = client.post("/api/interview", json=STORY_BODY).json()
+    rows = {row["key"]: row for row in next(s for s in r["story"]["steps"] if s["id"] == "tornado")["chart"]["series"]}
+    assert "common.T" in rows and "common.r" in rows
+    assert {"common.fuel_price", "common.price_home", "common.maintenance_km_share"} <= set(rows)
+    assert "valore residuo della termica" in r["story"]["tornado_missing"]
+    assert "km annui" in r["story"]["tornado_answered"]

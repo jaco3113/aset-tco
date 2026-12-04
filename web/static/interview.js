@@ -44,7 +44,7 @@ function save() {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       answers: S.answers, bet: S.bet, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
-      level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready,
+      level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
     }));
   } catch (_) { /* storage non disponibile */ }
@@ -388,12 +388,21 @@ function modeSwitch() {
 }
 function bindModeSwitch() {
   $("question").querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.mode === S.kmMode) return;
     S.kmMode = b.dataset.mode;
+    // C5: cambiare modo non cancella le risposte dell'altro, le mette da parte e le ritrova al ritorno.
+    S.stash = S.stash || {};
     if (S.kmMode === "guided") {
+      if (S.answers.km != null) S.stash.km = S.answers.km;
+      if (S.answers.roads && S.answers.roads !== "week") S.stash.roads = S.answers.roads;
+      if (S.stash.week) S.answers.week = S.stash.week;
       if (!S.answers.week) loadTemplate(Object.keys(S.setup.week_templates.templates)[0]);
       S.answers.roads = "week"; delete S.answers.km;
     } else {
+      if (S.answers.week) S.stash.week = S.answers.week;
       delete S.answers.week; if (S.answers.roads === "week") delete S.answers.roads;
+      if (S.stash.km != null) S.answers.km = S.stash.km;
+      if (S.stash.roads) S.answers.roads = S.stash.roads;
     }
     changed(); renderQuestion(); renderChart();
   }));

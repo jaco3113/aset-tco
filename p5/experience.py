@@ -393,7 +393,9 @@ def _label(key: str) -> str:
         return _STORY_LABELS[key]
     car, _, name = key.partition(".")
     names = {"insurance": "assicurazione", "road_tax": "bollo", "maintenance_per_km": "manutenzione", "maintenance_annual_ref": "manutenzione annua",
-             "residual_value": "valore residuo", "registration_cost": "immatricolazione", "list_price": "prezzo"}
+             "residual_value": "valore residuo", "registration_cost": "immatricolazione", "list_price": "prezzo",
+             "discount": "sconto", "fe_urban": "consumo in città", "fe_extra": "consumo extraurbano",
+             "fe_highway": "consumo in autostrada", "maintenance_fixed": "manutenzione fissa"}
     who = {"thermal": "della termica", "electric": "dell'elettrica"}.get(car, "")
     return f"{names.get(name, name)} {who}".strip()
 
@@ -409,8 +411,12 @@ def _lines(thermal, electric, common, km_max: float) -> dict:
 def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
                       monthly_temps: Optional[Sequence[float]] = None, cold_ratio: Optional[float] = None,
                       hot_factor: Optional[float] = None, incentive_example: Optional[float] = None,
-                      verified_keys: Sequence[str] = ()) -> dict:
-    """Dati per la pagina a scroll: 11 passi con id, testo, grafico (tipo e serie) e qualità del dato.
+                      verified_keys: Sequence[str] = (), extra_ranges: Optional[Mapping[str, Range]] = None,
+                      thresholds: Optional[Mapping[str, float]] = None, sources: Optional[Mapping[str, str]] = None) -> dict:
+    """Dati per la pagina a scroll: 13 passi con id, testo, grafico (tipo e serie) e qualità del dato.
+
+    Rispetto alla §9.6 (11 passi) la lista del 4/12 (C1) aggiunge il costo cumulato e «cosa cambierebbe
+    il verdetto»; le ipotesi restano l'ultimo passo.
 
     Ogni numero viene dal modello. `data_quality` è "esempio" quando il passo usa parametri non
     verificati (non in `verified_keys`), "dato" altrimenti.
@@ -431,8 +437,7 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
              f"{_it(lines['thermal']['c'], 3)} € per ogni km.", {"type": "lines", "series": {"thermal": lines["thermal"]}}),
         step(2, "electric_line", f"L'elettrica parte {'più in alto' if lines['electric']['F'] > lines['thermal']['F'] else 'più in basso'}, {_it(lines['electric']['F'])} €/anno, "
              f"e sale di {_it(lines['electric']['c'], 3)} €/km.", {"type": "lines", "series": lines}),
-        step(3, "breakeven", (f"Le rette si incrociano a D* = {_it(be.d_star)} km/anno: lì le due auto costano uguale.")
-             if be.d_star is not None else "Le rette non si incrociano: una delle due auto costa sempre meno.",
+        step(3, "breakeven", breakeven_sentence(be.status, be.d_star),
              {"type": "lines", "series": lines, "d_star": be.d_star, "status": be.status}),
         step(4, "you_are_here", f"Con {_it(km)} km/anno la differenza (elettrica − termica) è {_it(d, sign=True)} €/anno: conviene "
              f"{'l elettrica' if d < 0 else 'la termica' if d > 0 else 'indifferentemente'}.".replace("l elettrica", "l'elettrica"),
@@ -473,7 +478,7 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
                       f"{_it(sv['unfavourable'], sign=True)} €/anno: {sv['verdict_text']}.",
                       {"type": "band", "series": sv}))
 
-    tornado = sensitivity_d_star(state)
+    tornado = sensitivity_d_star(state, extra_ranges)
     top = tornado[:5]
     steps.append(step(8, "tornado", "I parametri che spostano di più il pareggio: "
                       + ", ".join(f"{_label(r['key'])} ({_it(r['impact'])} km)" for r in top) + "." if top
@@ -487,14 +492,39 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
     cloud = monte_carlo_cloud(state, samples, seed)
     conf = confidence(state, samples, seed)
     pct = conf * 100
-    steps.append(step(10, "cloud", f"Conviene {'l elettrica' if d < 0 else 'la termica'} nel {_it(pct)}% degli scenari "
-                      "che considero plausibili.".replace("l elettrica", "l'elettrica"),
-                      {"type": "cloud", "series": cloud, "confidence": conf}))
+    why = confidence_explanation(state, conf, thresholds or {"volta_high": 0.6})
+    base_car, other_car = ("l'elettrica", "la termica") if d < 0 else ("la termica", "l'elettrica")
+    cloud_text = (f"Conviene {base_car} nel {_it(pct)}% degli scenari che considero plausibili. " if conf >= 0.5 else
+                  f"Con i valori base conviene {base_car}, ma solo nel {_it(pct)}% degli scenari plausibili: "
+                  f"negli altri vince {other_car}. ")
+    steps.append(step(10, "cloud", cloud_text + why,
+                      {"type": "cloud", "series": cloud, "confidence": conf,
+                       "drivers": confidence_drivers(state)[:5]}))
 
-    sources = sorted({r.source for r in state.ranges.values() if r.source})
-    steps.append(step(11, "hypotheses", "Ipotesi del modello e fonti dei parametri.",
-                      {"type": "list", "series": {"hypotheses": list(HYPOTHESES), "sources": sources}}))
-    return {"steps": steps, "summary": {"delta": d, "d_star": be.d_star, "status": be.status, "confidence": conf}}
+    months = int(round(common.T)) * 12
+    cum = cumulative_cost(state, months)
+    cross = cum["crossover_month"]
+    cash_ev = cum["electric"][-1] < cum["thermal"][-1]
+    cum_text = cumulative_sentence(cum, months)
+    if cash_ev != (d < 0) and d != 0:
+        cum_text += " Il verdetto è diverso perché conta anche il valore residuo e l'attualizzazione."
+    steps.append(step(11, "cumulative", cum_text,
+                      {"type": "cumulative", "series": {k: cum[k] for k in ("months", "thermal", "electric")},
+                       "crossover_month": cross, "within_horizon": cum["crossover_within_horizon"]}))
+
+    flips = {p: {"current": state.values.get(p), "flip": flip_requirement(state, p)} for p in FLIP_PARAMS}
+    possible = [(p, f) for p, f in flips.items() if f["flip"] is not None]
+    steps.append(step(12, "flip", "Cosa cambierebbe il verdetto, una cosa alla volta: "
+                      + "; ".join(f"{_label(p)} a {_it(f['flip'], 3 if abs(f['flip']) < 10 else 0)} {_FLIP_UNITS.get(p, '€')}".rstrip()
+                                  for p, f in possible) + "."
+                      if possible else "Nessun singolo valore possibile cambia il verdetto.",
+                      {"type": "flip", "series": flips}))
+
+    used = sorted({(sources or {}).get(k) or (state.ranges[k].source if k in state.ranges else "") for k in state.values} - {""})
+    steps.append(step(13, "hypotheses", "Ipotesi del modello e fonti dei parametri.",
+                      {"type": "list", "series": {"hypotheses": list(HYPOTHESES), "sources": used}}))
+    return {"steps": steps, "summary": {"delta": d, "d_star": be.d_star, "status": be.status, "confidence": conf,
+                                        "samples": samples, "seed": seed}}
 
 
 # ---------------------------------------------------------------------------
@@ -525,12 +555,18 @@ def scenario_band(state: InterviewState) -> dict:
     return {"favourable": d_fav, "base": d_base, "unfavourable": d_unfav, "verdict_text": text}
 
 
-def sensitivity_d_star(state: InterviewState) -> list[dict]:
-    """Spostamento di D* portando ogni variabile con intervallo al min e al max (tornado), per impatto."""
+def sensitivity_d_star(state: InterviewState, extra_ranges: Optional[Mapping[str, Range]] = None) -> list[dict]:
+    """Spostamento di D* portando ogni variabile con intervallo al min e al max (tornado), per impatto.
+
+    `extra_ranges` aggiunge intervalli usati solo come scenari di sensibilità (C4: durata 4–10 anni,
+    tasso 0–6%), anche per variabili a cui l'utente ha risposto.
+    """
     thermal, electric, common = state.build()
     base = breakeven(thermal, electric, common).d_star
     rows = []
-    for key, r in sorted(state.ranges.items()):
+    all_ranges = dict(state.ranges)
+    all_ranges.update(extra_ranges or {})
+    for key, r in sorted(all_ranges.items()):
         if r.max == r.min or base is None:
             continue
         shifts = []
@@ -609,3 +645,41 @@ def confidence_explanation(state: InterviewState, conf: Optional[float], thresho
     if next_label:
         text += f" La prossima domanda, su {next_label}, è quella che la alza di più."
     return text
+
+
+def breakeven_sentence(status: str, d_star: Optional[float]) -> str:
+    """C2: una frase per ciascuno dei cinque stati del pareggio (§5.3)."""
+    if status == "ev_cheaper_above":
+        return f"Le rette si incrociano a D* = {_it(d_star)} km/anno: sopra conviene l'elettrica, sotto la termica."
+    if status == "ev_cheaper_below":
+        return f"Le rette si incrociano a D* = {_it(d_star)} km/anno: sotto conviene l'elettrica, sopra la termica."
+    if status == "ev_always_cheaper":
+        return "Le rette non si incrociano: l'elettrica costa meno a ogni percorrenza, sia di costi fissi sia per km."
+    if status == "ev_never_cheaper":
+        return "Le rette non si incrociano: la termica costa meno a ogni percorrenza, sia di costi fissi sia per km."
+    if status == "equal":
+        return "Le due rette coincidono: le auto costano uguale a ogni percorrenza."
+    raise ValueError(f"stato del pareggio sconosciuto: {status}")
+
+
+_FLIP_UNITS = {"common.fuel_price": "€/l", "common.price_home": "€/kWh", "common.price_public": "€/kWh",
+               "common.adt_km": "km/anno", "common.beta": "", "common.alpha_urban": ""}
+
+
+def cumulative_sentence(cum: dict, months: int) -> str:
+    """C1: frase del costo cumulato (cassa, senza attualizzazione né valore residuo)."""
+    t, e = cum["thermal"], cum["electric"]
+    start = ("l'elettrica costa di più all'acquisto" if e[0] > t[0] else "l'elettrica costa meno già all'acquisto"
+             if e[0] < t[0] else "all'acquisto costano uguale")
+    head = "Spesa cumulata mese per mese, senza attualizzazione né valore residuo: " + start
+    cross = cum["crossover_month"]
+    if e[0] > t[0]:
+        if cross is not None and cum["crossover_within_horizon"]:
+            return f"{head} e la recupera al mese {cross}."
+        if cross is not None:
+            return f"{head} e la recupererebbe al mese {cross}, dopo i {months} mesi di possesso."
+        return f"{head} e non la recupera."
+    if e[-1] <= t[-1]:
+        return f"{head} e resta sotto per tutti i {months} mesi."
+    over = next(m for m in range(len(e)) if e[m] > t[m])
+    return f"{head}, ma dal mese {over} la termica ha speso meno."

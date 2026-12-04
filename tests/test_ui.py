@@ -77,6 +77,11 @@ def test_week_and_progress(ui):
     assert "verdetto" in ui["verdict_h2"].lower() or "Ribalta" in ui["verdict_h2"]
 
 
+def test_mode_switch_keeps_week(ui):
+    """C5: passare da Guidata a Veloce e tornare non perde la settimana descritta."""
+    assert ui["long_trips_kept"] is True
+
+
 def test_ready_bubble_hidden_when_confidence_low(ui):
     """B2: con la coppia d'esempio la confidenza è bassa e il fumetto «Ho già la risposta» non compare."""
     value = float(ui["km_conf"].rstrip("%").replace(",", "."))

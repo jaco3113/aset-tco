@@ -20,6 +20,8 @@ const FORMULAS = {
   tornado: "Un parametro alla volta al min e al max: spostamento di D* rispetto al caso base",
   alpha: "D*(α): pareggio al variare della quota di km in città",
   cloud: "confidenza = quota di N scenari (triangolari min, base, max) con lo stesso vincitore del caso base",
+  cumulative: "spesa(mese) = esborso iniziale + Σ costi di esercizio / 12   (cassa: senza attualizzazione né valore residuo)",
+  flip: "valore x per cui Δ(x) = 0, cambiando un solo parametro e lasciando fermi gli altri",
   hypotheses: "",
 };
 const RELATED = {
@@ -93,6 +95,27 @@ function config(step) {
       { label: "Conviene la termica", data: c.series.map((p, i) => ({ x: i, y: p.delta })).filter((p) => p.y >= 0), backgroundColor: T, pointRadius: 2.5 }] },
       options: o };
   }
+  if (c.type === "cumulative") {
+    const pts = (arr) => arr.map((y, m) => ({ x: m, y }));
+    const o = linear(base, ""); o.scales.x.title = { display: true, text: "mese", color: CT };
+    const ds = [
+      { label: "Termica", data: pts(c.series.thermal), showLine: true, pointRadius: 0, borderWidth: 2.5, borderColor: T, backgroundColor: T },
+      { label: "Elettrica", data: pts(c.series.electric), showLine: true, pointRadius: 0, borderWidth: 2.5, borderColor: E, backgroundColor: E }];
+    if (c.within_horizon && c.crossover_month > 0) ds.push({ label: "Sorpasso di cassa", data: [{ x: c.crossover_month, y: c.series.electric[c.crossover_month] }],
+      backgroundColor: Y, pointRadius: 7, pointStyle: "rectRot" });
+    return { type: "scatter", data: { datasets: ds }, options: o };
+  }
+  if (c.type === "flip") {
+    const rows = Object.entries(c.series).filter(([, f]) => f.flip != null && f.current)
+      .map(([k, f]) => ({ k, change: (f.flip - f.current) / Math.abs(f.current) * 100 }))
+      .sort((a, b) => Math.abs(a.change) - Math.abs(b.change)).slice(0, 8);
+    if (!rows.length) return null;
+    base.indexAxis = "y"; base.plugins.legend.display = false;
+    base.scales.x.ticks.callback = (v) => `${v > 0 ? "+" : ""}${nf(0).format(v)}%`;
+    base.scales.y.ticks.callback = function (v) { const l = this.getLabelForValue(v); return l.length > 34 ? `${l.slice(0, 33)}…` : l; };
+    return { type: "bar", data: { labels: rows.map((r) => label(r.k)), datasets: [{ label: "Variazione che ribalta il verdetto",
+      data: rows.map((r) => r.change), backgroundColor: rows.map((r) => (Math.abs(r.change) <= 25 ? Y : "#64748B")) }] }, options: base };
+  }
   return null;
 }
 
@@ -101,14 +124,16 @@ const LABELS = {
   "common.eta_home": "Rendimento ricarica casa", "common.eta_public": "Rendimento ricarica pubblica", "common.r": "Tasso di sconto",
   "common.adt_km": "Km annui", "common.alpha_urban": "Quota in città", "common.alpha_highway": "Quota in autostrada",
   "common.beta": "Ricarica a casa", "common.pv_share": "Fotovoltaico", "electric.incentive": "Incentivo",
-  "electric.wallbox_cost": "Wallbox", "electric.fe_extra": "Consumo extraurbano elettrica",
+  "electric.wallbox_cost": "Wallbox", "electric.fe_extra": "Consumo extraurbano elettrica", "common.T": "Anni di possesso",
+  "common.maintenance_km_share": "Quota manutenzione legata ai km", "common.maintenance_km_ref": "Km di riferimento manutenzione",
 };
 function label(key) {
   if (LABELS[key]) return LABELS[key];
   const [car, name] = key.split(".");
   const who = car === "thermal" ? "termica" : car === "electric" ? "elettrica" : "";
   const map = { insurance: "Assicurazione", road_tax: "Bollo", maintenance_per_km: "Manutenzione", residual_value: "Valore residuo",
-                registration_cost: "Immatricolazione", list_price: "Prezzo" };
+                registration_cost: "Immatricolazione", list_price: "Prezzo", discount: "Sconto", fe_urban: "Consumo in città",
+                fe_extra: "Consumo extraurbano", fe_highway: "Consumo in autostrada", maintenance_fixed: "Manutenzione fissa" };
   return `${map[name] || name} ${who}`.trim();
 }
 
@@ -144,13 +169,25 @@ function show(i) {
   document.querySelectorAll(".story-step").forEach((el) => el.classList.toggle("active", Number(el.dataset.i) === i));
   $("g-title").textContent = { thermal_line: "La retta della termica", electric_line: "Arriva l'elettrica", breakeven: "Il pareggio D*",
     you_are_here: "Tu sei qui", incentive: "L'effetto dell'incentivo", season: "La stagione", scenarios: "Tre scenari",
-    tornado: "Cosa sposta il pareggio", alpha: "Città o strada aperta", cloud: "La nuvola di scenari", hypotheses: "Ipotesi e fonti" }[s.id];
+    tornado: "Cosa sposta il pareggio", alpha: "Città o strada aperta", cloud: "La nuvola di scenari",
+    cumulative: "La spesa mese per mese", flip: "Cosa cambierebbe il verdetto", hypotheses: "Ipotesi e fonti" }[s.id];
   $("g-example").hidden = s.data_quality !== "esempio";
   const cfg = config(s);
   if (chart) { chart.destroy(); chart = null; }
   $("g-area").hidden = !cfg;
   $("g-extra").innerHTML = cfg ? "" : `<p>${esc(s.text)}</p>`;
-  if (s.id === "cloud") $("g-extra").innerHTML = `<p>Confidenza: <strong>${nf(0).format(s.chart.confidence * 100)}%</strong> degli scenari plausibili.</p>`;
+  if (s.id === "cloud") {
+    const drv = (s.chart.drivers || []).map((d) => `<li>${esc(label(d.key))}</li>`).join("");
+    $("g-extra").innerHTML = `<p>Confidenza: <strong>${nf(0).format(s.chart.confidence * 100)}%</strong> degli scenari plausibili
+      (${nf(0).format(story.summary.samples)} scenari, seme ${story.summary.seed}).</p>` + (drv ? `<p>Cosa la muove di più:</p><ul class="story-list">${drv}</ul>` : "");
+  }
+  if (s.id === "tornado") {
+    const miss = story.tornado_missing || [], ans = story.tornado_answered || [];
+    $("g-extra").innerHTML = (miss.length ? `<p>Intervallo non definito, quindi assenti dal tornado: ${esc(miss.join(", "))}.</p>` : "")
+      + (ans.length ? `<p>Fissati dalla tua risposta: ${esc(ans.join(", "))}.</p>` : "")
+      + "<p>Durata e tasso sono scenari: da 4 a 10 anni e dallo 0 al 6%.</p>";
+  }
+  if (s.id === "flip") $("g-extra").innerHTML = "<p>In giallo le variabili per cui basta un cambio entro il 25%.</p>";
   if (cfg && typeof Chart !== "undefined") chart = new Chart($("g-chart"), cfg);
 }
 

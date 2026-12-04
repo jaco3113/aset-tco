@@ -61,6 +61,12 @@ async function clickChoice(page, label) {
   await clickChoice(page, "Forse: allarga i km"); await page.waitForTimeout(900);
   out.week_extra = await page.textContent("#chart-extra");
   await texts(page, "settimana");
+  // C5: Guidata → Veloce → Guidata non perde la settimana (aggiungo un viaggio lungo e torno)
+  const longBefore = (await page.$$("#long-trips .trip")).length;
+  await page.click("#add-long"); await page.waitForTimeout(500);
+  await page.click('[data-mode="fast"]'); await page.waitForTimeout(700);
+  await page.click('[data-mode="guided"]'); await page.waitForTimeout(700);
+  out.long_trips_kept = (await page.$$("#long-trips .trip")).length === longBefore + 1;
 
   // 4. Resto della spina e verdetto
   await page.click("#next"); await page.waitForTimeout(700);          // parcheggio (strade saltate)

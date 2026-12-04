@@ -169,7 +169,7 @@ def test_story_json(state):
     story = export_story_json(state, seed=1, samples=100, monthly_temps=[5, 6, 10, 14, 18, 23, 26, 25, 21, 15, 10, 6],
                               cold_ratio=172 / 114, hot_factor=1.12)
     steps = story["steps"]
-    assert [s["step"] for s in steps] == list(range(1, 12))
+    assert [s["step"] for s in steps] == list(range(1, 14))
     assert all({"id", "text", "chart", "data_quality"} <= set(s) for s in steps)
     assert steps[2]["chart"]["d_star"] == pytest.approx(17579, rel=REL)
     assert story["summary"]["delta"] == pytest.approx(delta(state))
@@ -206,3 +206,28 @@ def test_confidence_explanation(state):
     assert low.startswith("Manca soprattutto km annui") and "la wallbox" in low
     high = confidence_explanation(wide, 0.95, th)
     assert high.startswith("È alta") and "km annui" in high
+
+
+def test_breakeven_sentence_five_states():
+    """C2: una frase per ognuno dei cinque stati del pareggio."""
+    from p5.experience import breakeven_sentence
+    assert "sopra conviene l'elettrica" in breakeven_sentence("ev_cheaper_above", 12000)
+    assert "12.000" in breakeven_sentence("ev_cheaper_above", 12000)
+    assert "sotto conviene l'elettrica" in breakeven_sentence("ev_cheaper_below", 8000)
+    assert "l'elettrica costa meno a ogni percorrenza" in breakeven_sentence("ev_always_cheaper", None)
+    assert "la termica costa meno a ogni percorrenza" in breakeven_sentence("ev_never_cheaper", None)
+    assert "coincidono" in breakeven_sentence("equal", None)
+    with pytest.raises(ValueError):
+        breakeven_sentence("boh", None)
+
+
+def test_cumulative_sentence_cases():
+    from p5.experience import cumulative_sentence
+    up = {"thermal": [100, 200, 300], "electric": [150, 220, 290], "crossover_month": 2, "crossover_within_horizon": True}
+    assert "la recupera al mese 2" in cumulative_sentence(up, 2)
+    never = {"thermal": [100, 200], "electric": [150, 260], "crossover_month": None, "crossover_within_horizon": False}
+    assert "non la recupera" in cumulative_sentence(never, 1)
+    below = {"thermal": [100, 200], "electric": [90, 180], "crossover_month": 0, "crossover_within_horizon": True}
+    assert "resta sotto" in cumulative_sentence(below, 1)
+    later = {"thermal": [100, 200, 300], "electric": [90, 210, 330], "crossover_month": 0, "crossover_within_horizon": True}
+    assert "dal mese 1 la termica" in cumulative_sentence(later, 2)

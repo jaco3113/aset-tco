@@ -13,6 +13,8 @@ from p5.catalog import load_catalog, road_class_consumption
 from p5.configurator import load_profiles, merge_parameters
 from p5.experience import (
     HYPOTHESES,
+    Range,
+    _label,
     STAGES,
     bet_gap,
     confidence,
@@ -120,6 +122,25 @@ def _monthly_temps(place: Optional[str]) -> Optional[list]:
                 months = [row[m] for m in ("gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic")]
                 return [float(v) for v in months] if all(months) else None
     return None
+
+
+# C4: variabili che il tornado deve mostrare; se non hanno un intervallo lo si dichiara.
+TORNADO_REQUIRED = ("common.fuel_price", "common.price_home", "common.price_public", "common.adt_km", "common.T", "common.r",
+                    "thermal.residual_value", "electric.residual_value", "electric.fe_urban", "thermal.fe_urban",
+                    "common.beta", "common.maintenance_km_share")
+
+
+def scenario_ranges(state, params) -> dict:
+    """C4: durata e tasso come scenari del tornado, con estremi da parameters.yaml e base = valore attuale."""
+    out = {}
+    for key, name in (("common.T", "experience.scenario_years"), ("common.r", "experience.scenario_rate")):
+        spec = params.spec(name)
+        cur = state.values.get(key)
+        if cur is None or spec.min is None or spec.max is None:
+            continue
+        lo, hi = min(spec.min, cur), max(spec.max, cur)
+        out[key] = Range(lo, cur, hi, spec.source)
+    return out
 
 
 @router.get("/setup")
@@ -277,9 +298,16 @@ def evaluate(body: InterviewIn) -> dict:
         cons = road_class_consumption(electric_entry, params)
         if cons.cold:
             cold_ratio = cons.cold["urban"] / cons.mild["urban"]
-        out["story"] = export_story_json(state, seed=seed, samples=min(n, 400), monthly_temps=temps,
+        scen = scenario_ranges(state, params)
+        out["story"] = export_story_json(state, seed=seed, samples=n, monthly_temps=temps,
                                          cold_ratio=cold_ratio, hot_factor=params.value("experience.hot_factor"),
-                                         verified_keys=verified)
+                                         verified_keys=verified, extra_ranges=scen,
+                                         thresholds=th)
+        out["story"]["tornado_missing"] = [_label(k) for k in TORNADO_REQUIRED
+                                           if k in state.values and k not in state.ranges and k not in scen
+                                           and k not in state.answered]
+        out["story"]["tornado_answered"] = [_label(k) for k in TORNADO_REQUIRED
+                                            if k in state.answered and k not in scen]
         out["ranges"] = {k: {"min": r.min, "base": r.base, "max": r.max, "source": r.source,
                              "current": state.values.get(k), "answered": k in state.answered}
                          for k, r in sorted(state.ranges.items())}
