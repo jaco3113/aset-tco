@@ -71,8 +71,8 @@ a { color: inherit; }
   transition: background .15s, transform .15s;
 }
 .btn-lg { padding: 15px 28px; }
-.btn-sage { background: var(--sage); color: var(--on-primary); box-shadow: 0 8px 22px rgba(59, 130, 246, 0.28); }
-.btn-sage:hover { background: var(--sage-hover); }
+.btn-sage { background: var(--sage-hover); color: var(--on-primary); box-shadow: 0 8px 22px rgba(59, 130, 246, 0.28); }
+.btn-sage:hover { background: #1D4ED8; }
 .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .btn-outline:hover { border-color: var(--green-3); }
 .btn:active { transform: translateY(1px); }
@@ -216,7 +216,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .car .cons { font-size: 13px; color: var(--muted); }
 .car .flag { font-size: 12.5px; color: var(--warn); }
 .car .btn { justify-content: center; padding: 10px 14px; font-size: 14px; margin-top: auto; }
-.car .btn.picked-btn { background: var(--sage); color: #fff; box-shadow: none; }
+.car .btn.picked-btn { background: var(--sage-hover); color: #fff; box-shadow: none; }
 .from-catalog { font-size: 12px; color: var(--green); }
 
 /* ── Confronto ────────────────────────────────────────────── */

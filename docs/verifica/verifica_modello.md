@@ -41,20 +41,24 @@ Note:
 
 ## Test automatici
 
-173 test: 172 passati, 0 falliti, 1 saltati.
+244 test: 243 passati, 0 falliti, 1 saltati.
 
 | File | Passati | Falliti | Saltati |
 |---|---|---|---|
 | `tests/test_analysis.py` | 9 | 0 | 0 |
 | `tests/test_catalog.py` | 12 | 0 | 1 |
 | `tests/test_configurator.py` | 10 | 0 | 0 |
+| `tests/test_contrast.py` | 38 | 0 | 0 |
 | `tests/test_equivalenza.py` | 6 | 0 | 0 |
-| `tests/test_experience.py` | 18 | 0 | 0 |
-| `tests/test_interview.py` | 13 | 0 | 0 |
+| `tests/test_experience.py` | 21 | 0 | 0 |
+| `tests/test_interview.py` | 21 | 0 | 0 |
 | `tests/test_model.py` | 56 | 0 | 0 |
-| `tests/test_parameters.py` | 9 | 0 | 0 |
+| `tests/test_parameters.py` | 10 | 0 | 0 |
 | `tests/test_site_model.py` | 17 | 0 | 0 |
-| `tests/test_verifica.py` | 3 | 0 | 0 |
+| `tests/test_tracks.py` | 6 | 0 | 0 |
+| `tests/test_ui.py` | 8 | 0 | 0 |
+| `tests/test_verifica.py` | 5 | 0 | 0 |
+| `tests/test_volta_logic.py` | 5 | 0 | 0 |
 | `tests/test_web.py` | 11 | 0 | 0 |
 | `tests/test_weekly.py` | 8 | 0 | 0 |
 

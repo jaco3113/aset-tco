@@ -77,6 +77,11 @@ def test_week_and_progress(ui):
     assert "verdetto" in ui["verdict_h2"].lower() or "Ribalta" in ui["verdict_h2"]
 
 
+def test_accessibility_names_and_alt(ui):
+    """G3: su ogni schermata le immagini hanno il testo alternativo, campi e pulsanti un nome, la pagina è in italiano."""
+    assert ui["a11y"] == []
+
+
 def test_mode_switch_keeps_week(ui):
     """C5: passare da Guidata a Veloce e tornare non perde la settimana descritta."""
     assert ui["long_trips_kept"] is True

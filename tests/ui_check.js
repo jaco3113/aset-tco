@@ -2,13 +2,27 @@
 const { chromium } = require("playwright");
 const BASE = process.argv[2];
 const FORBIDDEN = /(milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b/i;
-const out = { screens: {}, internal: [], errors: [] };
+const out = { screens: {}, internal: [], errors: [], a11y: [] };
 
 async function texts(page, name) {
   const t = await page.evaluate(() => document.body.innerText);
   out.screens[name] = t.length;
   const m = t.match(FORBIDDEN);
   if (m) out.internal.push(`${name}: «${m[0]}»`);
+  // G3: immagini con testo alternativo, campi e pulsanti visibili con un nome, lingua della pagina
+  const bad = await page.evaluate(() => {
+    const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    const named = (el) => (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").trim()
+      || (el.id && document.querySelector(`label[for="${el.id}"]`)) || el.closest("label") || el.getAttribute("aria-labelledby");
+    const out = [];
+    if (document.documentElement.lang !== "it") out.push("lang");
+    document.querySelectorAll("img").forEach((el) => { if (!el.hasAttribute("alt")) out.push(`img ${el.src.split("/").pop()}`); });
+    document.querySelectorAll("button, input:not([type=hidden]), select, textarea").forEach((el) => {
+      if (visible(el) && !named(el)) out.push(`${el.tagName.toLowerCase()}#${el.id || "?"}.${el.className}`);
+    });
+    return out;
+  });
+  bad.forEach((b) => out.a11y.push(`${name}: ${b}`));
 }
 
 async function clickChoice(page, label) {

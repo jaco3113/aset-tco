@@ -31,7 +31,7 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - money.it, auto.it. Usata per: `territorio: road_tax_bev.regions[3]`.
 - motorimagazine.it. Usata per: `territorio: road_tax_bev.regions[4]`.
 
-## Scelte di modello, ipotesi e dati da compilare (21)
+## Scelte di modello, ipotesi e dati da compilare (24)
 
 Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non hanno ancora una fonte.
 
@@ -55,4 +55,7 @@ Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non
 - da compilare: scelta di modello (consultata: 2026-11-03). Usata per: `common.r`.
 - ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente. Usata per: `category.maintenance_km_ref`.
 - ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare). Usata per: `experience.residual_sensitive_share`.
+- ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta. Usata per: `validation.max_gap_s`.
 - ipotesi: quota della manutenzione che cresce con i km, valore provvisorio da decidere dal gruppo. Usata per: `category.maintenance_km_share`.
+- ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce. Usata per: `validation.speed_urban_max`.
+- ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce. Usata per: `validation.speed_highway_min`.

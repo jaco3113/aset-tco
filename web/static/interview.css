@@ -41,7 +41,7 @@
   color: var(--text); font: 600 14.5px/1.2 var(--font-body); cursor: pointer;
 }
 .choice:hover { border-color: var(--green); }
-.choice[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: #fff; }
+.choice[aria-pressed="true"] { background: var(--sage-hover); border-color: var(--sage-hover); color: #fff; }
 .choice.unknown { border-style: dashed; color: var(--muted); }
 .slider-row { display: flex; flex-direction: column; gap: 6px; }
 .slider-value { font: 600 22px/1.2 var(--font-display); color: var(--ink); }
@@ -128,7 +128,7 @@
 .icon-btn:hover { color: var(--ink); border-color: var(--green); }
 .days { display: flex; gap: 6px; flex-wrap: wrap; }
 .day { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 13px var(--font-body); cursor: pointer; }
-.day[aria-pressed="true"] { background: var(--sage); border-color: var(--sage); color: #fff; }
+.day[aria-pressed="true"] { background: var(--sage-hover); border-color: var(--sage-hover); color: #fff; }
 .row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn-small { padding: 7px 14px; font-size: 13px; }
 .more { margin-top: 12px; width: 100%; }

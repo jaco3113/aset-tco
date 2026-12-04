@@ -1,0 +1,104 @@
+# Esito della lista per completare il sito (4 dicembre 2026)
+
+Una riga per punto della lista: stato, prova e cosa resta da decidere. «Fatto» vuol dire con un test o un file
+che lo dimostra; «del gruppo» vuol dire che serve un dato o una scelta che l'agente non può inventare.
+Il punto di partenza è in [`audit_completamento.md`](audit_completamento.md).
+
+Ultima esecuzione: `python -m pytest` → tutti i test passati (1 saltato: il catalogo vero, ancora vuoto);
+`python scripts/verifica_modello.py --check` → «regressione: nessuna differenza». Rapporto completo in
+[`verifica/verifica_modello.md`](verifica/verifica_modello.md).
+
+Tutto è sul ramo `claude/funny-sagan-1mmlx6`. **Render pubblica `main`**: il sito online cambierà solo dopo
+l'unione del ramo in `main`, che è una scelta del gruppo.
+
+## A. Modello
+
+| Punto | Stato | Prova |
+|---|---|---|
+| A1 Manutenzione con quota q | fatto | `maintenance_split` in `p5/model.py`; `tests/test_model.py`: q = 1 → D* 17.579, q = 0 → 19.264, q sposta D* |
+| A2 Un solo modello | fatto | il calcolatore dettagliato usa la stessa formula D* = ΔF/Δc e `classify_breakeven`; `tests/test_equivalenza.py` (5 casi, stesso stato, D* ed EAC) |
+| A3 Regressione contro valori indipendenti | fatto | `scripts/verifica_modello.py` ricalcola a mano; il riferimento contiene solo valori attesi e a mano; `tests/test_verifica.py` |
+| A4 Limite del valore residuo nel risultato | fatto | `residual_sensitivity`, nota nel verdetto quando basta cambiare il residuo di meno del 25%; `test_residual_sensitivity` |
+| A5 Specifica aggiornata | fatto | `docs/specifica_v4.md`: β, q, bollo attualizzato, un solo pareggio |
+
+## B. Intervista e Volta
+
+| Punto | Stato | Prova |
+|---|---|---|
+| B1 Confidenza vicino a Volta | fatto | `#volta-conf`; senza intervalli «ancora nessuna incertezza dichiarata»; segno «esempio»; `test_keyboard_and_confidence` |
+| B2 «Ho già la risposta per te» | fatto | `volta_logic.js`: compare a 0,90, sparisce sotto 0,88, una volta per sessione; `tests/test_volta_logic.py`, `test_ready_bubble_hidden_when_confidence_low` |
+| B3 Spiegazione della confidenza | fatto | `confidence_explanation` e `confidence_drivers`; `test_confidence_explanation` |
+| B4 Fumetto di avanzamento | fatto | `remainingQuestions`, `progressSentence`; `test_remaining_questions`, `test_week_and_progress` |
+| B5 Animazione di Volta | livello A fatto | respiro e inclinazione in CSS, ferme con movimento ridotto (`test_reduced_motion_stops_animations`). **Livello B (coda e corpo animati a parte) richiede immagini separate di coda e corpo: del gruppo** |
+| B6 La scommessa non cambia il calcolo | fatto | test che confronta il verdetto con e senza scommessa in `tests/test_interview.py` |
+| B7 Coppia d'esempio | fatto | `suggested_pair`: Prova SUV benzina e Prova elettrica A, D* ≈ 11.948 km con km tipici 11.500, confidenza ≈ 0,23 |
+| B8 Settimana tipo | fatto | `p5/weekly.py`, `tests/test_weekly.py` (casi 14.6), interfaccia Guidata provata nel browser |
+
+## C. Risultato
+
+| Punto | Stato | Prova |
+|---|---|---|
+| C1 Pagina a scroll | fatto | 13 passi: rette, pareggio, tu sei qui, incentivo, stagione, scenari, tornado, D*(α), nuvola con ciò che muove la confidenza, costo cumulato, cosa cambierebbe il verdetto, ipotesi; `test_story_sections_c1`; tutti i grafici disegnati senza errori nel browser |
+| C2 Cinque stati del pareggio | fatto | `breakeven_sentence`: una frase per stato, usata nel passo 3; `test_breakeven_sentence_five_states`; nel calcolatore dettagliato `breakevenSentence` |
+| C3 Monte Carlo | fatto | N = 1000, triangolare, seme 1, soglia 0,90; tempi in [`verifica/tempi.md`](verifica/tempi.md): confidenza ≈ 0,05 s, intervista ≈ 0,13 s, con racconto ≈ 0,22 s |
+| C4 Tornado | fatto | durata 4–10 anni e tasso 0–6% come scenari (`experience.scenario_years`, `scenario_rate`); energia, km, residuo, consumo, β, q; le variabili senza intervallo sono dichiarate sotto il grafico; `test_tornado_scenarios_c4` |
+| C5 Veloce e Guidata | fatto | cambiare modo mette da parte le risposte e le ritrova; `test_mode_switch_keeps_week` nel browser |
+| C6 Coerenza dell'esportazione | fatto | il racconto usa N = 1000 e lo stesso seme del riepilogo (prima 400); `test_story_coherent_with_summary_c6` |
+
+## D. Dati
+
+| Punto | Stato | Prova |
+|---|---|---|
+| D1 Parametri completi | fatto per la struttura | tipo «esempio» aggiunto; [`dati_da_verificare.md`](dati_da_verificare.md) generato e ordinato per effetto su D*; `test_dati_da_verificare_up_to_date`. **I valori mancanti sono del gruppo** (primo per effetto: assicurazione dell'elettrica, 2.564 km) |
+| D2 Catalogo 20–24 auto | del gruppo | `data/catalog.yaml` è vuoto e il file `P5_catalogo_veicoli_v0.2.yaml` non è nel repository: nessun dato inventato. Il sito usa il catalogo di prova e lo dice |
+| D3 Territorio e stagione | parziale, del gruppo | `temperature_factor` testato sui casi 14.2; ogni parametro ha `territory`. Le temperature mensili dei comuni mancano in `climate_monthly_temp.csv`: il passo «stagione» lo dichiara |
+| D4 Bibliografia | fatto | [`bibliografia.md`](bibliografia.md) generata dalle fonti dei file dei dati; `test_bibliografia_up_to_date` |
+
+## E. Pagine
+
+| Punto | Stato | Prova |
+|---|---|---|
+| E1 Metodologia con limiti dichiarati | fatto | sezione «Limiti dichiarati»: residuo senza km, coefficienti non calibrati, settimane l'anno, q, numeri d'esempio, con i valori letti da `parameters.yaml`; `test_methodology_declared_limits_e1` |
+| E2 CREDITS.md | fatto, con una voce del gruppo | [`../CREDITS.md`](../CREDITS.md): librerie e licenze, caratteri, dati. **Autore e licenza delle immagini di Volta: del gruppo** |
+| E3 README | fatto | installazione, avvio FastAPI, test, rigenerazione della regressione, script generati |
+| E4 «esempio» e «da verificare» nell'interfaccia | fatto | `needs_check` in `p5/parameters.py`; segni in Metodologia e nel pannello esperto; `test_ui_flags_to_check_e4`, `test_needs_check_e4` |
+
+## F. Validazione
+
+| Punto | Stato | Prova |
+|---|---|---|
+| F1 Script GPX/CSV | fatto | `scripts/km_da_traccia.py` e `p5/tracks.py`; `tests/test_tracks.py` con tracce sintetiche calcolate a mano |
+| F2 Tabella di confronto | pronta, da compilare | [`validazione/confronto_km.md`](validazione/confronto_km.md): procedura e tabella vuota. **Le tracce vere sono del gruppo** |
+| F3 `km_underestimation` | fatto | resta ipotesi con base 0 finché la tabella è vuota; `test_km_underestimation_stays_hypothesis_f3` |
+| F4 Consumi da tracce | non fatto | facoltativo |
+
+## G. Qualità
+
+| Punto | Stato | Prova |
+|---|---|---|
+| G1 Test e rapporto | fatto | rapporto in `verifica/verifica_modello.md` |
+| G2 Nessun testo interno | fatto | controllo su ogni schermata visualizzata nel browser (`test_no_internal_text_on_screens`) e su HTML, JS e API |
+| G3 Accessibilità | fatto | tastiera, movimento ridotto, nomi di campi e pulsanti, testo alternativo, lingua (`test_accessibility_names_and_alt`); contrasto WCAG ≥ 4,5:1 (`tests/test_contrast.py`). Corretto il testo bianco sul blu chiaro (3,7:1): pulsanti e scelte attive ora su `#2563EB` (5,2:1) |
+| G4 Privacy della scommessa del pubblico | non applicabile | la scommessa del pubblico (H) non c'è |
+| G5 Deploy | fatto | avvio da zero con Python 3.12 e solo `requirements-web.txt`, come su Render: tutte le pagine e le API rispondono 200 |
+| G6 `--check` | fatto | `python scripts/verifica_modello.py --check` → nessuna differenza |
+
+## H. Facoltativi
+
+Scommessa del pubblico, V2G e modalità Precisa: non fatti.
+
+## Decisioni lasciate al gruppo (§9 della lista)
+
+Valori provvisori in uso, ognuno segnato «ipotesi» o «da verificare» nel sito:
+
+| Decisione | Valore provvisorio | Dove |
+|---|---|---|
+| Quota q della manutenzione legata ai km | 0,5, intervallo 0–1 | `category.maintenance_km_share` |
+| Km a cui si riferisce la manutenzione annua | 12.000, intervallo 10.000–15.000 | `category.maintenance_km_ref` |
+| Valore residuo | resta un limite dichiarato, non dipende dai km | Metodologia, nota nel verdetto |
+| Soglia di sorpresa della scommessa | 50% | `experience.gap_surprise` |
+| Intervalli di `profiles.yaml` | «da validare» | `data/profiles.yaml` |
+| Sottostima dei km | 0 (massimo 20%) | `experience.km_underestimation`, da fissare con F2 |
+| Soglie di velocità per le tracce | città ≤ 50 km/h, autostrada > 110 km/h | `validation.*`, nuove, ipotesi |
+| Soglia del residuo che conta | 25% | `experience.residual_sensitive_share` |
+| Unione in `main` per pubblicare su Render | — | ramo `claude/funny-sagan-1mmlx6` |

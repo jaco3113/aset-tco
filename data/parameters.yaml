@@ -265,3 +265,9 @@ experience:
   scenario_years:   {kind: stimato, territory: "generale", min: 4, base: null, max: 10, unit: "anni", source: "Lista del 4/12/2026, C4: durata del possesso come scenario del tornado; il valore base resta la risposta dell'utente"}
   scenario_rate:    {kind: stimato, territory: "generale", min: 0, base: null, max: 0.06, unit: "-", source: "Lista del 4/12/2026, C4: tasso di attualizzazione come scenario del tornado; il valore base resta quello del modello"}
   hot_factor:       {kind: stimato, territory: "generale", min: 1.0, base: 1.12, max: 1.20, unit: "-", source: "Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia)"}
+
+# Validazione con le tracce GPS (lista del 4/12, F1): soglie per dividere i km per tipo di strada.
+validation:
+  speed_urban_max:   {kind: stimato, territory: "Italia", base: 50, unit: "km/h", source: "ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce"}
+  speed_highway_min: {kind: stimato, territory: "Italia", base: 110, unit: "km/h", source: "ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce"}
+  max_gap_s:         {kind: stimato, territory: "generale", base: 300, unit: "s", source: "ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta"}
