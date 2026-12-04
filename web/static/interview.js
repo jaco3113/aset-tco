@@ -44,7 +44,7 @@ function save() {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       answers: S.answers, bet: S.bet, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
-      level: S.level, overrides: S.overrides, kmMode: S.kmMode,
+      level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready,
       step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
     }));
   } catch (_) { /* storage non disponibile */ }
@@ -99,6 +99,25 @@ async function evaluate() {
 }
 
 // ── Barra delle tappe e tempo stimato (§9.5) ─────────────────────────────────
+// ── Fumetti di Volta: «Ho già la risposta per te» e avanzamento (B2, B4) ──────
+function updateReady(conf) {
+  const th = S.setup.thresholds;
+  const asking = ["km", "roads", "parking", "place", "years", "details"].includes(S.step);
+  // il fumetto compare solo durante le domande; altrove resta nascosto senza consumare la sua unica comparsa
+  if (asking) S.ready = VoltaLogic.readyUpdate(S.ready, conf, { show: th.robust_threshold, hide: th.ready_hide_threshold });
+  const visible = asking && !!(S.ready && S.ready.visible);
+  $("ready").hidden = !visible;
+  save();
+}
+
+function renderProgressBubble() {
+  const n = VoltaLogic.remainingQuestions(S.step, { maxAdaptive: MAX_ADAPTIVE, adaptiveAsked: S.adaptiveAsked.length,
+                                                    skipRoads: S.kmMode === "guided" && !!S.answers.week });
+  const text = ["verdict", "final"].includes(S.step) ? "" : VoltaLogic.progressSentence(n);
+  $("progress-bubble").hidden = !text;
+  $("progress-bubble").textContent = text;
+}
+
 function renderStages() {
   const stages = S.setup.stages;
   const cur = STAGE_OF[S.step];
@@ -137,15 +156,22 @@ function renderSummary() {
   const who = s.winner === "electric" ? "l'elettrica" : s.winner === "thermal" ? "la termica" : "nessuna delle due";
   $("conf-example").hidden = !(s.confidence != null && s.confidence_example);
   if (s.confidence == null) {
-    $("conf-pct").textContent = "dati insufficienti";
-    $("conf-fill").style.width = "0";
-    $("conf-text").textContent = "Non ci sono intervalli di incertezza sui dati usati: non posso dire quanto è solido il verdetto.";
+    for (const id of ["conf-pct", "volta-conf-pct"]) $(id).textContent = "—";
+    for (const id of ["conf-fill", "volta-conf-fill"]) $(id).style.width = "0";
+    $("conf-text").textContent = "Ancora nessuna incertezza dichiarata: tutti i dati usati sono fissati, quindi non c'è uno scenario diverso da confrontare.";
+    $("volta-conf-text").textContent = "Ancora nessuna incertezza dichiarata.";
   } else {
     countTo("conf-pct", s.confidence, pct);
-    $("conf-fill").style.width = `${s.confidence * 100}%`;
-    $("conf-text").textContent = `Conviene ${who} nel ${pct(s.confidence)} degli scenari che considero plausibili. ` +
+    countTo("volta-conf-pct", s.confidence, pct);
+    for (const id of ["conf-fill", "volta-conf-fill"]) $(id).style.width = `${s.confidence * 100}%`;
+    const other = s.winner === "electric" ? "la termica" : "l'elettrica";
+    $("conf-text").textContent = (s.confidence >= 0.5
+      ? `Conviene ${who} nel ${pct(s.confidence)} degli scenari che considero plausibili. `
+      : `Con i dati di oggi conviene ${who}, ma solo nel ${pct(s.confidence)} degli scenari plausibili: negli altri vince ${other}. `) +
       "Non è una probabilità statistica: è la quota di scenari in cui il verdetto non cambia.";
+    $("volta-conf-text").textContent = s.confidence_text || "";
   }
+  updateReady(s.confidence);
   renderLevel();
   setVolta(r.mood);
   const demo = $("demo-banner");
@@ -164,8 +190,12 @@ function setVolta(mood) {
   const apply = () => {
     img.src = `/images/volta/volta_${mood}.png`;
     img.alt = MOOD_ALT[mood] || "Volta";
-    img.classList.remove("swap", "surprise");
-    if (mood === "sorpreso" && !REDUCED()) { void img.offsetWidth; img.classList.add("surprise"); }
+    img.classList.remove("swap", "surprise", "tilt");
+    if (!REDUCED()) {
+      void img.offsetWidth; img.classList.add(mood === "sorpreso" ? "surprise" : "tilt");
+      // finito il gesto, Volta torna a respirare
+      img.addEventListener("animationend", () => img.classList.remove("surprise", "tilt"), { once: true });
+    }
   };
   if (REDUCED()) { apply(); return; }
   img.classList.add("swap"); setTimeout(apply, 150);   // dissolvenza breve tra due espressioni
@@ -194,7 +224,9 @@ function bindChoices(onPick) {
 
 const BUBBLE = {
   bet: () => "Ciao, sono <strong>Volta</strong>. Prima dei numeri facciamo una scommessa: alla fine vediamo chi aveva ragione.",
-  auto: () => "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica.",
+  auto: () => (S.suggested
+    ? "Ti propongo due auto d'esempio con un pareggio vicino ai km di chi guida in media: puoi cambiarle."
+    : "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica."),
   km: () => (S.kmMode === "guided" ? weekBubble() : "Quanti chilometri fai in un anno? È la risposta che pesa di più."),
   roads: () => "Città, statali o autostrada? L'elettrica consuma poco in città e di più in autostrada.",
   parking: () => "Dove dorme l'auto la notte? Ricaricare a casa costa molto meno che alla colonnina.",
@@ -216,6 +248,7 @@ function renderQuestion() {
   const q = $("question");
   const a = S.answers;
   $("bubble").innerHTML = BUBBLE[S.step]();
+  renderProgressBubble();
   $("back").hidden = S.step === "bet";
   $("next").hidden = S.step === "final";
   $("next").textContent = S.step === "verdict" ? "Vai al finale" : "Avanti";
@@ -251,6 +284,7 @@ function renderQuestion() {
       <p class="help">Le versioni con dati mancanti non si possono scegliere: il modello non li inventa.</p>`;
     bindChoices((_, v) => { S.pickKind = v; renderQuestion(); });
     q.querySelectorAll(".car-mini").forEach((b) => b.addEventListener("click", () => {
+      S.suggested = false;
       if (kind === "ice") { S.thermal = b.dataset.id; S.pickKind = "bev"; } else { S.electric = b.dataset.id; if (!S.thermal) S.pickKind = "ice"; }
       save(); renderQuestion(); evaluate();
     }));
@@ -745,7 +779,7 @@ function go(step, push = true) {
   if (push && step !== S.step) S.history.push(S.step);
   S.step = step;
   S.progressMax = Math.max(S.progressMax, STAGE_OF[step]);
-  save(); renderStages(); renderQuestion(); renderChart();
+  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble();
   evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -779,7 +813,8 @@ async function next() {
     if (S.step === "details" && S.currentAdaptive) S.adaptiveAsked.push(S.currentAdaptive);
     const r = await evaluate();
     if (!r) return;
-    if (r.robust || !r.next_question || S.adaptiveAsked.length >= MAX_ADAPTIVE) {
+    // B2: a confidenza robusta decide l'utente con il fumetto; qui si va al verdetto solo se le domande sono finite
+    if (!r.next_question || S.adaptiveAsked.length >= MAX_ADAPTIVE) {
       S.jumped = r.robust; S.currentAdaptive = null; go("verdict"); return;
     }
     S.currentAdaptive = r.next_question;
@@ -816,6 +851,13 @@ async function init() {
   if (!S.level) S.level = initialLevel();
   $("more").addEventListener("click", () => { S.level = Math.min(3, (S.level || 1) + 1); save(); evaluate(); });
   $("expert-reset").addEventListener("click", () => { S.overrides = {}; save(); evaluate(); });
+  $("ready-go").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); S.jumped = true;
+    S.currentAdaptive = null; $("ready").hidden = true; go("verdict"); });
+  $("ready-stay").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); $("ready").hidden = true; save(); });
+  // B7: coppia d'esempio con un pareggio vicino ai km tipici, se l'utente non ha ancora scelto
+  if (!S.thermal && !S.electric && setup.suggested_pair) {
+    S.thermal = setup.suggested_pair.thermal_id; S.electric = setup.suggested_pair.electric_id; S.suggested = true;
+  }
   $("next").addEventListener("click", next);
   $("back").addEventListener("click", back);
   $("restart").addEventListener("click", (e) => {
@@ -823,7 +865,7 @@ async function init() {
     try { sessionStorage.removeItem(SESSION_KEY); } catch (_) { /* */ }
     location.reload();
   });
-  renderStages(); renderQuestion(); renderSummary(); renderChart();
+  renderStages(); renderQuestion(); renderSummary(); renderChart(); renderProgressBubble();
   if (S.thermal && S.electric) evaluate().then(() => renderQuestion());
 }
 

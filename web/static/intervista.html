@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/interview.css">
   <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/volta_logic.js" defer></script>
   <script src="/static/interview.js" defer></script>
 </head>
 <body class="interview-page">
@@ -38,9 +39,24 @@
 
   <main class="wrap interview">
     <section class="ask" aria-live="polite">
+      <p class="progress-bubble" id="progress-bubble" hidden></p>
       <div class="volta-row">
         <img id="volta" class="volta" src="/images/volta/volta_pensa.png" alt="Volta" width="533" height="703">
-        <div class="bubble" id="bubble"></div>
+        <div class="volta-side">
+          <div class="bubble" id="bubble"></div>
+          <div class="volta-conf" id="volta-conf">
+            <div class="volta-conf-head"><span>Confidenza nel verdetto</span><strong id="volta-conf-pct">—</strong></div>
+            <div class="conf-bar" aria-hidden="true"><span id="volta-conf-fill"></span></div>
+            <p class="note" id="volta-conf-text"></p>
+          </div>
+        </div>
+      </div>
+      <div class="ready-bubble" id="ready" role="dialog" aria-labelledby="ready-title" hidden>
+        <p id="ready-title"><strong>Ho già la risposta per te.</strong> Il verdetto ormai non cambia in quasi nessuno scenario.</p>
+        <div class="row-buttons">
+          <button type="button" class="btn btn-sage btn-small" id="ready-go">Vedi il verdetto</button>
+          <button type="button" class="btn btn-outline btn-small" id="ready-stay">Continua per affinare</button>
+        </div>
       </div>
       <p class="demo-banner" id="demo-banner" hidden></p>
       <div class="question" id="question"></div>

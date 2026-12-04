@@ -157,3 +157,27 @@ def test_no_internal_text_in_ui():
         assert not FORBIDDEN.search(json.dumps(payload, ensure_ascii=False))
     r = client.post("/api/interview", json={**BASE, "answers": {"km": 15000}, "level": 3, "story": True}).json()
     assert not FORBIDDEN.search(json.dumps(r, ensure_ascii=False))
+
+
+def test_bet_does_not_change_calculation():
+    """B6: la scommessa serve al confronto finale, non entra nel calcolo."""
+    ans = {"km": 15000, "roads": "city", "parking": "private_box", "years": 5}
+    outs = [client.post("/api/interview", json={**BASE, "answers": ans, "bet": bet}).json()["summary"]
+            for bet in ({}, {"ev_wins": "si", "km": 5000}, {"ev_wins": "no", "km": 60000})]
+    keys = ("annual_thermal", "annual_electric", "delta", "d_star", "confidence")
+    assert all(o[k] == outs[0][k] for o in outs for k in keys)
+
+
+def test_suggested_pair_is_close_to_typical_km():
+    """B7: la coppia d'esempio ha il pareggio più vicino ai km tipici e un verdetto non scontato."""
+    sp = client.get("/api/interview/setup").json()["suggested_pair"]
+    assert sp and abs(sp["d_star"] - sp["typical_km"]) < 0.1 * sp["typical_km"]
+    r = client.post("/api/interview", json={"thermal_id": sp["thermal_id"], "electric_id": sp["electric_id"],
+                                            "answers": {}}).json()
+    assert r["summary"]["confidence"] < 0.9
+
+
+def test_confidence_text_in_summary():
+    """B3: la confidenza ha sempre una frase che la spiega."""
+    r = client.post("/api/interview", json={**BASE, "answers": {"km": 15000}}).json()
+    assert r["summary"]["confidence_text"]

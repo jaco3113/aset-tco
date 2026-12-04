@@ -573,3 +573,39 @@ def residual_sensitivity(state: InterviewState, share: float) -> dict:
         out[car] = {"current": current, "flip": flip, "change": change}
     out["sensitive"] = any(v["change"] is not None and v["change"] <= share for v in (out["thermal"], out["electric"]))
     return out
+
+
+def confidence_drivers(state: InterviewState) -> list[dict]:
+    """B3: i dati ancora incerti (non risposti, con intervallo) ordinati per quanto spostano Δ.
+
+    Per ognuno: escursione |Δ(max) − Δ(min)| e se ai due estremi il vincitore cambia.
+    """
+    rows = []
+    for key, r in sorted(state.ranges.items()):
+        if key in state.answered or r.max == r.min:
+            continue
+        try:
+            lo, hi = delta(state, {key: r.min}), delta(state, {key: r.max})
+        except ValueError:
+            continue
+        rows.append({"key": key, "swing": abs(hi - lo), "flips": (lo < 0) != (hi < 0)})
+    rows.sort(key=lambda x: -x["swing"])
+    return rows
+
+
+def confidence_explanation(state: InterviewState, conf: Optional[float], thresholds: Mapping[str, float],
+                           next_label: Optional[str] = None) -> str:
+    """B3: una frase su cosa rende alta la confidenza, o su cosa manca e quale domanda la alza di più."""
+    drivers = confidence_drivers(state)
+    if conf is None or not drivers:
+        return "Ancora nessuna incertezza dichiarata: i dati usati sono tutti fissati."
+    names = [_label(d["key"]) for d in drivers[:2]]
+    joined = " e ".join(names)
+    if conf >= thresholds["volta_high"]:
+        if not any(d["flips"] for d in drivers):
+            return (f"È alta perché nessun dato ancora incerto, nemmeno {joined}, basta da solo a cambiare il verdetto.")
+        return (f"È alta perché il verdetto cambia solo in pochi scenari: i dati incerti che pesano di più sono {joined}.")
+    text = f"Manca soprattutto {names[0]}: è il dato incerto che sposta di più il risultato."
+    if next_label:
+        text += f" La prossima domanda, su {next_label}, è quella che la alza di più."
+    return text

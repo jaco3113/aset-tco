@@ -255,6 +255,7 @@ experience:
   mc_samples:       {kind: stimato, territory: "generale", base: 1000, unit: "campioni", source: "Specifica v3 §9.5"}
   mc_seed:          {kind: stimato, territory: "generale", base: 1,    unit: "-",        source: "Specifica v3 §9.5: seme fisso per la riproducibilità"}
   robust_threshold: {kind: stimato, territory: "generale", base: 0.90, unit: "-",        source: "Specifica v3 §9.5: sopra, il verdetto è robusto e l'intervista si chiude"}
+  ready_hide_threshold: {kind: stimato, territory: "generale", base: 0.88, unit: "-", source: "Lista del 4/12/2026, B2: sotto questa confidenza il fumetto «Ho già la risposta per te» sparisce (isteresi rispetto a robust_threshold)"}
   volta_low:        {kind: stimato, territory: "generale", base: 0.35, unit: "-",        source: "Specifica v3 §9.5: sotto, Volta è incerto"}
   volta_high:       {kind: stimato, territory: "generale", base: 0.60, unit: "-",        source: "Specifica v3 §9.5: sopra, Volta è sicuro"}
   gap_surprise:     {kind: stimato, territory: "generale", base: 0.50, unit: "-",        source: "Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare)"}

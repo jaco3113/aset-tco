@@ -1,0 +1,90 @@
+// Controlli dell'interfaccia nel browser (lista del 4/12: B5, B8, G2, G3). Lanciato da tests/test_ui.py.
+const { chromium } = require("playwright");
+const BASE = process.argv[2];
+const FORBIDDEN = /(milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b/i;
+const out = { screens: {}, internal: [], errors: [] };
+
+async function texts(page, name) {
+  const t = await page.evaluate(() => document.body.innerText);
+  out.screens[name] = t.length;
+  const m = t.match(FORBIDDEN);
+  if (m) out.internal.push(`${name}: «${m[0]}»`);
+}
+
+async function clickChoice(page, label) {
+  await page.click(`#question button.choice:text-is("${label}")`);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  // 1. Movimento ridotto: nessuna animazione parte (B5, G3)
+  const rm = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  await rm.emulateMedia({ reducedMotion: "reduce" });
+  rm.on("pageerror", (e) => out.errors.push(e.message));
+  await rm.goto(`${BASE}/intervista`);
+  await rm.waitForTimeout(800);
+  out.reduced_running = await rm.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  await rm.close();
+
+  const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+  page.on("pageerror", (e) => out.errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && out.errors.push(m.text()));
+  await page.goto(`${BASE}/intervista`);
+  await page.waitForTimeout(800);
+  out.normal_running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  out.volta_conf_visible = await page.isVisible("#volta-conf");
+  await texts(page, "scommessa");
+
+  // 2. Tastiera: scommessa con Tab e Invio (G3)
+  await page.focus('#question button.choice[data-name="ev_wins"]');
+  await page.keyboard.press("Enter");
+  out.keyboard_choice = await page.getAttribute('#question button.choice[data-name="ev_wins"]', "aria-pressed");
+  await page.focus('#question button.choice[data-name="know"]');
+  await page.keyboard.press("Enter");
+  await page.focus('#question button.choice[data-name="formulas"]');
+  await page.keyboard.press("Enter");
+  await page.focus("#next");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(900);
+  out.after_keyboard = await page.textContent("#question h2");
+  out.suggested_bubble = await page.textContent("#bubble");
+  await texts(page, "auto");
+
+  // 3. Settimana guidata (B8)
+  await page.click("#next"); await page.waitForTimeout(900);
+  out.progress_bubble = await page.textContent("#progress-bubble");
+  out.km_conf = await page.textContent("#volta-conf-pct");
+  out.ready_hidden_at_km = await page.isHidden("#ready");
+  await page.click('[data-mode="guided"]'); await page.waitForTimeout(900);
+  out.week_rows = (await page.$$("#trips .trip")).length;
+  out.week_days = (await page.$$("#trips .day")).length;
+  await clickChoice(page, "Forse: allarga i km"); await page.waitForTimeout(900);
+  out.week_extra = await page.textContent("#chart-extra");
+  await texts(page, "settimana");
+
+  // 4. Resto della spina e verdetto
+  await page.click("#next"); await page.waitForTimeout(700);          // parcheggio (strade saltate)
+  out.after_week = await page.textContent("#question h2");
+  await clickChoice(page, "Box o posto auto privato"); await page.click("#next"); await page.waitForTimeout(700);
+  await page.click('#question button.choice.unknown'); await page.click("#next"); await page.waitForTimeout(700);
+  await clickChoice(page, "5 anni"); await texts(page, "anni");
+  await page.click("#next"); await page.waitForTimeout(1200);
+  for (let i = 0; i < 4 && !(await page.textContent("#question h2")).includes("Ribalta"); i++) {
+    const unknown = await page.$("#question button.choice.unknown");
+    if (unknown) await unknown.click();
+    await texts(page, `dettagli ${i + 1}`);
+    if (!(await page.isHidden("#ready"))) { out.ready_seen = true; await page.click("#ready-go"); await page.waitForTimeout(1200); break; }
+    await page.click("#next"); await page.waitForTimeout(1200);
+  }
+  out.verdict_h2 = await page.textContent("#question h2");
+  await texts(page, "verdetto");
+  await page.click("#next"); await page.waitForTimeout(1200);
+  await texts(page, "finale");
+
+  for (const path of ["/", "/metodologia", "/come-e-calcolato"]) {
+    await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);
+    await texts(page, path);
+  }
+  await browser.close();
+  console.log(JSON.stringify(out));
+})().catch((e) => { console.log(JSON.stringify({ fatal: e.message, ...out })); process.exit(0); });

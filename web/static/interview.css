@@ -166,3 +166,26 @@
   .conf-bar span { transition: none; }
 }
 @media (max-width: 900px) { .side { max-height: none; overflow: visible; } .why-cols { grid-template-columns: 1fr; } }
+
+/* ── Lista del 4/12: confidenza vicino a Volta, fumetti (B1, B2, B4) ─────────── */
+.volta-side { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; }
+.volta-conf { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.volta-conf-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.volta-conf-head strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.volta-conf .conf-bar { margin: 6px 0; }
+.volta-conf .note { margin: 0; font-size: 12.5px; }
+.progress-bubble { margin: 0; align-self: flex-start; background: rgba(59,130,246,.12); color: #BFDBFE; border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; font-weight: 600; }
+.ready-bubble { border: 1px solid var(--sage); background: rgba(59,130,246,.10); border-radius: 14px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px; animation: pop .3s ease; }
+.ready-bubble p { margin: 0; }
+@keyframes pop { from { transform: scale(.96); opacity: 0; } }
+/* B5 livello A: respiro e inclinazione sull'immagine intera (ali e coda separate richiedono immagini a parte) */
+.volta { animation: breathe 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.volta.tilt { animation: tilt .45s ease; }
+@keyframes breathe { 50% { transform: translateY(-3px) scaleY(1.015); } }
+@keyframes tilt { 30% { transform: rotate(-4deg); } 70% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .volta, .volta.tilt, .volta.surprise, .ready-bubble { animation: none !important; transition: none !important; }
+}
+.ready-bubble[hidden], .progress-bubble[hidden] { display: none; }

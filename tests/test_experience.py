@@ -190,3 +190,19 @@ def test_residual_sensitivity(state):
     assert out["sensitive"] is False
     assert residual_sensitivity(state, 0.40)["sensitive"] is True
     assert delta(state, {"electric.residual_value": out["electric"]["flip"]}) == pytest.approx(0, abs=1e-6)
+
+
+def test_confidence_explanation(state):
+    from p5.experience import confidence_drivers, confidence_explanation
+    th = {"volta_high": 0.6}
+    fixed = InterviewState(values=state.values)
+    assert confidence_explanation(fixed, None, th).startswith("Ancora nessuna incertezza dichiarata")
+    wide = state.with_values()
+    from dataclasses import replace as _r
+    wide = _r(wide, ranges={"common.adt_km": Range(5000, 10250, 30000), "common.r": Range(0.0, 0.01, 0.011)})
+    drivers = confidence_drivers(wide)
+    assert drivers[0]["key"] == "common.adt_km" and drivers[0]["flips"] is True
+    low = confidence_explanation(wide, 0.4, th, next_label="la wallbox")
+    assert low.startswith("Manca soprattutto km annui") and "la wallbox" in low
+    high = confidence_explanation(wide, 0.95, th)
+    assert high.startswith("È alta") and "km annui" in high

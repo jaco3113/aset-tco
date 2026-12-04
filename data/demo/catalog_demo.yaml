@@ -47,6 +47,17 @@ vehicles:
     power_kw: 96
     wltp_l_100km: {low: 7.4, medium: 5.9, high: 5.1, extra_high: 6.4, combined: 6.1}
 
+  - id: test_suv_petrol
+    brand: Prova
+    model: SUV benzina
+    version: base
+    powertrain: ice_petrol
+    segment: C
+    body_type: suv
+    price: {list_eur: 26000, date: "2026-01-01", source: "inventato per l'esempio: pareggio vicino ai km tipici", caveat: null}
+    power_kw: 110
+    wltp_l_100km: {low: 10.7, medium: 8.6, high: 7.4, extra_high: 9.3, combined: 8.8}
+
   - id: test_bev_a
     brand: Prova
     model: Elettrica A

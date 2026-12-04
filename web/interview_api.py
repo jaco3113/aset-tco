@@ -17,6 +17,7 @@ from p5.experience import (
     bet_gap,
     confidence,
     confidence_display,
+    confidence_explanation,
     cumulative_cost,
     delta,
     export_story_json,
@@ -75,7 +76,37 @@ class InterviewIn(BaseModel):
 
 
 def _thresholds(params) -> dict:
-    return {k: params.value(f"experience.{k}") for k in ("volta_low", "volta_high", "gap_surprise", "robust_threshold")}
+    return {k: params.value(f"experience.{k}") for k in ("volta_low", "volta_high", "gap_surprise", "robust_threshold",
+                                                         "ready_hide_threshold")}
+
+
+ADAPTIVE_LABELS = {"wallbox": "la wallbox", "incentive": "l'incentivo", "work": "la ricarica al lavoro",
+                   "trips": "i viaggi lunghi", "pv": "il fotovoltaico"}
+
+
+def suggested_pair(catalog, params, profiles, borrowed) -> Optional[dict]:
+    """B7: la coppia termica–elettrica con il pareggio più vicino ai km tipici, senza risposte.
+
+    Così l'esempio non dà un verdetto scontato. Calcolata dal modello, non scritta a mano.
+    """
+    typical = float(profiles.data["uncertainty"]["adt_km"]["base"])
+    best = None
+    thermals = [e for e in catalog.entries if not e.is_electric]
+    electrics = [e for e in catalog.entries if e.is_electric]
+    for t in thermals:
+        for e in electrics:
+            try:
+                st = build_interview_state(t, e, {}, params, profiles, borrowed).state
+                tt, ee, cc = st.build()
+                be = breakeven(tt, ee, cc)
+            except (ValueError, MissingDataError):
+                continue
+            if be.d_star is None:
+                continue
+            gap = abs(be.d_star - typical)
+            if best is None or gap < best["gap_km"]:
+                best = {"thermal_id": t.id, "electric_id": e.id, "d_star": be.d_star, "typical_km": typical, "gap_km": gap}
+    return best
 
 
 def _monthly_temps(place: Optional[str]) -> Optional[list]:
@@ -110,6 +141,7 @@ def setup() -> dict:
         "borrowed_count": len(borrowed),
         "week_templates": yaml.safe_load((DATA / "week_templates.yaml").read_text(encoding="utf-8")),
         "weeks_per_year": params.value("experience.weeks_per_year"),
+        "suggested_pair": suggested_pair(catalog, params, profiles, set(borrowed)),
     }
 
 
@@ -147,8 +179,11 @@ def evaluate(body: InterviewIn) -> dict:
         mood = "sorpreso"
     prog = progress(body.progress_max, body.current_stage, conf, th["robust_threshold"])
     spine_done = all(k in body.answers for k in SPINE)
+    # anche a confidenza robusta si può continuare ad affinare (B2): la domanda successiva c'è sempre
     nxt = next_adaptive_question(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed)) \
-        if spine_done and conf < th["robust_threshold"] else None
+        if spine_done else None
+    conf_text = confidence_explanation(state, shown["value"] if shown else None, th,
+                                       ADAPTIVE_LABELS.get(nxt) if nxt else None)
     example = bool(built.example_keys)
 
     # ── Dati per i grafici (uno per domanda, §9.4) ──────────────────────────
@@ -221,7 +256,8 @@ def evaluate(body: InterviewIn) -> dict:
     out = {
         "summary": {"annual_thermal": annual_tco(thermal, common), "annual_electric": annual_tco(electric, common),
                     "delta": d, "winner": winner(d), "confidence": shown["value"] if shown else None,
-                    "confidence_example": bool(shown and shown["example"]), "d_star": be.d_star, "status": be.status,
+                    "confidence_example": bool(shown and shown["example"]), "confidence_text": conf_text,
+                    "d_star": be.d_star, "status": be.status,
                     "years": years, "km": common.adt_km},
         "explain": explain_items(state, built, params) if body.level >= 2 else None,
         "parameters": parameter_panel(state, built) if body.level >= 3 else None,
