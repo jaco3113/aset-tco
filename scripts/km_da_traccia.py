@@ -33,7 +33,7 @@ def main(argv=None):
     p = load_parameters(ROOT / "data" / "parameters.yaml")
     s = summarize_many([read_track(t) for t in a.tracce], urban_max=p.value("validation.speed_urban_max"),
                        highway_min=p.value("validation.speed_highway_min"), max_gap_s=p.value("validation.max_gap_s"),
-                       days=a.giorni)
+                       days=a.giorni, window_s=p.value("validation.speed_window_s"))
     print(f"| Grandezza | Valore |\n|---|---|")
     print(f"| km nelle tracce | {it(s['km'], 1)} |")
     print(f"| giorni rappresentati | {it(s['days'] or 0, 0)} |")

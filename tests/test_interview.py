@@ -245,3 +245,15 @@ def test_ui_flags_to_check_e4():
     r = client.post("/api/interview", json={**STORY_BODY, "story": False, "level": 3}).json()
     panel = {p["key"]: p for p in r["parameters"]}
     assert panel["common.maintenance_km_share"]["to_check"] is True
+
+
+def test_home_image_placeholder_until_provided(tmp_path, monkeypatch):
+    """8/12 punto 3: senza file la home mostra il segnaposto; con hero.* e alt.txt mostra l'immagine."""
+    import web.app as appmod
+    monkeypatch.setattr(appmod, "HOME_IMAGE_DIR", tmp_path)
+    assert client.get("/api/home-image").json() == {"src": None, "alt": ""}
+    (tmp_path / "hero.png").write_bytes(b"x")
+    (tmp_path / "alt.txt").write_text("Due auto in un parcheggio\n", encoding="utf-8")
+    assert client.get("/api/home-image").json() == {"src": "/images/home/hero.png", "alt": "Due auto in un parcheggio"}
+    html = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'id="hero-image"' in html and "volta_sicuro.png" not in html.split('id="hero-image"')[0][-400:]

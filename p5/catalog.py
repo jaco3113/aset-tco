@@ -30,8 +30,10 @@ IMAGE_FIELDS = ("image_file", "image_credit", "image_license")
 
 _NUMERIC_TECH = ("power_kw", "fuel_tank_l", "battery_usable_kwh", "mass_kg", "cd", "frontal_area_m2")
 _TOP_LEVEL = set(IDENTITY_FIELDS) | set(TECH_FIELDS) | set(QUALITY_FIELDS) | set(IMAGE_FIELDS) | {
-    "price", "wltp_l_100km", "wltp", "real_world_wh_km", "notes",
+    "price", "wltp_l_100km", "wltp", "real_world_wh_km", "notes", "kinds",
 }
+# Tipo del dato per gruppo di campi (richiesta dell'8/12, punto 5): misurato, dichiarato, stimato.
+KIND_GROUPS = ("price", "tech", "consumption")
 
 # Avvisi mostrati nell'interfaccia (§5.4).
 NOTE_COMBINED_ONLY = "consumo non distinto per tipo di strada"
@@ -184,6 +186,11 @@ def _validate(raw, index: int) -> CatalogEntry:
                 missing.append(f"wltp_l_100km.{f}")
         if raw.get("real_world_wh_km") is not None:
             raise ValueError(f"{where}: i consumi in Wh/km valgono solo per le elettriche")
+
+    kinds = _section(raw, "kinds", KIND_GROUPS, where)
+    for g, k in kinds.items():
+        if k is not None and k not in ("misurato", "dichiarato", "stimato"):
+            raise ValueError(f"{where}: kinds.{g} '{k}' non valido (misurato, dichiarato, stimato)")
 
     for f in QUALITY_FIELDS + IMAGE_FIELDS:
         if raw.get(f) in (None, "", []):

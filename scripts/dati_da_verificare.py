@@ -70,6 +70,20 @@ def rows():
     return base, out
 
 
+def catalog_section():
+    """Richiesta dell'8/12, punto 5: cosa manca nel catalogo delle auto (solo auto nuove)."""
+    from p5.catalog import load_catalog
+    cat = load_catalog(ROOT / "data" / "catalog.yaml")
+    lines = ["## Catalogo delle auto", ""]
+    if len(cat) == 0:
+        return lines + ["Il catalogo è vuoto: il sito usa auto di prova. Si compila con `scripts/importa_catalogo.py`",
+                        "a partire da un CSV (modello: `data/catalogo_modello.csv`), con fonte, data e tipo per ogni gruppo di valori.", ""]
+    lines += ["| Auto | Da verificare |", "|---|---|"]
+    for e in cat.entries:
+        lines.append(f"| `{e.id}` | {', '.join(e.missing) if e.missing else 'completa'} |")
+    return lines + [""]
+
+
 def fmt(v):
     if v is None:
         return "—"
@@ -98,6 +112,7 @@ def render():
         lines.append(f"| {i} | `{r['key']}` | {r['why']} | {fmt(r['effect'])} | {fmt(s.min)} | {fmt(s.base)} | {fmt(s.max)} "
                      f"| {s.kind or '—'} | {src} |")
     lines += ["", f"Totale: {len(table)} parametri.", ""]
+    lines += catalog_section()
     return "\n".join(lines)
 
 

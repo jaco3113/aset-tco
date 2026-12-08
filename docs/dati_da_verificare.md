@@ -25,7 +25,7 @@ valore residuo a 3 o 8 anni con un possesso di 5, o le settimane l'anno quando i
 | 13 | `category.residual_share_ice_3y` | valore d'esempio (manca il dato reale) | 0 | 0,48 | 0,55 | 0,62 | esempio | DATO DI PROVA INVENTATO |
 | 14 | `category.residual_share_ice_8y` | valore d'esempio (manca il dato reale) | 0 | 0,18 | 0,25 | 0,32 | esempio | DATO DI PROVA INVENTATO |
 | 15 | `experience.hot_factor` | fonte da verificare o ipotesi | 0 | 1 | 1,12 | 1,2 | stimato | Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia) |
-| 16 | `experience.km_underestimation` | fonte da verificare o ipotesi | 0 | 0 | 0 | 0,2 | stimato | Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo |
+| 16 | `experience.km_underestimation` | fonte da verificare o ipotesi | 0 | 0 | 0 | 0,2 | stimato | ipotesi: base 0 finché la validazione non è chiusa. Validazione del gruppo 5-6/12/2026 (4 tracce, 281 km): GPS contro cruscotto da -0,5% a +1,6% per traccia; fino al 28% per giornata, ma per registrazioni non avviate, non per errore del GPS: nessun numero unico. Il max 0,2 (proposta dell'agente) allarga solo l'intervallo |
 | 17 | `experience.weeks_per_year` | fonte da verificare o ipotesi | 0 | 44 | 48 | 52 | stimato | Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare) |
 | 18 | `experience.gap_surprise` | fonte da verificare o ipotesi | — | — | 0,5 | — | stimato | Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare) |
 | 19 | `experience.km_reference_it` | manca il valore | — | — | — | — | dichiarato | da compilare: percorrenza media annua di un'auto privata in Italia, fonte da trovare e verificare (richiesta del gruppo dell'8/12: segno di riferimento sul selettore dei km) |
@@ -34,5 +34,11 @@ valore residuo a 3 o 8 anni con un possesso di 5, o le settimane l'anno quando i
 | 22 | `validation.max_gap_s` | fonte da verificare o ipotesi | — | — | 300 | — | stimato | ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta |
 | 23 | `validation.speed_highway_min` | fonte da verificare o ipotesi | — | — | 110 | — | stimato | ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce |
 | 24 | `validation.speed_urban_max` | fonte da verificare o ipotesi | — | — | 50 | — | stimato | ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce |
+| 25 | `validation.speed_window_s` | fonte da verificare o ipotesi | — | — | 15 | — | stimato | Validazione del gruppo, tracce Fuelio del 5-6/12/2026: velocità media su finestre di 15 s, perché il singolo punto ha picchi fino a 270 km/h dovuti ai tempi registrati; ipotesi da validare |
 
-Totale: 24 parametri.
+Totale: 25 parametri.
+
+## Catalogo delle auto
+
+Il catalogo è vuoto: il sito usa auto di prova. Si compila con `scripts/importa_catalogo.py`
+a partire da un CSV (modello: `data/catalogo_modello.csv`), con fonte, data e tipo per ogni gruppo di valori.

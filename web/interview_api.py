@@ -151,6 +151,26 @@ def _pct(v) -> str:
     return f"{v * 100:.0f}%".replace(".", ",")
 
 
+def _pct1(v) -> str:
+    return f"{v * 100:+.1f}%".replace(".", ",")
+
+
+def validation_limit(params) -> dict:
+    """Richiesta dell'8/12, punto 8: soglie di velocità provvisorie ed esito della settimana con le tracce GPS."""
+    v = yaml.safe_load((DATA / "validazione.yaml").read_text(encoding="utf-8"))
+    lo, hi = params.value("validation.speed_urban_max"), params.value("validation.speed_highway_min")
+    win = params.value("validation.speed_window_s")
+    errs = sorted(x["error"] for x in v["gps_vs_dashboard"])
+    shares = {x["threshold_kmh"]: x["share"] for x in v["highway_share_by_threshold"]}
+    share_txt = " e ".join(f"{_pct(sh)} con soglia {t:.0f} km/h" for t, sh in sorted(shares.items()))
+    return {"title": "Tracce GPS e tipi di strada: soglie provvisorie",
+            "text": f"Nelle tracce i km sono divisi per tipo di strada con la velocità media su finestre di {win:.0f} secondi: "
+                    f"città fino a {lo:.0f} km/h, autostrada oltre {hi:.0f} km/h. Sono soglie provvisorie e contano molto: "
+                    f"nelle tracce del gruppo ({v['tracks']} tracce, {v['km_total']} km) la quota di autostrada è {share_txt}. "
+                    f"Il GPS è preciso (da {_pct1(errs[0])} a {_pct1(errs[-1])} rispetto al cruscotto); i km mancanti nascono "
+                    "dalle registrazioni non avviate, quindi la sottostima dei km resta 0 finché la validazione non è chiusa."}
+
+
 def declared_limits(params, borrowed) -> list[dict]:
     """E1: limiti dichiarati del modello, con i valori presi da parameters.yaml (nessun numero scritto qui)."""
     w, q, km_ref = params.spec("experience.weeks_per_year"), params.spec("category.maintenance_km_share"), params.spec("category.maintenance_km_ref")
@@ -171,6 +191,7 @@ def declared_limits(params, borrowed) -> list[dict]:
          "text": f"La quota della manutenzione che cresce con i km (q) vale {_pct(q.base)}, tra {_pct(q.min)} e {_pct(q.max)}, "
                  f"e i km a cui si riferisce la media annua sono {_km(km_ref.base)} (tra {_km(km_ref.min)} e {_km(km_ref.max)}). "
                  "Sono valori provvisori da decidere dal gruppo."},
+        validation_limit(params),
         {"title": "Valori provvisori",
          "text": (f"{n_example} parametri non hanno ancora un dato reale e usano un valore provvisorio, segnato «provvisorio» nella tabella. "
                   "Anche il catalogo delle auto è di prova finché non viene compilato.") if n_example else

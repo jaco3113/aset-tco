@@ -81,22 +81,37 @@ def road_class(speed_kmh: float, urban_max: float, highway_min: float) -> str:
 
 
 def summarize(points: Sequence[Point], urban_max: float, highway_min: float, max_gap_s: float,
-              days: Optional[float] = None) -> dict:
+              days: Optional[float] = None, window_s: float = 0.0) -> dict:
     """km totali e per tipo di strada; i tratti con una pausa più lunga di `max_gap_s` non si contano.
 
+    La velocità per decidere il tipo di strada è la media su finestre di almeno `window_s` secondi
+    (validazione del 5–6/12: il singolo punto ha picchi fino a 270 km/h dovuti ai tempi registrati).
+    Con `window_s` = 0 si usa ogni tratto tra due punti.
     `days` è il numero di giorni che la traccia rappresenta (per l'estensione all'anno); se manca si usa
     l'intervallo tra il primo e l'ultimo punto, arrotondato per eccesso al giorno.
     """
     pts = sorted(points, key=lambda p: p.t)
     km = {"urban": 0.0, "extra": 0.0, "highway": 0.0}
     skipped = 0
+    acc_d = acc_t = 0.0
+
+    def flush():
+        nonlocal acc_d, acc_t
+        if acc_t > 0:
+            km[road_class(acc_d / (acc_t / 3600), urban_max, highway_min)] += acc_d
+        acc_d = acc_t = 0.0
+
     for a, b in zip(pts, pts[1:]):
         dt = b.t - a.t
         if dt <= 0 or dt > max_gap_s:
             skipped += 1
+            flush()                       # una sosta chiude la finestra
             continue
-        d = haversine_km(a, b)
-        km[road_class(d / (dt / 3600), urban_max, highway_min)] += d
+        acc_d += haversine_km(a, b)
+        acc_t += dt
+        if acc_t >= window_s:
+            flush()
+    flush()
     total = sum(km.values())
     if days is None and len(pts) >= 2:
         days = max(1.0, math.ceil((pts[-1].t - pts[0].t) / 86400))

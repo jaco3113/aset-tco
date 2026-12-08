@@ -1,0 +1,26 @@
+# Validazione con le tracce GPS del gruppo (richiesta dell'8/12, punto 8).
+# Dati come comunicati dal gruppo; nessun valore ricalcolato qui. Le tracce restano ai membri del gruppo.
+source: "Validazione del gruppo P5: 4 tracce GPS (app Fuelio) e 3 foto del cruscotto abbinate per orario"
+date: "2026-12-05/2026-12-06"
+tracks: 4
+km_total: 281
+days: 2
+gps_vs_dashboard:            # solo dove il confronto è pulito; scarto = (GPS − cruscotto) / cruscotto
+  - {gps_km: 38.4, dashboard_km: 38.6, error: -0.005}
+  - {gps_km: 110.9, dashboard_km: 109.1, error: 0.016}
+gps_precision: 0.02          # circa ±2%
+coverage:                    # quota dei km della giornata registrata dal logger
+  - {day: "2026-12-05", dashboard_partial_km: 91.6, tracked_km: 66.2, note: "copertura circa 72%: logger non avviato a ogni partenza"}
+  - {day: "2026-12-06", missing_km: 10, note: "circa 10 km mancanti tra le due tracce, stima da coordinate"}
+dashboard_consumption:       # letto sul cruscotto della termica
+  - {l_100km: 5.0, avg_speed_kmh: 48}
+  - {l_100km: 5.8, avg_speed_kmh: 75, note: "quasi metà dei km oltre 110 km/h"}
+highway_share_by_threshold:  # quota «autostrada» delle tracce al variare della soglia (finestre di 15 s)
+  - {threshold_kmh: 90, share: 0.54}
+  - {threshold_kmh: 110, share: 0.34}
+simulated_vs_gps: null       # scarto = (sim − GPS) / GPS: si calcola quando il gruppo consegna la descrizione fatta
+                             # prima della settimana e l'output del sito. Fino ad allora nessun numero.
+protocol:
+  - "Foto dell'odometro all'inizio e alla fine di ogni giornata."
+  - "Logger acceso a ogni partenza, anche per i tragitti brevi."
+  - "Descrivere la settimana nel sito prima di guardare le tracce e salvare l'output."

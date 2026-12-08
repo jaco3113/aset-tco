@@ -74,3 +74,42 @@ def test_km_underestimation_stays_hypothesis_f3():
     filled = [l for l in rows if l.replace("|", "").strip()]
     if not filled:
         assert spec.base == 0 and needs_check(spec.source)
+
+
+def test_window_smooths_timestamp_spikes():
+    """8/12 punto 8: tempi irregolari (1 s e 9 s) con 75 m per tratto danno 270 km/h e 30 km/h punto per punto;
+    sulla finestra di 15 s la media è 150 m in 10 s ≈ 54 km/h, cioè extraurbano, per tutti i km."""
+    step = 0.075 / ONE_DEG_KM                                    # 75 m in gradi di latitudine
+    t, pts = 0, [Point(0, 45, 9)]
+    for i in range(30):
+        t += 1 if i % 2 == 0 else 9
+        pts.append(Point(t, 45 + (i + 1) * step, 9))
+    assert 0.075 / (1 / 3600) == pytest.approx(270)               # il picco del singolo punto
+    raw = summarize(pts, urban_max=50, highway_min=110, max_gap_s=300, days=1)
+    assert raw["km_by_road"]["highway"] > 0 and raw["km_by_road"]["urban"] > 0
+    win = summarize(pts, urban_max=50, highway_min=110, max_gap_s=300, days=1, window_s=15)
+    assert win["km_by_road"]["extra"] == pytest.approx(30 * 0.075, rel=1e-6)
+    assert win["km_by_road"]["highway"] == 0 and win["km_by_road"]["urban"] == 0
+    assert win["km"] == pytest.approx(raw["km"], rel=1e-12)           # i km totali non cambiano
+
+
+def test_window_parameter_declared():
+    from pathlib import Path
+    from p5.parameters import load_parameters, needs_check
+    p = load_parameters(Path(__file__).resolve().parents[1] / "data" / "parameters.yaml")
+    spec = p.spec("validation.speed_window_s")
+    assert spec.base == 15 and needs_check(spec.source)
+    assert p.value("validation.speed_urban_max") == 50 and p.value("validation.speed_highway_min") == 110
+
+
+def test_validation_week_recorded_without_inventing_f8():
+    """8/12 punto 8: esito della settimana salvato com'è; nessuno scarto simulato–GPS finché mancano i dati."""
+    from pathlib import Path
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    v = yaml.safe_load((root / "data" / "validazione.yaml").read_text(encoding="utf-8"))
+    assert v["simulated_vs_gps"] is None
+    for x in v["gps_vs_dashboard"]:
+        assert x["error"] == pytest.approx((x["gps_km"] - x["dashboard_km"]) / x["dashboard_km"], abs=0.0006)
+    assert v["coverage"][0]["tracked_km"] / v["coverage"][0]["dashboard_partial_km"] == pytest.approx(0.72, abs=0.005)
+    assert any("odometro" in p for p in v["protocol"]) and any("partenza" in p for p in v["protocol"])

@@ -21,8 +21,9 @@ python -m pip install -r requirements.txt        # sito, test e strumenti
 python -m uvicorn web.app:app --reload --port 8000
 ```
 
-Poi apri http://localhost:8000: la home, `/intervista` (Volta), `/come-e-calcolato` (il racconto, dopo
-l'intervista) e `/metodologia` (formule, ipotesi, limiti e tabella dei parametri).
+Poi apri http://localhost:8000: la home, `/intervista` (Volta, il percorso principale), `/come-e-calcolato`
+(il racconto con le formule, dopo l'intervista), `/metodologia` (formule, ipotesi, limiti e tabella dei parametri)
+ed `/esperto` (il calcolatore con tutti i dati, aperto dalla modalità esperto dell'intervista).
 
 ## Test
 
@@ -40,6 +41,8 @@ python scripts/dati_da_verificare.py          # docs/dati_da_verificare.md, ordi
 python scripts/bibliografia.py                # docs/bibliografia.md dalle fonti dei file dei dati
 python scripts/tempo_montecarlo.py            # tempi del Monte Carlo (N = 1000) e dell'intervista
 python scripts/km_da_traccia.py traccia.gpx   # km e quote di strada da una traccia GPX o CSV (validazione)
+python scripts/importa_catalogo.py --modello  # data/catalogo_modello.csv: le colonne del catalogo
+python scripts/importa_catalogo.py auto.csv   # controlla il CSV e scrive data/catalog.yaml
 ```
 
 Per **rigenerare la regressione** dopo una modifica voluta del modello: rilancia `python scripts/verifica_modello.py`

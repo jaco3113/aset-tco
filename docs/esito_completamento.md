@@ -102,3 +102,35 @@ Valori provvisori in uso, ognuno segnato «ipotesi» o «da verificare» nel sit
 | Soglie di velocità per le tracce | città ≤ 50 km/h, autostrada > 110 km/h | `validation.*`, nuove, ipotesi |
 | Soglia del residuo che conta | 25% | `experience.residual_sensitive_share` |
 | Unione in `main` per pubblicare su Render | — | ramo `claude/funny-sagan-1mmlx6` |
+
+---
+
+# Modifiche richieste dal gruppo (8 dicembre 2026)
+
+Sul ramo `claude/funny-sagan-1mmlx6`; **non ancora unite in `main`**, quindi non ancora su Render.
+Ultima esecuzione: tutti i test passati (1 saltato: il catalogo vero, vuoto); `verifica_modello.py --check` →
+nessuna differenza. Nessun numero del modello è cambiato per i punti 1, 2, 3, 6 e 7.
+
+| Punto | Stato | Prova |
+|---|---|---|
+| 1 Formule e unità nella pagina a scroll | fatto | KaTeX 0.16.11 nel repository (nessun CDN); `p5/formulas.py`: 15 formule, ogni simbolo con significato e unità, e per ogni passo cosa entra, cosa esce e perché. `tests/test_formulas.py` valuta ogni formula con i nomi del codice e la confronta con la funzione del modello; `test_story_formulas_rendered_locally` controlla nel browser che siano disegnate e che nessuna richiesta esca dal sito |
+| 2 Selettore dei km | fatto | valore grande con unità («23.500 km/anno»), cursore e traccia più visibili, estremi etichettati, segno del profilo tipo. `test_km_slider_value_enters_calculation` (il valore scelto è `adt_km` del calcolo), `test_km_slider_on_phone` (375 px, nessuna sovrapposizione). **Segno «media italiana»: manca una fonte**, il parametro `experience.km_reference_it` è vuoto e il segno compare quando sarà compilato |
+| 3 Immagine della home | segnaposto | Volta tolto dalla home; riquadro neutro finché il gruppo non mette `hero.*` in `data/images/home/` (istruzioni in `LEGGIMI.md`); il sito lo mostra da solo (`/api/home-image`, `test_home_image_placeholder_until_provided`). **Del gruppo: il file e, in `CREDITS.md`, autore o strumento, prompt e data** |
+| 4 Solo la modalità con Volta | fatto | «volta» nel codice è l'intervista (`/intervista`): la home porta lì; il calcolatore con tutti i dati è in `/esperto`, raggiungibile dal pulsante «Calcolatore dettagliato» della modalità esperto. Nessun parametro cancellato. `test_only_volta_on_home`; l'intervista completa resta provata da `tests/ui_check.js` |
+| 5 Catalogo con auto reali | strumento fatto, **dati del gruppo** | `scripts/importa_catalogo.py` e `p5/catalog_import.py`: un CSV con le colonne del catalogo (modello in `data/catalogo_modello.csv`), fonte, data e tipo per prezzo, dati tecnici e consumi, validato con le regole del sito (`tests/test_catalog_import.py`). Le celle vuote finiscono in `docs/dati_da_verificare.md`. Le auto vere non sono state inserite: servono fonti con licenza verificata, scelte dal gruppo |
+| 6 Grafici più curati | fatto | `web/static/chart_theme.js`: una palette, un carattere, tooltip e titoli degli assi con le unità in home esperto, intervista e pagina a scroll. `test_charts_use_one_palette`; i test numerici non sono cambiati |
+| 7 Barra di confidenza spiegata | fatto | frase «Conviene … nel X% degli scenari che considero plausibili» sotto la barra; riquadro «Come si calcola» (1000 scenari, dati risposti fissi, triangolare, quota con lo stesso verdetto, soglia 90%); aspetto diverso da avanzamento (segmenti blu in alto, con etichetta) e km (cursore dentro la domanda). Logica invariata. `test_confidence_explained` |
+| 8 Settimana simulata e tracce GPS | fatto per quanto possibile | `data/validazione.yaml` con l'esito del 5–6/12; `km_underestimation` resta 0 con la fonte che spiega perché non c'è un numero unico; protocollo (odometro, logger) in `docs/validazione/confronto_km.md`; velocità su finestre di 15 s (`validation.speed_window_s`, `test_window_smooths_timestamp_spikes`); soglie 50/110 km/h dichiarate in Metodologia con le quote 54%/34%. **Scarto simulato–GPS: nessun numero finché il gruppo non consegna descrizione e output** |
+
+Testo interno: la parola «esempio» non compare più nel sito; i valori provvisori sono segnati «provvisorio».
+Il controllo delle schermate vieta anche nomi di file (`.yaml`, `.py`, `.json`).
+
+## Da confermare con il gruppo
+
+- Etichetta «provvisorio» al posto di «esempio» per i valori senza dato reale (la regola chiede di dichiararli, la
+  «definizione di fatto» di non mostrare la parola «esempio»).
+- Fonte per la percorrenza media italiana (segno sul selettore dei km).
+- Immagine della home e suoi crediti.
+- Auto del catalogo, con fonti e licenze.
+- Soglie di velocità 50/110 km/h e finestra di 15 s.
+- Unione del ramo in `main` per pubblicare su Render.

@@ -20,6 +20,14 @@
   <script src="/static/vendor/chart.umd.min.js" defer></script>
   <script src="/static/chart_theme.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => fetch("/api/home-image").then((r) => r.json()).then((d) => {
+      if (!d.src) return;
+      const box = document.getElementById("hero-image");
+      const img = new Image(); img.src = d.src; img.alt = d.alt || "";
+      box.replaceChildren(img); box.classList.remove("hero-placeholder"); box.removeAttribute("aria-hidden");
+    }).catch(() => {}));
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -65,7 +73,8 @@
           </div>
         </div>
         <div class="hero-card">
-          <div class="hero-visual volta"><img src="/images/volta/volta_sicuro.png" alt="Volta, lo scricciolo azzurro che ti guida nel confronto" width="460" height="645"></div>
+          <!-- Immagine della home fornita dal gruppo: finché non c'è, segnaposto neutro (richiesta dell'8/12, punto 3) -->
+          <div class="hero-visual hero-placeholder" id="hero-image" aria-hidden="true"></div>
           <ul class="checks">
             <li>TCO nominale, attualizzato e costo per km</li>
             <li>Annualità equivalente e costi personalizzabili</li>

@@ -195,6 +195,24 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+HOME_IMAGE_DIR = IMAGES / "home"
+HOME_IMAGE_NAMES = ("hero.webp", "hero.jpg", "hero.jpeg", "hero.png")
+
+
+@app.get("/api/home-image", include_in_schema=False)
+def home_image() -> dict:
+    """Immagine della home (richiesta dell'8/12, punto 3): il primo file hero.* in data/images/home, se c'è.
+
+    Il testo alternativo sta in data/images/home/alt.txt. Senza file la home mostra un segnaposto neutro.
+    """
+    for name in HOME_IMAGE_NAMES:
+        if (HOME_IMAGE_DIR / name).is_file():
+            alt_file = HOME_IMAGE_DIR / "alt.txt"
+            alt = alt_file.read_text(encoding="utf-8").strip() if alt_file.is_file() else ""
+            return {"src": f"/images/home/{name}", "alt": alt}
+    return {"src": None, "alt": ""}
+
+
 @app.get("/esperto", include_in_schema=False)
 def expert_page() -> FileResponse:
     """Calcolatore con tutti i dati: modalità esperto, aperta solo su richiesta (richiesta del gruppo dell'8/12)."""

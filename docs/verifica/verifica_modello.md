@@ -1,6 +1,6 @@
 # Verifica dei numeri del sito
 
-Generato da `scripts/verifica_modello.py` il 2026-12-04. Tolleranza 1%. I numeri sono inventati (specifica v4, §14.1) e servono solo alla verifica.
+Generato da `scripts/verifica_modello.py` il 2026-12-08. Tolleranza 1%. I numeri sono inventati (specifica v4, §14.1) e servono solo alla verifica.
 
 Colonne: **atteso** è il valore della specifica o del piano di lavoro; **ricalcolo** è l'aritmetica scritta per esteso nello script, senza usare il codice del sito; **sito** è il valore del codice del sito. Lo scostamento è quello del sito rispetto all'atteso. Il ricalcolo non sostituisce il calcolo a mano del gruppo: serve a vedere se il codice e le formule scritte coincidono.
 
@@ -41,22 +41,24 @@ Note:
 
 ## Test automatici
 
-244 test: 243 passati, 0 falliti, 1 saltati.
+276 test: 275 passati, 0 falliti, 1 saltati.
 
 | File | Passati | Falliti | Saltati |
 |---|---|---|---|
 | `tests/test_analysis.py` | 9 | 0 | 0 |
 | `tests/test_catalog.py` | 12 | 0 | 1 |
+| `tests/test_catalog_import.py` | 9 | 0 | 0 |
 | `tests/test_configurator.py` | 10 | 0 | 0 |
-| `tests/test_contrast.py` | 38 | 0 | 0 |
+| `tests/test_contrast.py` | 39 | 0 | 0 |
 | `tests/test_equivalenza.py` | 6 | 0 | 0 |
 | `tests/test_experience.py` | 21 | 0 | 0 |
-| `tests/test_interview.py` | 21 | 0 | 0 |
+| `tests/test_formulas.py` | 13 | 0 | 0 |
+| `tests/test_interview.py` | 22 | 0 | 0 |
 | `tests/test_model.py` | 56 | 0 | 0 |
 | `tests/test_parameters.py` | 10 | 0 | 0 |
 | `tests/test_site_model.py` | 17 | 0 | 0 |
-| `tests/test_tracks.py` | 6 | 0 | 0 |
-| `tests/test_ui.py` | 8 | 0 | 0 |
+| `tests/test_tracks.py` | 9 | 0 | 0 |
+| `tests/test_ui.py` | 13 | 0 | 0 |
 | `tests/test_verifica.py` | 5 | 0 | 0 |
 | `tests/test_volta_logic.py` | 5 | 0 | 0 |
 | `tests/test_web.py` | 11 | 0 | 0 |

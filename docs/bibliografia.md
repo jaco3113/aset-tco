@@ -4,7 +4,7 @@ Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei
 non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
 manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 
-## Fonti esterne (24)
+## Fonti esterne (25)
 
 - ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
 - ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
@@ -21,6 +21,7 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - Survey Sicurauto 2019 via AutoScout24.it, media elettrico (consultata: 2026-05-11). Usata per: `category.maintenance_annual_ref_bev`.
 - Survey Sicurauto 2019 via AutoScout24.it, media termico (benzina e diesel insieme) (consultata: 2026-05-11). Usata per: `category.maintenance_annual_ref_ice`.
 - TCS (Svizzera) / Green NCAP, 26 auto elettriche testate 2022-2025, comunicato 'perdita di carica' (consultata: 2025-12-09). Usata per: `common.eta_home`.
+- Validazione del gruppo, tracce Fuelio del 5-6/12/2026: velocità media su finestre di 15 s, perché il singolo punto ha picchi fino a 270 km/h dovuti ai tempi registrati; ipotesi da validare. Usata per: `validation.speed_window_s`.
 - assicurazione.it. Usata per: `territorio: insurance.values[1]`.
 - auto.it, 'Ricarica domestica elettrica: quanto costa davvero' (stima indicativa di mercato, apparecchio + installazione, IVA esclusa) (consultata: 2026-05-14). Usata per: `category.wallbox_cost`.
 - carVertical via Sicurauto.it, dati richieste storico veicolo di clienti italiani (campione non indicato) (consultata: 2023-11-16). Usata per: `category.residual_share_bev_5y`, `category.residual_share_ice_5y`.
@@ -47,7 +48,6 @@ Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non
 - Specifica v3 §9.5: sopra, Volta è sicuro. Usata per: `experience.volta_high`.
 - Specifica v3 §9.5: sopra, il verdetto è robusto e l'intervista si chiude. Usata per: `experience.robust_threshold`.
 - Specifica v3 §9.5: sotto, Volta è incerto. Usata per: `experience.volta_low`.
-- Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo. Usata per: `experience.km_underestimation`.
 - Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare). Usata per: `experience.weeks_per_year`.
 - da compilare (consultata: 2026-03-02). Usata per: `category.insurance_bev`, `category.registration_cost`, `category.residual_share_bev_3y`, `category.residual_share_bev_8y`, `category.residual_share_ice_3y`, `category.residual_share_ice_8y` e altri 3.
 - da compilare: la tabella ACI per potenza è in data/territory.yaml. Usata per: `category.road_tax_ice`.
@@ -56,6 +56,7 @@ Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non
 - da compilare: scelta di modello (consultata: 2026-11-03). Usata per: `common.r`.
 - ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente. Usata per: `category.maintenance_km_ref`.
 - ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare). Usata per: `experience.residual_sensitive_share`.
+- ipotesi: base 0 finché la validazione non è chiusa. Validazione del gruppo 5-6/12/2026 (4 tracce, 281 km): GPS contro cruscotto da -0,5% a +1,6% per traccia; fino al 28% per giornata, ma per registrazioni non avviate, non per errore del GPS: nessun numero unico. Il max 0,2 (proposta dell'agente) allarga solo l'intervallo. Usata per: `experience.km_underestimation`.
 - ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta. Usata per: `validation.max_gap_s`.
 - ipotesi: quota della manutenzione che cresce con i km, valore provvisorio da decidere dal gruppo. Usata per: `category.maintenance_km_share`.
 - ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce. Usata per: `validation.speed_urban_max`.

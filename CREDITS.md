@@ -5,6 +5,7 @@
 | Componente | Uso | Licenza | Dove |
 |---|---|---|---|
 | [Chart.js](https://www.chartjs.org) 4.4.1, © 2023 Chart.js Contributors | grafici del sito | MIT | `web/static/vendor/` (copia locale) |
+| [KaTeX](https://katex.org) 0.16.11, © Khan Academy and other contributors | formule della pagina «Come è stato calcolato» | MIT | `web/static/vendor/katex/` (copia locale, con i caratteri) |
 | [FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://www.uvicorn.org), [Pydantic](https://docs.pydantic.dev) | server del sito | MIT / BSD-3-Clause | dipendenze in `requirements*.txt` |
 | [PyYAML](https://pyyaml.org) | lettura dei file dei dati | MIT | dipendenza |
 | [pytest](https://pytest.org), [HTTPX](https://www.python-httpx.org) | test | MIT / BSD-3-Clause | dipendenze di sviluppo |
@@ -21,6 +22,7 @@ Il sito li carica da `fonts.googleapis.com`.
 | File | Contenuto | Autore | Licenza |
 |---|---|---|---|
 | `data/images/volta/volta_*.png` (5 file) | la mascotte Volta nei cinque umori | **da completare dal gruppo** | **da completare** |
+| `data/images/home/hero.*` | immagine della home | **da fornire dal gruppo**: finché manca, la home mostra un riquadro neutro | se generata con un'AI: strumento, prompt e data |
 
 Le foto delle auto, quando ci saranno, vanno elencate in `data/images/CREDITS.md` con file, autore, licenza e fonte.
 
