@@ -406,6 +406,13 @@ def parameter_panel(state, built) -> list:
     return rows
 
 
+@router.get("/formulas")
+def formulas() -> dict:
+    """Formule della pagina a scroll, con simboli e unità (richiesta dell'8/12, punto 1)."""
+    from p5.formulas import as_dict
+    return as_dict()
+
+
 @router.get("/methodology")
 def methodology() -> dict:
     """Pagina Metodologia e fonti: formule, ipotesi, tutti i parametri con la fonte (§9.11, livello 3)."""

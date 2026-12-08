@@ -7,7 +7,7 @@ const eur = (v, d = 0) => (v == null ? "—" : `${nf(d).format(v)} €`);
 const km = (v) => (v == null ? "—" : nf(0).format(v));
 const pct = (v) => `${nf(0).format(v * 100)}%`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const CT = "#C9D6EA", GRID = "rgba(201, 214, 234, 0.10)", T_COLOR = "#94A3B8", E_COLOR = "#3B82F6";
+const CT = P5Theme.text, GRID = P5Theme.grid, T_COLOR = P5Theme.thermal, E_COLOR = P5Theme.electric;
 const SESSION_KEY = "p5_interview";
 // §9.13: con «riduci movimento» nessuna animazione parte, si mostra solo il risultato finale.
 const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -708,7 +708,7 @@ const TITLES = {
   final: ["Costo cumulato nel tempo", "La stessa gara, come grafico."],
 };
 
-function chartConfig() {
+function chartConfigRaw() {
   const r = S.result;
   const base = { responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
     plugins: { legend: { labels: { color: CT, boxWidth: 12, boxHeight: 12 } } },
@@ -717,8 +717,8 @@ function chartConfig() {
   const c = r.charts;
   switch (S.step) {
     case "auto": return { type: "bar", data: { labels: ["Termica", "Elettrica"], datasets: [
-      { label: "Prezzo di listino", data: [c.auto.thermal.price, c.auto.electric.price], backgroundColor: "#1D4ED8" },
-      { label: `Valore dopo ${c.auto.years} anni`, data: [c.auto.thermal.residual, c.auto.electric.residual], backgroundColor: "#93C5FD" }] },
+      { label: "Prezzo di listino", data: [c.auto.thermal.price, c.auto.electric.price], backgroundColor: P5Theme.electricDark },
+      { label: `Valore dopo ${c.auto.years} anni`, data: [c.auto.thermal.residual, c.auto.electric.residual], backgroundColor: P5Theme.electricSoft }] },
       options: euroY(base), example: c.auto.example };
     case "km": {
       if (S.kmMode === "guided" && c.week) {
@@ -736,7 +736,7 @@ function chartConfig() {
       return { type: "scatter", data: { datasets: [
         { label: "Termica", data: c.km.km.map((k, i) => ({ x: k, y: c.km.thermal[i] })), showLine: true, borderColor: T_COLOR, backgroundColor: T_COLOR, pointRadius: 0, borderWidth: 2.5 },
         { label: "Elettrica", data: c.km.km.map((k, i) => ({ x: k, y: c.km.electric[i] })), showLine: true, borderColor: E_COLOR, backgroundColor: E_COLOR, pointRadius: 0, borderWidth: 2.5 },
-        { label: "Tu sei qui", data: [{ x: c.km.user_km, y: at(c.km.thermal) }, { x: c.km.user_km, y: at(c.km.electric) }], backgroundColor: "#FBBF24", pointRadius: 6 }] },
+        { label: "Tu sei qui", data: [{ x: c.km.user_km, y: at(c.km.thermal) }, { x: c.km.user_km, y: at(c.km.electric) }], backgroundColor: P5Theme.accent, pointRadius: 6 }] },
         options: o, example: c.km.example };
     }
     case "roads": {
@@ -749,7 +749,7 @@ function chartConfig() {
         extra: `Le tue strade: città ${pct(c.roads.alphas.urban)}, extraurbano ${pct(c.roads.alphas.extra)}, autostrada ${pct(c.roads.alphas.highway)}.` };
     }
     case "parking": return { type: "bar", data: { labels: ["Solo a casa", "Solo colonnina", "Con le tue risposte"], datasets: [
-      { label: "Energia dell'elettrica (€/mese)", data: [c.charging.monthly_home, c.charging.monthly_public, c.charging.monthly_yours], backgroundColor: ["#93C5FD", "#1D4ED8", E_COLOR] }] },
+      { label: "Energia dell'elettrica (€/mese)", data: [c.charging.monthly_home, c.charging.monthly_public, c.charging.monthly_yours], backgroundColor: [P5Theme.electricSoft, P5Theme.electricDark, E_COLOR] }] },
       options: euroY(base), example: c.charging.example,
       extra: `Ricarica a casa: ${pct(c.charging.beta)}. Differenza casa–colonnina: <strong>${eur(c.charging.monthly_public - c.charging.monthly_home)}/mese</strong>.` +
         (c.charging.wallbox_cost ? ` Wallbox considerata: ${eur(c.charging.wallbox_cost)}.` : "") };
@@ -758,7 +758,7 @@ function chartConfig() {
       if (w.error) return { none: `Autonomia non calcolabile: ${w.error}.` };
       const o = base; o.indexAxis = "y"; o.scales.x.ticks.callback = (v) => `${km(v)} km`; o.plugins.legend.display = false;
       return { type: "bar", data: { labels: ["Autonomia d'inverno", "Usabile con riserva", "Tratta del viaggio"], datasets: [
-        { data: [w.range_km, w.usable_km, w.leg_km], backgroundColor: ["#1D4ED8", E_COLOR, "#FBBF24"] }] }, options: o,
+        { data: [w.range_km, w.usable_km, w.leg_km], backgroundColor: [P5Theme.electricDark, E_COLOR, P5Theme.accent] }] }, options: o,
         extra: (w.needs_charging ? `Per ${km(w.leg_km)} km d'inverno serve una ricarica durante il viaggio.` : `${km(w.leg_km)} km si fanno senza ricaricare.`) +
           (w.default_leg ? " Tratta tipo. Indica i tuoi viaggi lunghi per un calcolo su misura." : "") + (c.place.note ? ` ${c.place.note}` : "") };
     }
@@ -777,13 +777,32 @@ function chartConfig() {
       const ds = [
         { label: "Termica", data: [{ x: 0, y: L.thermal.F }, { x: v.km_max, y: L.thermal.F + L.thermal.c * v.km_max }], showLine: true, pointRadius: 0, borderColor: T_COLOR, borderWidth: 2.5 },
         { label: "Elettrica", data: [{ x: 0, y: L.electric.F }, { x: v.km_max, y: L.electric.F + L.electric.c * v.km_max }], showLine: true, pointRadius: 0, borderColor: E_COLOR, borderWidth: 2.5 },
-        { label: "Tu sei qui", data: [{ x: v.user_km, y: L.thermal.F + L.thermal.c * v.user_km }, { x: v.user_km, y: L.electric.F + L.electric.c * v.user_km }], backgroundColor: "#FBBF24", pointRadius: 6 }];
-      if (v.d_star != null && v.d_star <= v.km_max) ds.push({ label: "Pareggio D*", data: [{ x: v.d_star, y: L.thermal.F + L.thermal.c * v.d_star }], backgroundColor: "#F1F5FB", pointRadius: 7, pointStyle: "rectRot" });
+        { label: "Tu sei qui", data: [{ x: v.user_km, y: L.thermal.F + L.thermal.c * v.user_km }, { x: v.user_km, y: L.electric.F + L.electric.c * v.user_km }], backgroundColor: P5Theme.accent, pointRadius: 6 }];
+      if (v.d_star != null && v.d_star <= v.km_max) ds.push({ label: "Pareggio D*", data: [{ x: v.d_star, y: L.thermal.F + L.thermal.c * v.d_star }], backgroundColor: P5Theme.point, pointRadius: 7, pointStyle: "rectRot" });
       return { type: "scatter", data: { datasets: ds }, options: o, example: r.example,
         extra: `Fascia di incertezza: differenza da ${eur(v.band.favourable)} a ${eur(v.band.unfavourable)} all'anno.` };
     }
     default: return null;
   }
+}
+
+// Titoli degli assi con le unità, per domanda (richiesta dell'8/12, punto 6)
+const AXES = {
+  auto: [null, "valore (€)"], km: ["chilometri all'anno (km/anno)", "costo per km (€/km)"], week: [null, "km al giorno"],
+  roads: [null, "costo dell'energia (€/100 km)"], parking: [null, "energia dell'elettrica (€/mese)"],
+  place: ["distanza (km)", null], years: ["mese di possesso", "spesa cumulata (€)"], final: ["mese di possesso", "spesa cumulata (€)"],
+  details: ["chilometri all'anno (km/anno)", "costo annuo (€/anno)"], verdict: ["chilometri all'anno (km/anno)", "costo annuo (€/anno)"],
+};
+function chartConfig() {
+  const cfg = chartConfigRaw();
+  const key = S.step === "km" && S.kmMode === "guided" ? "week" : S.step;
+  const t = cfg && cfg.options && AXES[key];
+  if (t) {
+    if (t[0]) cfg.options.scales.x.title = P5Theme.title(t[0]);
+    if (t[1]) cfg.options.scales.y.title = P5Theme.title(t[1]);
+    cfg.options.scales.x.border = { color: P5Theme.axis }; cfg.options.scales.y.border = { color: P5Theme.axis };
+  }
+  return cfg;
 }
 
 function renderChart() {

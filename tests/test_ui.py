@@ -122,3 +122,10 @@ def test_ready_bubble_hidden_when_confidence_low(ui):
     value = float(ui["km_conf"].rstrip("%").replace(",", "."))
     assert value < 88
     assert ui["ready_hidden_at_km"] is True
+
+
+def test_story_formulas_rendered_locally(ui):
+    """8/12 punto 1: le formule della pagina a scroll sono disegnate da KaTeX locale, senza CDN, con i simboli spiegati."""
+    assert ui["katex"] >= 13 and ui["katex_errors"] == 0
+    assert ui["symbol_rows"] >= 50
+    assert ui["external"] == []

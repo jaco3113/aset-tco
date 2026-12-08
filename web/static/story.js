@@ -7,36 +7,21 @@ const $ = (id) => document.getElementById(id);
 const nf = (d) => new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 const eur = (v) => `${nf(0).format(v)} €`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const CT = "#C9D6EA", GRID = "rgba(201, 214, 234, 0.10)", T = "#94A3B8", E = "#3B82F6", Y = "#FBBF24";
+const CT = P5Theme.text, GRID = P5Theme.grid, T = P5Theme.thermal, E = P5Theme.electric, Y = P5Theme.accent;
 
-const FORMULAS = {
-  thermal_line: "TCO_T(km) = F_T + c_T · km,  F = (P − R/(1+r)^T) · a + assicurazione + bollo",
-  electric_line: "c_E = Σ α_k · fe_k · g_k / 100 · prezzo_eff + manutenzione",
-  breakeven: "D* = ΔF / Δc,  ΔF = F_E − F_T,  Δc = c_T − c_E",
-  you_are_here: "Δ = TCO_E(km) − TCO_T(km)  (< 0: conviene l'elettrica)",
-  incentive: "incentivo annuo = incentivo · a,  a = r / (1 − (1+r)^−T)",
-  season: "g_k(T_m) = 1 + (R_k − 1) · min(1, (23 − T_m)/33)   (sotto 23 °C)",
-  scenarios: "Ogni parametro con intervallo al min o al max, nella direzione che aiuta o penalizza l'elettrica",
-  tornado: "Un parametro alla volta al min e al max: spostamento di D* rispetto al caso base",
-  alpha: "D*(α): pareggio al variare della quota di km in città",
-  cloud: "confidenza = quota di N scenari (triangolari min, base, max) con lo stesso vincitore del caso base",
-  cumulative: "spesa(mese) = esborso iniziale + Σ costi di esercizio / 12   (cassa: senza attualizzazione né valore residuo)",
-  flip: "valore x per cui Δ(x) = 0, cambiando un solo parametro e lasciando fermi gli altri",
-  hypotheses: "",
-};
 const RELATED = {
   thermal_line: ["thermal."], electric_line: ["electric."], incentive: ["electric.incentive"],
   scenarios: [""], cloud: [""], you_are_here: ["common.adt_km"],
 };
 
-let story = null, ranges = {}, chart = null, current = 0;
+let story = null, ranges = {}, chart = null, current = 0, F = null;
 
 function lineDataset(label, series, color, dash) {
   return { label, data: series.points.map(([x, y]) => ({ x, y })), showLine: true, pointRadius: 0, borderWidth: 2.5,
            borderColor: color, backgroundColor: color, borderDash: dash || [] };
 }
 
-function config(step) {
+function configRaw(step) {
   const c = step.chart;
   const base = { responsive: true, maintainAspectRatio: false, animation: { duration: 450 },
     plugins: { legend: { labels: { color: CT, boxWidth: 12, boxHeight: 12 } } },
@@ -48,10 +33,10 @@ function config(step) {
     if (c.series.electric) ds.push(lineDataset(step.id === "incentive" ? "Elettrica con incentivo" : "Elettrica", c.series.electric, E));
     if (step.id === "incentive") {
       const before = story.steps.find((s) => s.id === "breakeven").chart.series.electric;
-      ds.push(lineDataset("Elettrica senza incentivo", before, "#64748B", [6, 5]));
+      ds.push(lineDataset("Elettrica senza incentivo", before, P5Theme.neutral, [6, 5]));
     }
     const t = c.series.thermal;
-    if (c.d_star != null && t) ds.push({ label: "Pareggio D*", data: [{ x: c.d_star, y: t.F + t.c * c.d_star }], backgroundColor: "#F1F5FB", pointRadius: 7, pointStyle: "rectRot" });
+    if (c.d_star != null && t) ds.push({ label: "Pareggio D*", data: [{ x: c.d_star, y: t.F + t.c * c.d_star }], backgroundColor: P5Theme.point, pointRadius: 7, pointStyle: "rectRot" });
     if (c.user_km != null && t) ds.push({ label: "Tu sei qui", data: [{ x: c.user_km, y: t.F + t.c * c.user_km },
       { x: c.user_km, y: c.series.electric.F + c.series.electric.c * c.user_km }], backgroundColor: Y, pointRadius: 6 });
     return { type: "scatter", data: { datasets: ds }, options: linear(base, " km") };
@@ -77,8 +62,8 @@ function config(step) {
     base.scales.x.ticks.maxTicksLimit = 6;
     base.scales.y.ticks.callback = function (v) { const l = this.getLabelForValue(v); return l.length > 34 ? `${l.slice(0, 33)}…` : l; };
     return { type: "bar", data: { labels: rows.map((r) => label(r.key)), datasets: [
-      { label: "Parametro al minimo", data: rows.map((r) => (r.low_shift == null ? null : [0, r.low_shift])), backgroundColor: "#93C5FD", grouped: false },
-      { label: "Parametro al massimo", data: rows.map((r) => (r.high_shift == null ? null : [0, r.high_shift])), backgroundColor: "#1D4ED8", grouped: false }] },
+      { label: "Parametro al minimo", data: rows.map((r) => (r.low_shift == null ? null : [0, r.low_shift])), backgroundColor: P5Theme.electricSoft, grouped: false },
+      { label: "Parametro al massimo", data: rows.map((r) => (r.high_shift == null ? null : [0, r.high_shift])), backgroundColor: P5Theme.electricDark, grouped: false }] },
       options: base };
   }
   if (c.type === "alpha") {
@@ -114,9 +99,27 @@ function config(step) {
     base.scales.x.ticks.callback = (v) => `${v > 0 ? "+" : ""}${nf(0).format(v)}%`;
     base.scales.y.ticks.callback = function (v) { const l = this.getLabelForValue(v); return l.length > 34 ? `${l.slice(0, 33)}…` : l; };
     return { type: "bar", data: { labels: rows.map((r) => label(r.k)), datasets: [{ label: "Variazione che ribalta il verdetto",
-      data: rows.map((r) => r.change), backgroundColor: rows.map((r) => (Math.abs(r.change) <= 25 ? Y : "#64748B")) }] }, options: base };
+      data: rows.map((r) => r.change), backgroundColor: rows.map((r) => (Math.abs(r.change) <= 25 ? Y : P5Theme.neutral)) }] }, options: base };
   }
   return null;
+}
+
+// Titoli degli assi con le unità, per tipo di grafico (richiesta dell'8/12, punto 6)
+const AXES = {
+  lines: ["chilometri all'anno (km/anno)", "costo annuo (€/anno)"], monthly: [null, "consumo dell'elettrica (kWh/100 km)"],
+  band: [null, "differenza elettrica − termica (€/anno)"], tornado: ["spostamento del pareggio D* (km/anno)", null],
+  alpha: ["quota di km in città (%)", "pareggio D* (km/anno)"], cloud: ["scenario", "differenza elettrica − termica (€/anno)"],
+  cumulative: ["mese di possesso", "spesa cumulata (€)"], flip: ["variazione che ribalta il verdetto (%)", null],
+};
+function config(step) {
+  const cfg = configRaw(step);
+  const t = cfg && AXES[step.chart.type];
+  if (t) {
+    if (t[0]) cfg.options.scales.x.title = P5Theme.title(t[0]);
+    if (t[1]) cfg.options.scales.y.title = P5Theme.title(t[1]);
+    cfg.options.scales.x.border = { color: P5Theme.axis }; cfg.options.scales.y.border = { color: P5Theme.axis };
+  }
+  return cfg;
 }
 
 const LABELS = {
@@ -148,15 +151,33 @@ function paramRows(step) {
       <span>${fmt(r.min)}</span><span>${fmt(r.base)}</span><span>${fmt(r.max)}</span></div>`; }).join("");
 }
 
+// Formule in LaTeX con KaTeX locale (richiesta dell'8/12, punto 1): stesse formule del codice, con simboli e unità.
+function tex(src, display) {
+  if (typeof katex === "undefined") return `<code>${esc(src)}</code>`;
+  return katex.renderToString(src, { displayMode: !!display, throwOnError: false, output: "htmlAndMathml" });
+}
+function stepDetails(id) {
+  const t = F && F.steps[id];
+  if (!t || !t.formulas.length) return "";
+  const io = `<dl class="step-io"><dt>Cosa entra</dt><dd>${esc(t.in)}</dd><dt>Cosa esce</dt><dd>${esc(t.out)}</dd>
+    <dt>Perché</dt><dd>${esc(t.why)}</dd></dl>`;
+  const fs = t.formulas.map((fid) => { const f = F.formulas[fid];
+    const rows = f.symbols.map((y) => `<tr><td>${tex(y.tex)}</td><td>${esc(y.meaning)}</td><td class="unit">${esc(y.unit)}</td></tr>`).join("");
+    return `<figure class="formula"><figcaption>${esc(f.title)}</figcaption><div class="formula-tex">${tex(f.latex, true)}</div>
+      <details><summary>Cosa vuol dire ogni simbolo</summary><table class="symbols"><thead><tr><th>Simbolo</th><th>Significato</th><th>Unità</th></tr></thead>
+      <tbody>${rows}</tbody></table></details></figure>`; }).join("");
+  return io + fs;
+}
+
 function renderSteps() {
   const expert = $("expert").checked;
   $("story-steps").innerHTML = story.steps.map((s, i) => {
-    let body = `<p class="text">${esc(s.text)}</p>`;
+    let body = `<p class="text">${esc(s.text)}</p>` + stepDetails(s.id);
     if (s.id === "hypotheses") {
       body += `<ul class="story-list">${s.chart.series.hypotheses.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>`;
       if (s.chart.series.sources.length) body += `<p class="num" style="margin-top:16px">Fonti dei parametri</p><ul class="story-list">${s.chart.series.sources.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     }
-    if (expert && FORMULAS[s.id]) body += `<div class="formula-box"><code>${esc(FORMULAS[s.id])}</code>${paramRows(s)}</div>`;
+    if (expert && paramRows(s)) body += `<div class="formula-box">${paramRows(s)}</div>`;
     return `<section class="story-step${i === current ? " active" : ""}" data-i="${i}"><div class="card">
       <span class="num">Passo ${s.step}${s.data_quality === "esempio" ? " · provvisorio" : ""}</span>${body}</div></section>`;
   }).join("");
@@ -215,6 +236,7 @@ async function init() {
   if (!res.ok) { $("story-error").hidden = false; $("story-error").textContent = "Non riesco a calcolare il racconto."; return; }
   const data = await res.json();
   story = data.story; ranges = data.ranges || {};
+  try { F = await (await fetch("/api/interview/formulas")).json(); } catch (_) { F = null; }
   $("story-lead").textContent = `${data.names.thermal} contro ${data.names.electric}, con le tue risposte. Scorri: a sinistra il ragionamento, a destra il grafico.`;
   $("story-demo").hidden = !(data.is_demo_catalog || data.example);
   $("story-demo").textContent = "Alcuni valori sono provvisori, in attesa del dato reale: i passi che li usano sono segnati «provvisorio».";

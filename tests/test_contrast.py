@@ -46,3 +46,16 @@ def test_white_text_never_on_light_blue():
             white = re.search(r"(?<!-)color:\s*(#fff\b|#ffffff\b|var\(--on-primary\))", body, re.I)
             if white:
                 assert not re.search(r"background:\s*var\(--sage\)", body), f"{css.name}: {rule.strip()[:80]}"
+
+
+def test_charts_use_one_palette():
+    """8/12 punto 6: i colori dei grafici vengono tutti da chart_theme.js (P5Theme), non scritti a mano nei file."""
+    root = Path(__file__).resolve().parents[1] / "web" / "static"
+    for name in ("app.js", "interview.js", "story.js"):
+        text = (root / name).read_text(encoding="utf-8")
+        hits = re.findall(r"(?:backgroundColor|borderColor|color)\s*:\s*\[?\s*\"#[0-9A-Fa-f]{6}\"", text)
+        assert hits == [], (name, hits)
+        assert "P5Theme." in text
+    for page in ("index.html", "intervista.html", "come-e-calcolato.html"):
+        html = (root / page).read_text(encoding="utf-8")
+        assert html.index("chart.umd.min.js") < html.index("chart_theme.js") < html.index(".js\" defer></script>", html.index("chart_theme.js") + 20)

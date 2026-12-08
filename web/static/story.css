@@ -24,3 +24,20 @@
   .story-chart { height: 240px; }
   .story-step { min-height: 60vh; }
 }
+
+/* Formule (richiesta dell'8/12, punto 1) */
+.step-io { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 14px 0 0; font-size: 14px; }
+.step-io dt { color: var(--muted); }
+.step-io dd { margin: 0; color: var(--text); }
+.formula { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); }
+.formula figcaption { font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--green-3); }
+.formula-tex { overflow-x: auto; overflow-y: hidden; padding: 4px 0; color: var(--ink); font-size: 15px; }
+.formula-tex .katex-display { margin: 8px 0; }
+.formula details { font-size: 13.5px; }
+.formula summary { cursor: pointer; color: var(--green-3); }
+.formula summary:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+.symbols { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.symbols th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.symbols td { padding: 5px 6px; vertical-align: top; border-bottom: 1px solid rgba(34, 50, 77, .6); color: var(--text); }
+.symbols td.unit { white-space: nowrap; color: var(--green-3); }
+.formula, .formula details, .symbols { font-family: var(--font-body); }

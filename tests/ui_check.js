@@ -2,7 +2,7 @@
 const { chromium } = require("playwright");
 const BASE = process.argv[2];
 const FORBIDDEN = /(milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b|\besempio\b|d'esempio|\.ya?ml\b|\.py\b|\.json\b/i;
-const out = { screens: {}, internal: [], errors: [], a11y: [] };
+const out = { screens: {}, internal: [], errors: [], a11y: [], external: [] };
 
 async function texts(page, name) {
   const t = await page.evaluate(() => document.body.innerText);
@@ -43,6 +43,8 @@ async function clickChoice(page, label) {
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
   page.on("pageerror", (e) => out.errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && out.errors.push(m.text()));
+  page.on("response", (r) => { if (r.status() >= 400) out.errors.push(`${r.status()} ${r.url()}`); });
+  page.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost", "fonts.googleapis.com", "fonts.gstatic.com"].includes(u.hostname)) out.external.push(r.url()); });
   await page.goto(`${BASE}/intervista`);
   await page.waitForTimeout(800);
   out.normal_running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
@@ -115,6 +117,11 @@ async function clickChoice(page, label) {
     await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);
     await texts(page, path);
     if (path === "/" || path === "/esperto") out[`calc_visible${path}`] = await page.isVisible("#calcolatore");
+    if (path === "/come-e-calcolato") {
+      out.katex = await page.$$eval(".formula .katex", (els) => els.length);
+      out.katex_errors = await page.$$eval(".katex-error", (els) => els.length);
+      out.symbol_rows = await page.$$eval(".symbols tbody tr", (els) => els.length);
+    }
   }
   // Telefono: il selettore dei km resta leggibile e la pagina non scorre di lato
   const phone = await browser.newPage({ viewport: { width: 375, height: 740 } });
