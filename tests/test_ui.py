@@ -65,7 +65,7 @@ def test_keyboard_and_confidence(ui):
     assert ui["keyboard_choice"] == "true"
     assert ui["after_keyboard"] == "Che auto consideri?"
     assert ui["volta_conf_visible"] is True
-    assert "esempio" in ui["suggested_bubble"]
+    assert "di prova" in ui["suggested_bubble"]
 
 
 def test_week_and_progress(ui):
@@ -75,6 +75,36 @@ def test_week_and_progress(ui):
     assert "da " in ui["week_extra"] and " a " in ui["week_extra"]
     assert ui["after_week"] == "Dove parcheggi la notte?"
     assert "verdetto" in ui["verdict_h2"].lower() or "Ribalta" in ui["verdict_h2"]
+
+
+def test_km_slider_value_enters_calculation(ui):
+    """8/12 punto 2: il valore del selettore è quello del calcolo, è mostrato grande con unità, cursore ben visibile."""
+    k = ui["km_slider"]
+    assert k["used"] == k["sent"] == 23500
+    assert k["shown"].replace(" ", " ") == "23.500 km/anno"
+    assert k["thumb_px"] >= 40 and k["marks"] >= 1
+
+
+def test_km_slider_on_phone(ui):
+    p = ui["phone"]
+    assert p["overflow"] is False and p["labels_overlap"] is False
+    assert p["value_px"] >= 28
+
+
+def test_confidence_explained(ui):
+    """8/12 punto 7: frase sotto la barra e riquadro «Come si calcola» con N, dati fissi, triangolare, soglia."""
+    assert "degli scenari" in ui["conf_sentence"]
+    how = ui["conf_how"]
+    for word in ("1000", "fissi", "triangolare", "stesso verdetto", "90%", "probabilità statistica"):
+        assert word in how.replace(".", ""), word
+
+
+def test_only_volta_on_home(ui):
+    """8/12 punto 4: la home porta all'intervista; il calcolatore completo è in modalità esperto, raggiungibile."""
+    assert ui["calc_visible/"] is False
+    assert ui["calc_visible/esperto"] is True
+    assert ui["expert_link"] == "/esperto"
+    assert {"/esperto"} <= set(ui["screens"])
 
 
 def test_accessibility_names_and_alt(ui):

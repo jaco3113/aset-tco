@@ -229,7 +229,7 @@ def test_methodology_declared_limits_e1():
     """E1: la pagina della metodologia dichiara i cinque limiti, con i valori presi da parameters.yaml."""
     d = client.get("/api/interview/methodology").json()
     titles = " ".join(l["title"] for l in d["limits"]).lower()
-    for word in ("residuo", "calibrati", "settimane", "manutenzione", "esempio"):
+    for word in ("residuo", "calibrati", "settimane", "manutenzione", "provvisori"):
         assert word in titles
     text = " ".join(l["text"] for l in d["limits"])
     assert "48 settimane" in text and "tra 44 e 52" in text and "50%, tra 0% e 100%" in text and "12.000" in text

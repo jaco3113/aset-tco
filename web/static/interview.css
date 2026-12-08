@@ -190,3 +190,41 @@
   .volta, .volta.tilt, .volta.surprise, .ready-bubble { animation: none !important; transition: none !important; }
 }
 .ready-bubble[hidden], .progress-bubble[hidden] { display: none; }
+
+/* Selettore dei km (richiesta dell'8/12): è un input, si distingue dalle barre di avanzamento e di confidenza */
+.km-input { margin-top: 18px; padding: 18px 18px 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
+.km-input-label { display: block; font-size: 14px; color: var(--muted); }
+.km-value { display: block; font: 600 clamp(30px, 7vw, 40px)/1.15 var(--font-display); color: var(--ink); margin: 4px 0 10px; }
+.km-value small { font-size: .5em; color: var(--muted); font-family: var(--font-body); }
+input[type=range].km-slider { height: 44px; }
+input[type=range].km-slider::-webkit-slider-runnable-track { height: 14px; border-radius: 999px; border: 1px solid #3A5277;
+  background: linear-gradient(to right, var(--green) var(--fill, 0%), #1A2A44 var(--fill, 0%)); }
+input[type=range].km-slider::-webkit-slider-thumb { width: 34px; height: 34px; margin-top: -11px; border: 4px solid var(--sage-hover); background: #fff;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, .35); cursor: grab; }
+input[type=range].km-slider::-moz-range-track { height: 14px; background: #1A2A44; border: 1px solid #3A5277; }
+input[type=range].km-slider::-moz-range-progress { height: 14px; background: var(--green); }
+input[type=range].km-slider::-moz-range-thumb { width: 28px; height: 28px; border: 4px solid var(--sage-hover); background: #fff; box-shadow: 0 0 0 4px rgba(96, 165, 250, .35); }
+input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outline-offset: 4px; border-radius: 8px; }
+.km-scale { position: relative; height: 34px; margin: 2px 17px 0; font-size: 12px; color: var(--text); }
+.km-end { position: absolute; top: 0; color: var(--muted); white-space: nowrap; }
+.km-end:first-child { transform: translateX(-17px); }
+.km-end:last-child { transform: translateX(17px); }
+.km-mark { position: absolute; top: 0; transform: translateX(-50%); text-align: center; line-height: 1.25; white-space: nowrap; }
+.km-mark i { display: block; width: 2px; height: 10px; margin: -14px auto 4px; background: var(--warn); }
+@media (max-width: 520px) { .km-input { padding: 14px 12px 34px; } .km-scale { font-size: 11px; } }
+
+/* Tre cose diverse, tre aspetti diversi (richiesta dell'8/12):
+   avanzamento = segmenti blu sottili in alto; confidenza = indicatore ambra-verde con la tacca del verdetto robusto;
+   km = selettore con il cursore grande dentro la domanda. */
+.bar-kind { margin: 10px 0 0; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.conf-icon { color: #34D399; font-size: .9em; }
+.conf-gauge { height: 14px; border-radius: 4px; background: repeating-linear-gradient(90deg, #1A2A44 0 9.6%, #22324D 9.6% 10%); }
+.conf-gauge span { border-radius: 4px; background: linear-gradient(90deg, #F59E0B, #FBBF24 45%, #34D399); }
+.conf-gauge i, .conf-gauge .conf-robust { position: absolute; top: -5px; width: 3px; height: 24px; background: #F1F5FB; border-radius: 2px; }
+.conf-sentence { margin: 6px 0 2px; font-size: 13.5px; color: var(--ink); }
+.conf-how { margin-top: 6px; font-size: 13px; }
+.conf-how summary { cursor: pointer; color: var(--green-3); }
+.conf-how summary:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+.conf-how-body { margin-top: 6px; color: var(--text); line-height: 1.5; }
+.conf-how-body ol { margin: 0; padding-left: 18px; }
+.conf-how-body p { margin: 6px 0 0; color: var(--muted); }

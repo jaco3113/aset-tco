@@ -9,21 +9,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap">
   <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // La home porta all'intervista con Volta; il calcolatore con tutti i dati è la modalità esperto (/esperto).
+    document.documentElement.dataset.page = location.pathname.replace(/\/$/, "") === "/esperto" ? "esperto" : "home";
+  </script>
+  <style>
+    [data-page="home"] #calcolatore, [data-page="home"] #confronto, [data-page="home"] #report, [data-page="home"] .only-esperto { display: none !important; }
+    [data-page="esperto"] #home, [data-page="esperto"] .only-home { display: none !important; }
+  </style>
   <script src="/static/vendor/chart.umd.min.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="logo" href="#home">
+      <a class="logo" href="/">
         <span class="logo-name">Termico vs Elettrico</span>
         <span class="logo-sub">Calcolatore TCO</span>
       </a>
       <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav class="main-nav" id="main-nav" aria-label="Sezioni">
-        <a href="#home">Home</a>
+        <a href="/">Home</a>
         <a href="/intervista">Intervista</a>
-        <a href="#calcolatore">Calcolatore</a>
+        <a href="#calcolatore" class="only-esperto">Calcolatore</a>
         <a href="#voci">Voci di costo</a>
         <a href="#metodo">Metodo</a>
         <a href="#faq">FAQ</a>
@@ -47,7 +55,7 @@
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               Inizia con Volta
             </a>
-            <a class="btn btn-outline btn-lg" href="#calcolatore">Calcolatore dettagliato</a>
+            <a class="btn btn-outline btn-lg" href="#metodo">Come funziona</a>
           </div>
           <div class="stats">
             <div class="stat"><span class="stat-num" id="stat-groups">10</span><span class="stat-label">Gruppi di costo</span></div>
@@ -68,6 +76,15 @@
     </section>
 
     <!-- ── Calcolatore ──────────────────────────────────────────────────── -->
+    <section class="section only-esperto expert-intro" aria-labelledby="expert-title">
+      <div class="wrap">
+        <p class="eyebrow">Modalità esperto</p>
+        <h1 id="expert-title">Calcolatore con tutti i dati</h1>
+        <p class="section-lead">Qui puoi cambiare ogni parametro. Per la versione guidata, una domanda alla volta,
+          <a href="/intervista">torna all'intervista con Volta</a>.</p>
+      </div>
+    </section>
+
     <section class="section" id="calcolatore">
       <div class="wrap">
         <p class="eyebrow">I tuoi dati</p>
@@ -85,7 +102,7 @@
               </div>
             </div>
             <p class="demo-banner" id="catalog-demo" hidden>Catalogo di prova: modelli e numeri inventati, solo per provare
-              il sito. Il catalogo vero va in <code>data/catalog.yaml</code>.</p>
+              il sito, in attesa del catalogo con le auto reali.</p>
             <div class="slots" role="tablist" aria-label="Auto da scegliere">
               <button type="button" class="slot active" role="tab" aria-selected="true" data-kind="ice">
                 <span class="slot-kind">Auto termica</span>
@@ -449,9 +466,10 @@
       <div>
         <p class="footer-title">Strumenti</p>
         <a href="/intervista">Intervista con Volta</a>
-        <a href="#calcolatore">Calcolatore</a>
-        <a href="#confronto">Risultati del confronto</a>
-        <a href="#report">Report</a>
+        <a href="#calcolatore" class="only-esperto">Calcolatore</a>
+        <a href="#confronto" class="only-esperto">Risultati del confronto</a>
+        <a href="#report" class="only-esperto">Report</a>
+        <a href="/esperto" class="only-home">Modalità esperto</a>
       </div>
       <div>
         <p class="footer-title">Approfondimenti</p>

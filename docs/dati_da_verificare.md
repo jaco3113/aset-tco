@@ -28,10 +28,11 @@ valore residuo a 3 o 8 anni con un possesso di 5, o le settimane l'anno quando i
 | 16 | `experience.km_underestimation` | fonte da verificare o ipotesi | 0 | 0 | 0 | 0,2 | stimato | Specifica v4 §5.2: correzione dei km dichiarati, da fissare con la validazione GPS; base 0, il max (proposta dell'agente) allarga solo l'intervallo |
 | 17 | `experience.weeks_per_year` | fonte da verificare o ipotesi | 0 | 44 | 48 | 52 | stimato | Specifica v4 §5.2: settimane utili per estendere la settimana tipo all'anno (ipotesi da validare) |
 | 18 | `experience.gap_surprise` | fonte da verificare o ipotesi | — | — | 0,5 | — | stimato | Proposta dell'agente: scommessa sul pareggio sbagliata di oltre il 50% → Volta sorpreso (da validare) |
-| 19 | `experience.residual_sensitive_share` | fonte da verificare o ipotesi | — | — | 0,25 | — | stimato | ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare) |
-| 20 | `model.winter_reserve` | fonte da verificare o ipotesi | — | — | 0,8 | — | stimato | Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi) |
-| 21 | `validation.max_gap_s` | fonte da verificare o ipotesi | — | — | 300 | — | stimato | ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta |
-| 22 | `validation.speed_highway_min` | fonte da verificare o ipotesi | — | — | 110 | — | stimato | ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce |
-| 23 | `validation.speed_urban_max` | fonte da verificare o ipotesi | — | — | 50 | — | stimato | ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce |
+| 19 | `experience.km_reference_it` | manca il valore | — | — | — | — | dichiarato | da compilare: percorrenza media annua di un'auto privata in Italia, fonte da trovare e verificare (richiesta del gruppo dell'8/12: segno di riferimento sul selettore dei km) |
+| 20 | `experience.residual_sensitive_share` | fonte da verificare o ipotesi | — | — | 0,25 | — | stimato | ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare) |
+| 21 | `model.winter_reserve` | fonte da verificare o ipotesi | — | — | 0,8 | — | stimato | Specifica v2 §10.6: quota dell'autonomia invernale usabile prima di dover ricaricare (ipotesi) |
+| 22 | `validation.max_gap_s` | fonte da verificare o ipotesi | — | — | 300 | — | stimato | ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta |
+| 23 | `validation.speed_highway_min` | fonte da verificare o ipotesi | — | — | 110 | — | stimato | ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce |
+| 24 | `validation.speed_urban_max` | fonte da verificare o ipotesi | — | — | 50 | — | stimato | ipotesi: velocità media di tratto fino al limite urbano del Codice della strada (art. 142, 50 km/h) = città; da validare con le tracce |
 
-Totale: 23 parametri.
+Totale: 24 parametri.

@@ -158,7 +158,7 @@ function renderSteps() {
     }
     if (expert && FORMULAS[s.id]) body += `<div class="formula-box"><code>${esc(FORMULAS[s.id])}</code>${paramRows(s)}</div>`;
     return `<section class="story-step${i === current ? " active" : ""}" data-i="${i}"><div class="card">
-      <span class="num">Passo ${s.step}${s.data_quality === "esempio" ? " · esempio" : ""}</span>${body}</div></section>`;
+      <span class="num">Passo ${s.step}${s.data_quality === "esempio" ? " · provvisorio" : ""}</span>${body}</div></section>`;
   }).join("");
   observe();
 }
@@ -217,7 +217,7 @@ async function init() {
   story = data.story; ranges = data.ranges || {};
   $("story-lead").textContent = `${data.names.thermal} contro ${data.names.electric}, con le tue risposte. Scorri: a sinistra il ragionamento, a destra il grafico.`;
   $("story-demo").hidden = !(data.is_demo_catalog || data.example);
-  $("story-demo").textContent = "Alcuni valori sono dimostrativi: i passi che li usano sono segnati «esempio».";
+  $("story-demo").textContent = "Alcuni valori sono provvisori, in attesa del dato reale: i passi che li usano sono segnati «provvisorio».";
   $("expert").addEventListener("change", renderSteps);
   renderSteps();
   show(0);

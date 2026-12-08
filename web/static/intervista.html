@@ -32,6 +32,7 @@
 
   <div class="progress-wrap" aria-label="Avanzamento">
     <div class="wrap">
+      <p class="bar-kind">Avanzamento: tappe dell'intervista</p>
       <ol class="stages" id="stages"></ol>
       <p class="eta" id="eta"></p>
     </div>
@@ -45,9 +46,11 @@
         <div class="volta-side">
           <div class="bubble" id="bubble"></div>
           <div class="volta-conf" id="volta-conf">
-            <div class="volta-conf-head"><span>Confidenza nel verdetto</span><strong id="volta-conf-pct">—</strong></div>
-            <div class="conf-bar" aria-hidden="true"><span id="volta-conf-fill"></span></div>
+            <div class="volta-conf-head"><span><span class="conf-icon" aria-hidden="true">◆</span> Confidenza nel verdetto</span><strong id="volta-conf-pct">—</strong></div>
+            <div class="conf-bar conf-gauge" aria-hidden="true"><span id="volta-conf-fill"></span><i class="conf-robust"></i></div>
+            <p class="conf-sentence" id="volta-conf-sentence"></p>
             <p class="note" id="volta-conf-text"></p>
+            <details class="conf-how"><summary>Come si calcola</summary><div class="conf-how-body"></div></details>
           </div>
         </div>
       </div>
@@ -71,7 +74,7 @@
       <div class="card chart-card">
         <div class="chart-head">
           <h3 id="chart-title">Facciamo una scommessa</h3>
-          <span class="example-tag" id="example-tag" hidden>esempio</span>
+          <span class="example-tag" id="example-tag" hidden>provvisorio</span>
         </div>
         <p class="section-text" id="chart-caption">Prima di guardare i numeri, dimmi cosa ti aspetti.</p>
         <div class="chart-area" id="chart-area"><canvas id="chart"></canvas></div>
@@ -84,9 +87,10 @@
           <div><span class="sum-label">Elettrica</span><span class="sum-name" id="sum-e-name">—</span><span class="sum-value" id="sum-e">—</span></div>
         </div>
         <div class="conf">
-          <div class="conf-head"><span>Confidenza nel verdetto</span><span class="example-tag" id="conf-example" hidden>esempio</span><strong id="conf-pct">—</strong></div>
-          <div class="conf-bar"><span id="conf-fill"></span><i id="conf-threshold"></i></div>
+          <div class="conf-head"><span><span class="conf-icon" aria-hidden="true">◆</span> Confidenza nel verdetto</span><span class="example-tag" id="conf-example" hidden>provvisorio</span><strong id="conf-pct">—</strong></div>
+          <div class="conf-bar conf-gauge"><span id="conf-fill"></span><i id="conf-threshold"></i></div>
           <p class="note" id="conf-text">Rispondi alle domande: più risposte, meno scenari possibili.</p>
+          <details class="conf-how"><summary>Come si calcola</summary><div class="conf-how-body"></div></details>
         </div>
         <button type="button" class="btn btn-outline btn-small more" id="more" hidden>Più dettagli</button>
       </div>
@@ -107,6 +111,7 @@
           <button type="button" class="btn btn-outline btn-small" id="expert-reset">Torna ai valori di partenza</button>
           <a class="btn btn-outline btn-small" href="/metodologia">Metodologia</a>
           <a class="btn btn-outline btn-small" href="/come-e-calcolato">Come è calcolato</a>
+          <a class="btn btn-outline btn-small" href="/esperto" id="expert-calc">Calcolatore dettagliato</a>
         </div>
       </div>
     </aside>

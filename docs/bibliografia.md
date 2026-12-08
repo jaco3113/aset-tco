@@ -31,7 +31,7 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - money.it, auto.it. Usata per: `territorio: road_tax_bev.regions[3]`.
 - motorimagazine.it. Usata per: `territorio: road_tax_bev.regions[4]`.
 
-## Scelte di modello, ipotesi e dati da compilare (24)
+## Scelte di modello, ipotesi e dati da compilare (25)
 
 Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non hanno ancora una fonte.
 
@@ -52,6 +52,7 @@ Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non
 - da compilare (consultata: 2026-03-02). Usata per: `category.insurance_bev`, `category.registration_cost`, `category.residual_share_bev_3y`, `category.residual_share_bev_8y`, `category.residual_share_ice_3y`, `category.residual_share_ice_8y` e altri 3.
 - da compilare: la tabella ACI per potenza è in data/territory.yaml. Usata per: `category.road_tax_ice`.
 - da compilare: le regole regionali sono in data/territory.yaml. Usata per: `category.road_tax_bev`.
+- da compilare: percorrenza media annua di un'auto privata in Italia, fonte da trovare e verificare (richiesta del gruppo dell'8/12: segno di riferimento sul selettore dei km). Usata per: `experience.km_reference_it`.
 - da compilare: scelta di modello (consultata: 2026-11-03). Usata per: `common.r`.
 - ipotesi da verificare: la fonte della manutenzione non dice a quanti km si riferisce; intervallo proposto dall'agente. Usata per: `category.maintenance_km_ref`.
 - ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare). Usata per: `experience.residual_sensitive_share`.

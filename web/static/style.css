@@ -325,3 +325,4 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   background: radial-gradient(circle at 50% 40%, #1E3A5F 0%, var(--surface-2) 70%); }
 .hero-visual.volta img { width: min(300px, 70%); height: auto; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
 input[readonly] { background: #0F2034; color: var(--green-3); }
+.expert-intro { padding-bottom: 0; }

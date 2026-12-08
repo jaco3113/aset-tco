@@ -1,7 +1,7 @@
 // Controlli dell'interfaccia nel browser (lista del 4/12: B5, B8, G2, G3). Lanciato da tests/test_ui.py.
 const { chromium } = require("playwright");
 const BASE = process.argv[2];
-const FORBIDDEN = /(milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b/i;
+const FORBIDDEN = /(milestone|\bda fare\b)|\bM[1-7]\b|\bTODO\b|\besempio\b|d'esempio|\.ya?ml\b|\.py\b|\.json\b/i;
 const out = { screens: {}, internal: [], errors: [], a11y: [] };
 
 async function texts(page, name) {
@@ -69,6 +69,15 @@ async function clickChoice(page, label) {
   out.progress_bubble = await page.textContent("#progress-bubble");
   out.km_conf = await page.textContent("#volta-conf-pct");
   out.ready_hidden_at_km = await page.isHidden("#ready");
+  // Richiesta dell'8/12, punto 2: il valore del selettore è quello che entra nel calcolo (adt_km)
+  const kmResp = page.waitForResponse((r) => r.url().endsWith("/api/interview") && r.request().postDataJSON().answers.km === 23500);
+  await page.$eval("#km-exact", (el) => { el.value = "23500"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const kmJson = await (await kmResp).json();
+  out.km_slider = { shown: await page.textContent("#km-out"), sent: 23500, used: kmJson.summary.km,
+    thumb_px: await page.$eval("#km-exact", (el) => el.getBoundingClientRect().height),
+    marks: (await page.$$(".km-mark")).length };
+  out.conf_how = await page.$eval(".conf-how-body", (el) => el.textContent);
+  out.conf_sentence = await page.textContent("#volta-conf-sentence");
   await page.click('[data-mode="guided"]'); await page.waitForTimeout(900);
   out.week_rows = (await page.$$("#trips .trip")).length;
   out.week_days = (await page.$$("#trips .day")).length;
@@ -101,10 +110,24 @@ async function clickChoice(page, label) {
   await page.click("#next"); await page.waitForTimeout(1200);
   await texts(page, "finale");
 
-  for (const path of ["/", "/metodologia", "/come-e-calcolato"]) {
+  out.expert_link = await page.getAttribute("#expert-calc", "href");
+  for (const path of ["/", "/esperto", "/metodologia", "/come-e-calcolato"]) {
     await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);
     await texts(page, path);
+    if (path === "/" || path === "/esperto") out[`calc_visible${path}`] = await page.isVisible("#calcolatore");
   }
+  // Telefono: il selettore dei km resta leggibile e la pagina non scorre di lato
+  const phone = await browser.newPage({ viewport: { width: 375, height: 740 } });
+  await phone.goto(`${BASE}/intervista`); await phone.waitForTimeout(700);
+  await phone.click('#question button.choice[data-name="ev_wins"]');
+  await phone.click("#next"); await phone.waitForTimeout(700);
+  await phone.click("#next"); await phone.waitForTimeout(900);
+  out.phone = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    value_px: parseFloat(getComputedStyle(document.getElementById("km-out")).fontSize),
+    labels_overlap: (() => { const r = [...document.querySelectorAll(".km-scale > span")].map((e) => e.getBoundingClientRect());
+      return r.some((a, i) => r.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)); })() }));
+  await phone.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_km_phone.png") });
+  await phone.close();
   await browser.close();
   console.log(JSON.stringify(out));
 })().catch((e) => { console.log(JSON.stringify({ fatal: e.message, ...out })); process.exit(0); });

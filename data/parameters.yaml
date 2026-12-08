@@ -264,6 +264,7 @@ experience:
   residual_sensitive_share: {kind: stimato, territory: "generale", base: 0.25, unit: "-", source: "ipotesi dell'agente: se basta cambiare il valore residuo di meno del 25% per ribaltare il verdetto, il risultato avvisa che il residuo non dipende dai km (da validare)"}
   scenario_years:   {kind: stimato, territory: "generale", min: 4, base: null, max: 10, unit: "anni", source: "Lista del 4/12/2026, C4: durata del possesso come scenario del tornado; il valore base resta la risposta dell'utente"}
   scenario_rate:    {kind: stimato, territory: "generale", min: 0, base: null, max: 0.06, unit: "-", source: "Lista del 4/12/2026, C4: tasso di attualizzazione come scenario del tornado; il valore base resta quello del modello"}
+  km_reference_it:  {kind: dichiarato, territory: "Italia", base: null, unit: "km/anno", source: "da compilare: percorrenza media annua di un'auto privata in Italia, fonte da trovare e verificare (richiesta del gruppo dell'8/12: segno di riferimento sul selettore dei km)"}
   hot_factor:       {kind: stimato, territory: "generale", min: 1.0, base: 1.12, max: 1.20, unit: "-", source: "Specifica v3 §5.6: studio AAA 2026 (−10,4% di efficienza a 35 °C), da verificare. Il file dati del 17/11 cita AAA 2019 (−17% di autonomia)"}
 
 # Validazione con le tracce GPS (lista del 4/12, F1): soglie per dividere i km per tipo di strada.

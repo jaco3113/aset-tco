@@ -195,6 +195,12 @@ def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/esperto", include_in_schema=False)
+def expert_page() -> FileResponse:
+    """Calcolatore con tutti i dati: modalità esperto, aperta solo su richiesta (richiesta del gruppo dell'8/12)."""
+    return FileResponse(STATIC / "index.html")
+
+
 @app.get("/api/presets")
 def presets() -> dict:
     data = load_presets()

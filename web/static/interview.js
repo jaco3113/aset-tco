@@ -160,16 +160,15 @@ function renderSummary() {
     for (const id of ["conf-fill", "volta-conf-fill"]) $(id).style.width = "0";
     $("conf-text").textContent = "Ancora nessuna incertezza dichiarata: tutti i dati usati sono fissati, quindi non c'è uno scenario diverso da confrontare.";
     $("volta-conf-text").textContent = "Ancora nessuna incertezza dichiarata.";
+    $("volta-conf-sentence").textContent = "";
   } else {
     countTo("conf-pct", s.confidence, pct);
     countTo("volta-conf-pct", s.confidence, pct);
     for (const id of ["conf-fill", "volta-conf-fill"]) $(id).style.width = `${s.confidence * 100}%`;
     const other = s.winner === "electric" ? "la termica" : "l'elettrica";
-    $("conf-text").textContent = (s.confidence >= 0.5
-      ? `Conviene ${who} nel ${pct(s.confidence)} degli scenari che considero plausibili. `
-      : `Con i dati di oggi conviene ${who}, ma solo nel ${pct(s.confidence)} degli scenari plausibili: negli altri vince ${other}. `) +
-      "Non è una probabilità statistica: è la quota di scenari in cui il verdetto non cambia.";
+    $("conf-text").textContent = `${confSentence(s.confidence, who, other)} Non è una probabilità statistica: è la quota di scenari in cui il verdetto non cambia.`;
     $("volta-conf-text").textContent = s.confidence_text || "";
+    $("volta-conf-sentence").textContent = confSentence(s.confidence, who, other);
   }
   updateReady(s.confidence);
   renderLevel();
@@ -178,7 +177,7 @@ function renderSummary() {
   demo.hidden = !(r.is_demo_catalog || r.example);
   demo.textContent = r.is_demo_catalog
     ? "Catalogo di prova e alcuni valori dimostrativi: i risultati servono solo a provare il sito."
-    : "Alcuni valori sono dimostrativi (segnati con «esempio»).";
+    : "Alcuni valori sono provvisori, in attesa del dato reale: sono segnati «provvisorio».";
 }
 
 let lastMood = null;
@@ -225,7 +224,7 @@ function bindChoices(onPick) {
 const BUBBLE = {
   bet: () => "Ciao, sono <strong>Volta</strong>. Prima dei numeri facciamo una scommessa: alla fine vediamo chi aveva ragione.",
   auto: () => (S.suggested
-    ? "Ti propongo due auto d'esempio con un pareggio vicino ai km di chi guida in media: puoi cambiarle."
+    ? "Ti propongo due auto di prova con un pareggio vicino ai km di chi guida in media: puoi cambiarle."
     : "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica."),
   km: () => (S.kmMode === "guided" ? weekBubble() : "Quanti chilometri fai in un anno? È la risposta che pesa di più."),
   roads: () => "Città, statali o autostrada? L'elettrica consuma poco in città e di più in autostrada.",
@@ -296,14 +295,18 @@ function renderQuestion() {
     q.innerHTML = `<h2>Quanto guidi in un anno?</h2>
       ${modeSwitch()}
       ${choices("km", bands, a.km)}
-      <div class="slider-row"><label class="label" for="km-exact">Oppure il numero esatto</label>
-        <input type="range" id="km-exact" min="1000" max="60000" step="500" value="${value ?? setup.uncertainty.adt_km.base}">
-        <span class="slider-value" id="km-out">${value != null ? `${km(value)} km/anno` : "—"}</span></div>
+      ${kmSlider(value)}
       <p class="help">«Non so» usa un profilo tipo e allarga l'incertezza.</p>`;
     bindModeSwitch();
-    bindChoices((name, v) => { if (name !== "km") return; S.answers.km = v; if (typeof v === "number") $("km-out").textContent = `${km(v)} km/anno`; changed(); });
     const r = $("km-exact");
-    r.addEventListener("input", () => { S.answers.km = Number(r.value); $("km-out").textContent = `${km(r.value)} km/anno`;
+    const showKm = (v) => {
+      $("km-out").innerHTML = v != null ? `${km(v)} <small>km/anno</small>` : "—";
+      if (v != null) { r.value = Math.min(KM_MAX, Math.max(KM_MIN, v)); r.setAttribute("aria-valuetext", `${km(v)} km all'anno`); }
+      r.style.setProperty("--fill", `${((Number(r.value) - KM_MIN) / (KM_MAX - KM_MIN)) * 100}%`);
+    };
+    showKm(value);
+    bindChoices((name, v) => { if (name !== "km") return; S.answers.km = v; showKm(typeof v === "number" ? v : null); changed(); });
+    r.addEventListener("input", () => { S.answers.km = Number(r.value); showKm(S.answers.km);
       q.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", "false")); changed(); });
   } else if (S.step === "roads") {
     q.innerHTML = `<h2>Che tipo di strade fai?</h2>${choices("roads", Object.entries(setup.road_mix).map(([k, v]) => [k, v.label]), a.roads)}`;
@@ -380,6 +383,43 @@ const ROAD_LABELS = { citta: "Città", mista: "Mista", extra: "Extraurbano", aut
 const presetOf = (sh) => Object.keys(ROAD_PRESETS).find((k) => JSON.stringify(ROAD_PRESETS[k]) === JSON.stringify(
   Object.fromEntries(Object.entries(sh).filter(([, v]) => v > 0)))) || "custom";
 const clone = (x) => JSON.parse(JSON.stringify(x));
+
+// Barra di confidenza (richiesta dell'8/12): frase sotto la barra e riquadro «Come si calcola».
+function confSentence(c, who, other) {
+  return c >= 0.5 ? `Conviene ${who} nel ${pct(c)} degli scenari che considero plausibili.`
+    : `Con i dati di oggi conviene ${who}, ma solo nel ${pct(c)} degli scenari plausibili: negli altri vince ${other}.`;
+}
+function confHowText(setup) {
+  const n = new Intl.NumberFormat("it-IT").format(setup.monte_carlo.samples);
+  const robust = pct(setup.thresholds.robust_threshold);
+  return `<ol>
+    <li>Prendo ${n} scenari possibili.</li>
+    <li>I dati a cui hai risposto restano fissi in tutti gli scenari.</li>
+    <li>I dati ancora incerti cambiano da uno scenario all'altro: ognuno è estratto tra il suo minimo e il suo massimo,
+      più spesso vicino al valore più probabile (distribuzione triangolare).</li>
+    <li>In ogni scenario guardo quale auto costa meno. La confidenza è la quota di scenari con lo stesso verdetto del caso base.</li>
+    <li>Sopra il ${robust} il verdetto è robusto e l'intervista si può chiudere.</li></ol>
+    <p>Gli scenari sono sempre gli stessi (seme fisso): a parità di risposte il numero non cambia.
+    Non è una probabilità statistica: dice quanto il verdetto resiste ai dati che ancora non conosco.</p>`;
+}
+
+// Selettore dei km (richiesta dell'8/12): valore grande con unità, estremi etichettati, segni di riferimento.
+const KM_MIN = 1000, KM_MAX = 60000;
+function kmSlider(value) {
+  const pos = (v) => ((v - KM_MIN) / (KM_MAX - KM_MIN)) * 100;
+  const marks = [[S.setup.uncertainty.adt_km.base, "profilo tipo"]];
+  if (S.setup.km_reference) marks.push([S.setup.km_reference, "media italiana"]);
+  return `<div class="km-input">
+      <label class="km-input-label" for="km-exact">Oppure scegli il numero esatto</label>
+      <output class="km-value" id="km-out" for="km-exact" aria-live="polite">—</output>
+      <input type="range" class="km-slider" id="km-exact" min="${KM_MIN}" max="${KM_MAX}" step="500"
+        value="${value ?? S.setup.uncertainty.adt_km.base}" aria-describedby="km-scale">
+      <div class="km-scale" id="km-scale">
+        <span class="km-end" style="left:0">${km(KM_MIN)}</span>
+        ${marks.map(([v, l]) => `<span class="km-mark" style="left:${pos(v)}%"><i></i>${esc(l)}<br>${km(v)}</span>`).join("")}
+        <span class="km-end" style="right:0">${km(KM_MAX)} km</span>
+      </div></div>`;
+}
 
 function modeSwitch() {
   return `<div class="choices mode-switch" role="group" aria-label="Modalità">
@@ -530,7 +570,7 @@ function renderLevel() {
   if (!expert.hidden) {
     $("param-rows").innerHTML = r.parameters.map((p) => {
       const [l, u] = keyLabel(p.key);
-      return `<tr><td>${esc(l)}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}${p.example ? ' <span class="tag-ex">esempio</span>' : ""}${p.to_check ? ' <span class="tag-ex tag-check">da verificare</span>' : ""}</td>
+      return `<tr><td>${esc(l)}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}${p.example ? ' <span class="tag-ex">provvisorio</span>' : ""}${p.to_check ? ' <span class="tag-ex tag-check">da verificare</span>' : ""}</td>
         <td><input type="number" step="any" data-key="${esc(p.key)}" value="${p.value}" aria-label="${esc(l)}"> ${esc(u)}</td>
         <td>${p.min == null ? "—" : `${fmtVal(p.min)} – ${fmtVal(p.max)}`}</td><td class="src">${esc(p.source)}</td></tr>`;
     }).join("");
@@ -543,7 +583,7 @@ function renderLevel() {
 function showWhy(i) {
   const r = S.result, t = r.explain.thermal[i], e = r.explain.electric[i];
   const rows = (it) => it.inputs.map((x) => { const [l, u] = keyLabel(x.key);
-    return `<li><strong>${esc(l)}</strong>: ${fmtVal(x.value)} ${esc(u)}${x.example ? ' <span class="tag-ex">esempio</span>' : ""}<br><small>${esc(x.source || "")}</small></li>`; }).join("");
+    return `<li><strong>${esc(l)}</strong>: ${fmtVal(x.value)} ${esc(u)}${x.example ? ' <span class="tag-ex">provvisorio</span>' : ""}<br><small>${esc(x.source || "")}</small></li>`; }).join("");
   $("why-detail").hidden = false;
   $("why-detail").innerHTML = `<h4>${esc(t.label)}</h4><p class="formula">${esc(t.formula)}</p>
     <div class="why-cols"><div><p class="sum-label">Termica · ${eur(t.annual)}/anno</p><ul>${rows(t)}</ul></div>
@@ -720,7 +760,7 @@ function chartConfig() {
       return { type: "bar", data: { labels: ["Autonomia d'inverno", "Usabile con riserva", "Tratta del viaggio"], datasets: [
         { data: [w.range_km, w.usable_km, w.leg_km], backgroundColor: ["#1D4ED8", E_COLOR, "#FBBF24"] }] }, options: o,
         extra: (w.needs_charging ? `Per ${km(w.leg_km)} km d'inverno serve una ricarica durante il viaggio.` : `${km(w.leg_km)} km si fanno senza ricaricare.`) +
-          (w.default_leg ? " Tratta di esempio. Indica i tuoi viaggi lunghi per un calcolo su misura." : "") + (c.place.note ? ` ${c.place.note}` : "") };
+          (w.default_leg ? " Tratta tipo. Indica i tuoi viaggi lunghi per un calcolo su misura." : "") + (c.place.note ? ` ${c.place.note}` : "") };
     }
     case "years": case "final": {
       const y = c.years;
@@ -856,6 +896,8 @@ function silhouette(v) {
 async function init() {
   const [setup, catalog] = await Promise.all([api("/api/interview/setup"), api("/api/catalog")]);
   S.setup = setup; S.catalog = catalog;
+  document.querySelectorAll(".conf-how-body").forEach((el) => { el.innerHTML = confHowText(setup); });
+  document.querySelectorAll(".conf-robust").forEach((el) => { el.style.left = `${setup.thresholds.robust_threshold * 100}%`; });
   restore();
   if (!S.level) S.level = initialLevel();
   $("more").addEventListener("click", () => { S.level = Math.min(3, (S.level || 1) + 1); save(); evaluate(); });

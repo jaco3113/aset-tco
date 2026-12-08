@@ -171,9 +171,9 @@ def declared_limits(params, borrowed) -> list[dict]:
          "text": f"La quota della manutenzione che cresce con i km (q) vale {_pct(q.base)}, tra {_pct(q.min)} e {_pct(q.max)}, "
                  f"e i km a cui si riferisce la media annua sono {_km(km_ref.base)} (tra {_km(km_ref.min)} e {_km(km_ref.max)}). "
                  "Sono valori provvisori da decidere dal gruppo."},
-        {"title": "Numeri d'esempio",
-         "text": (f"{n_example} parametri non hanno ancora un dato reale e usano un valore d'esempio, segnato «esempio» nella tabella. "
-                  "Anche il catalogo delle auto è d'esempio finché non viene compilato.") if n_example else
+        {"title": "Valori provvisori",
+         "text": (f"{n_example} parametri non hanno ancora un dato reale e usano un valore provvisorio, segnato «provvisorio» nella tabella. "
+                  "Anche il catalogo delle auto è di prova finché non viene compilato.") if n_example else
                  "Tutti i parametri hanno un dato reale."},
     ]
 
@@ -197,6 +197,8 @@ def setup() -> dict:
         "borrowed_count": len(borrowed),
         "week_templates": yaml.safe_load((DATA / "week_templates.yaml").read_text(encoding="utf-8")),
         "weeks_per_year": params.value("experience.weeks_per_year"),
+        "km_reference": params.spec("experience.km_reference_it").base,
+        "monte_carlo": {"samples": int(params.value("experience.mc_samples")), "seed": int(params.value("experience.mc_seed"))},
         "suggested_pair": suggested_pair(catalog, params, profiles, set(borrowed)),
     }
 

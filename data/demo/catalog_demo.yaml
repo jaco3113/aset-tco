@@ -54,7 +54,7 @@ vehicles:
     powertrain: ice_petrol
     segment: C
     body_type: suv
-    price: {list_eur: 26000, date: "2026-01-01", source: "inventato per l'esempio: pareggio vicino ai km tipici", caveat: null}
+    price: {list_eur: 26000, date: "2026-01-01", source: "inventato per provare il sito: pareggio vicino ai km tipici", caveat: null}
     power_kw: 110
     wltp_l_100km: {low: 10.7, medium: 8.6, high: 7.4, extra_high: 9.3, combined: 8.8}
 
