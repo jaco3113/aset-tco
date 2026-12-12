@@ -185,5 +185,3 @@ seguite sono state queste:
 
 Le decisioni prese durante il lavoro e i punti da confermare sono registrati in `docs/esito_completamento.md` e in
 `docs/verifica/esito_piano_di_lavoro.md`.
-
-*Esperienza del gruppo con l'agente: da scrivere a cura del gruppo.*
