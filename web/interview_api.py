@@ -44,6 +44,7 @@ from p5.model import (
     variable_cost,
 )
 from p5.parameters import load_parameters, needs_check
+from p5.engine import engine_summary
 from p5.impact import charging_stops_per_year, co2_annual, simulate_years, year_summary
 from p5.levers import behavioural_levers, flip_in_habits, life_scenario
 from p5.ranking import DECLARED as DECLARED_RANKING, rank_catalog
@@ -406,6 +407,38 @@ def best_for_you(body: InterviewIn) -> dict:
     out["is_demo_catalog"] = is_demo
     out["other_segment"] = chosen[1].get("segment") if chosen[1].get("segment") != segment else None
     return out
+
+
+class EngineIn(InterviewIn):
+    segment: Optional[str] = None             # segmento della corsa del catalogo; di base quello dell'elettrica
+
+
+@router.post("/engine")
+def engine(body: EngineIn) -> dict:
+    """Pannello «Motore» (richiesta del 13/12, §5): scenari, convergenza, classifica, rischio. Tutto calcolato ora."""
+    params, borrowed, catalog, is_demo, profiles = _data()
+    try:
+        thermal_entry, electric_entry = catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id)
+        state = build_interview_state(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed)).state
+        state.build()
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
+    except (ValueError, MissingDataError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    n, seed = int(params.value("experience.mc_samples")), int(params.value("experience.mc_seed"))
+    eng = engine_summary(state, n, seed)
+    risk = regret_summary(state, n, seed, params.value("experience.regret_percentile")) if eng["trace"] else None
+    segment = body.segment or electric_entry.get("segment") or thermal_entry.get("segment")
+    ranking = rank_catalog(catalog.entries, body.answers, params, profiles, set(borrowed), segment=segment, n=n,
+                           seed=seed, q=params.value("experience.regret_percentile"),
+                           km_min=params.value("experience.envelope_km_min"),
+                           km_max=params.value("experience.envelope_km_max")) if segment else None
+    return {"engine": eng, "ranking": ranking,
+            "risk": None if risk is None else {"expected_regret": risk["expected_regret"], "regret_p90": risk["regret_p90"],
+                                               "text": risk_sentence(risk, eng["winner"])},
+            "names": {"thermal": thermal_entry.display_name, "electric": electric_entry.display_name},
+            "km": state.values["common.adt_km"], "is_demo_catalog": is_demo, "replay": False,
+            "segments": sorted({e.get("segment") for e in catalog.entries if e.get("segment")})}
 
 
 class HabitsIn(InterviewIn):

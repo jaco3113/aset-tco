@@ -113,7 +113,7 @@ async function clickChoice(page, label) {
   await texts(page, "finale");
 
   out.expert_link = await page.getAttribute("#expert-calc", "href");
-  for (const path of ["/", "/esperto", "/metodologia", "/come-e-calcolato"]) {
+  for (const path of ["/", "/esperto", "/metodologia", "/come-e-calcolato", "/motore"]) {
     await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);
     await texts(page, path);
     if (path === "/" || path === "/esperto") out[`calc_visible${path}`] = await page.isVisible("#calcolatore");

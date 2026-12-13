@@ -1,0 +1,31 @@
+/* Pannello «Motore» (richiesta del 13/12, §5) */
+.engine { padding-block: 32px 64px; display: flex; flex-direction: column; gap: 18px; }
+.engine-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; }
+.engine-head h1 { font-family: var(--font-display, Georgia, serif); font-weight: 500; font-size: clamp(30px, 5vw, 44px); margin: 0; }
+.engine-head .lead { margin: 6px 0 0; color: var(--muted, #94A3B8); }
+.engine-controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.engine-controls label { display: flex; gap: 8px; align-items: center; }
+.engine-controls select { background: var(--bg-2, #111a2e); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-body, system-ui); max-width: 260px; }
+.engine-km input { width: 180px; }
+.engine-km output { min-width: 4.5em; font-variant-numeric: tabular-nums; }
+.engine-controls .note { flex-basis: 100%; margin: 0; }
+.engine-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.engine-panel.wide { grid-column: 1 / -1; }
+.engine-chart { position: relative; height: 280px; }
+.engine-chart.tall { height: 380px; }
+.engine-rank { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.engine-rank li span { display: inline-block; min-width: 60%; }
+.engine-big { font-size: clamp(28px, 5vw, 44px); font-weight: 700; margin: 4px 0; }
+.engine-foot { text-align: center; }
+@media (max-width: 760px) {
+  .engine-grid { grid-template-columns: 1fr; }
+  .engine-km input { width: 140px; }
+}
+/* Modalità presentazione: grafici grandi, testo leggibile da lontano, niente pannelli di servizio */
+body.present .site-header, body.present .engine-head .lead { display: none; }
+body.present { font-size: 20px; }
+body.present .engine { max-width: none; padding-inline: 24px; }
+body.present .engine-chart { height: 42vh; }
+body.present .engine-chart.tall { height: 60vh; }
+body.present .card-eyebrow { font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .engine * { transition: none !important; } }

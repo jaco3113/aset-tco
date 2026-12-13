@@ -103,6 +103,7 @@
   .side { position: static; }
   .stages button { font-size: 0; gap: 0; }
   .stages li.current button { font-size: 11px; gap: 6px; }
+  .stages li.current:nth-last-child(-n+3) button { align-items: flex-end; text-align: right; }   /* l'etichetta delle ultime tappe non esce a destra */
 }
 @media (max-width: 600px) {
   .volta { width: 92px; height: 120px; }

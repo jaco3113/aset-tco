@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Il motore · Termico vs Elettrico</title>
+  <meta name="description" content="Il modello che gira sotto il calcolatore: scenari, confidenza, classifica del catalogo e rischio in euro, calcolati ora.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/interview.css">
+  <link rel="stylesheet" href="/static/motore.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/chart_theme.js" defer></script>
+  <script src="/static/motore.js" defer></script>
+</head>
+<body class="interview-page engine-page">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/">
+        <span class="logo-name">Termico vs Elettrico</span>
+        <span class="logo-sub">Calcolatore TCO</span>
+      </a>
+      <nav class="main-nav" aria-label="Sezioni">
+        <a href="/">Home</a>
+        <a href="/metodologia">Metodologia</a>
+        <a class="btn btn-outline" href="/intervista">Intervista</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap engine">
+    <div class="engine-head">
+      <div>
+        <h1>Il motore</h1>
+        <p class="lead">Quello che il calcolatore fa sotto, calcolato adesso: nessun numero è registrato in anticipo.</p>
+      </div>
+      <button type="button" class="btn btn-outline" id="present" aria-pressed="false">Modalità presentazione</button>
+    </div>
+
+    <section class="card engine-controls" aria-label="Scelte">
+      <label>Termica <select id="sel-t"></select></label>
+      <label>Elettrica <select id="sel-e"></select></label>
+      <label>Segmento <select id="sel-seg"></select></label>
+      <label class="engine-km">km l'anno <input type="range" id="km" min="1000" max="60000" step="500" value="11500">
+        <output id="km-out">11.500</output></label>
+      <button type="button" class="btn btn-sage" id="run">Calcola</button>
+      <p class="note" id="status" aria-live="polite"></p>
+    </section>
+
+    <div class="engine-grid">
+      <section class="card engine-panel">
+        <p class="card-eyebrow">1 · Nuvola di scenari</p>
+        <div class="engine-chart"><canvas id="c-cloud"></canvas></div>
+        <p class="note" id="t-cloud"></p>
+      </section>
+      <section class="card engine-panel">
+        <p class="card-eyebrow">2 · Convergenza della confidenza</p>
+        <div class="engine-chart"><canvas id="c-conv"></canvas></div>
+        <p class="note" id="t-conv"></p>
+      </section>
+      <section class="card engine-panel wide">
+        <p class="card-eyebrow">3 · Corsa del catalogo</p>
+        <div class="engine-chart tall"><canvas id="c-race"></canvas></div>
+        <ol class="engine-rank" id="rank"></ol>
+        <p class="note" id="t-race"></p>
+      </section>
+      <section class="card engine-panel wide">
+        <p class="card-eyebrow">4 · Rischio in euro</p>
+        <p class="engine-big" id="t-risk-num">—</p>
+        <p class="note" id="t-risk"></p>
+      </section>
+    </div>
+    <p class="note engine-foot" id="foot"></p>
+  </main>
+</body>
+</html>

@@ -56,7 +56,7 @@ def test_reduced_motion_stops_animations(ui):
 
 def test_no_internal_text_on_screens(ui):
     """G2: nessuna schermata visualizzata contiene testo interno."""
-    assert {"scommessa", "auto", "settimana", "anni", "verdetto", "finale", "/", "/metodologia", "/come-e-calcolato"} <= set(ui["screens"])
+    assert {"scommessa", "auto", "settimana", "anni", "verdetto", "finale", "/", "/metodologia", "/come-e-calcolato", "/motore"} <= set(ui["screens"])
     assert ui["internal"] == []
 
 

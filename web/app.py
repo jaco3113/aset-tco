@@ -54,6 +54,11 @@ def methodology_page() -> FileResponse:
     return FileResponse(STATIC / "metodologia.html")
 
 
+@app.get("/motore", include_in_schema=False)
+def engine_page() -> FileResponse:
+    return FileResponse(STATIC / "motore.html")
+
+
 @app.get("/come-e-calcolato", include_in_schema=False)
 def story_page() -> FileResponse:
     return FileResponse(STATIC / "come-e-calcolato.html")
