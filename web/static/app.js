@@ -562,9 +562,6 @@ function renderBreakeven() {
 // ── Contenuti statici dai dati ───────────────────────────────────────────────
 function renderStatic() {
   const p = state.presets;
-  $("stat-groups").textContent = COST_GROUPS.length;
-  $("stat-cars").textContent = Object.keys(p.car_types).length;
-  $("stat-routes").textContent = Object.keys(p.routes).length;
   $("cost-grid").innerHTML = COST_GROUPS.map(([phase, title, text]) =>
     `<article class="cost-card"><span class="phase">${phase}</span><h3>${title}</h3><p>${text}</p></article>`).join("");
   const sources = [

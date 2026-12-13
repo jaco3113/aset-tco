@@ -25,7 +25,15 @@
       if (!d.src) return;
       const box = document.getElementById("hero-image");
       const img = new Image(); img.src = d.src; img.alt = d.alt || "";
-      box.replaceChildren(img); box.classList.remove("hero-placeholder"); box.removeAttribute("aria-hidden");
+      box.replaceChildren(img); box.classList.remove("hero-schema"); box.removeAttribute("aria-hidden");
+    }).catch(() => {}));
+    // Numeri della home presi dalla configurazione dell'intervista, non scritti a mano
+    document.addEventListener("DOMContentLoaded", () => fetch("/api/interview/setup").then((r) => r.json()).then((s) => {
+      const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      const set = (sel, text) => document.querySelectorAll(sel).forEach((el) => { el.textContent = text; });
+      set("#stat-questions", s.spine.length);
+      set("#stat-scenarios, [data-home=samples]", thousands(s.monte_carlo.samples));
+      set("[data-home=robust]", `${Math.round(s.thresholds.robust_threshold * 100)}%`);
     }).catch(() => {}));
   </script>
 </head>
@@ -40,10 +48,14 @@
       <nav class="main-nav" id="main-nav" aria-label="Sezioni">
         <a href="/">Home</a>
         <a href="/intervista">Intervista</a>
+        <a href="#come-funziona" class="only-home">Come funziona</a>
+        <a href="#fiducia" class="only-home">Confidenza</a>
+        <a href="/metodologia" class="only-home">Metodologia</a>
+        <a href="#faq-home" class="only-home">FAQ</a>
         <a href="#calcolatore" class="only-esperto">Calcolatore</a>
-        <a href="#voci">Voci di costo</a>
-        <a href="#metodo">Metodo</a>
-        <a href="#faq">FAQ</a>
+        <a href="#voci" class="only-esperto">Voci di costo</a>
+        <a href="#metodo" class="only-esperto">Metodo</a>
+        <a href="#faq" class="only-esperto">FAQ</a>
         <a class="btn btn-sage" href="/intervista">Calcola ora</a>
       </nav>
     </div>
@@ -56,32 +68,159 @@
         <div class="hero-text">
           <p class="eyebrow">Calcolatore TCO</p>
           <h1>Termico vs Elettrico: cosa è meglio per te!</h1>
-          <p class="lead">Il prezzo d'acquisto racconta solo una parte della storia. Inserisci come usi l'auto,
-            dove la ricarichi e per quanti anni la tieni: calcoliamo il costo totale di possesso, voce per voce,
-            fino al punto di pareggio.</p>
+          <p class="lead">Il prezzo d'acquisto racconta solo una parte della storia. Scegli due auto e rispondi a poche
+            domande su come le useresti: Volta calcola quanto costa ogni anno ciascuna, da quanti km conviene l'elettrica
+            e quanto è sicuro del verdetto.</p>
           <div class="hero-actions">
             <a class="btn btn-sage btn-lg" href="/intervista">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M19 12H5M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Inizia con Volta
             </a>
-            <a class="btn btn-outline btn-lg" href="#metodo">Come funziona</a>
+            <a class="btn btn-outline btn-lg" href="#come-funziona">Come funziona</a>
           </div>
           <div class="stats">
-            <div class="stat"><span class="stat-num" id="stat-groups">10</span><span class="stat-label">Gruppi di costo</span></div>
-            <div class="stat"><span class="stat-num" id="stat-cars">5</span><span class="stat-label">Tipi di auto</span></div>
-            <div class="stat"><span class="stat-num" id="stat-routes">4</span><span class="stat-label">Tipi di percorso</span></div>
+            <div class="stat"><span class="stat-num" id="stat-questions">5</span><span class="stat-label">Domande di base</span></div>
+            <div class="stat"><span class="stat-num">3</span><span class="stat-label">Tipi di strada</span></div>
+            <div class="stat"><span class="stat-num" id="stat-scenarios">1.000</span><span class="stat-label">Scenari provati</span></div>
           </div>
         </div>
         <div class="hero-card">
-          <!-- Immagine della home fornita dal gruppo: finché non c'è, segnaposto neutro (richiesta dell'8/12, punto 3) -->
-          <div class="hero-visual hero-placeholder" id="hero-image" aria-hidden="true"></div>
+          <!-- Immagine della home fornita dal gruppo: finché non c'è, uno schema del confronto (richiesta dell'8/12, punto 3) -->
+          <div class="hero-visual hero-schema" id="hero-image" aria-hidden="true">
+            <svg viewBox="0 0 400 300" role="img" aria-label="Due rette di costo che si incrociano al pareggio">
+              <line x1="40" y1="250" x2="384" y2="250" stroke="#2C3F60" stroke-width="1.5"/>
+              <line x1="40" y1="250" x2="40" y2="30" stroke="#2C3F60" stroke-width="1.5"/>
+              <text x="384" y="290" text-anchor="end" class="schema-axis">km all'anno</text>
+              <text x="48" y="36" class="schema-axis">costo annuo</text>
+              <line x1="210" y1="140" x2="210" y2="250" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="4 5"/>
+              <line x1="40" y1="220" x2="380" y2="60" stroke="#A3B1C6" stroke-width="4" stroke-linecap="round"/>
+              <line x1="40" y1="170" x2="380" y2="110" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="210" cy="140" r="7" fill="#FBBF24"/>
+              <text x="366" y="46" text-anchor="end" class="schema-label" fill="#A3B1C6">Termica</text>
+              <text x="372" y="140" text-anchor="end" class="schema-label" fill="#93C5FD">Elettrica</text>
+              <text x="210" y="272" text-anchor="middle" class="schema-label" fill="#FBBF24">pareggio D*</text>
+              <text x="125" y="238" text-anchor="middle" class="schema-axis">conviene la termica</text>
+              <text x="297" y="238" text-anchor="middle" class="schema-axis">conviene l'elettrica</text>
+            </svg>
+          </div>
           <ul class="checks">
-            <li>TCO nominale, attualizzato e costo per km</li>
-            <li>Annualità equivalente e costi personalizzabili</li>
-            <li>Soglia di pareggio in km annui sulla durata scelta</li>
+            <li>Costo annuo di ciascuna auto, voce per voce</li>
+            <li>Pareggio: i km all'anno da cui conviene l'elettrica</li>
+            <li>Confidenza: quanto il verdetto regge ai dati incerti</li>
           </ul>
-          <p class="note">Volta ti fa una domanda alla volta e ti dice quanto è sicuro del verdetto.</p>
+          <p class="note">Volta fa una domanda alla volta. Se non sai rispondere va bene: usa un valore tipico e lo tiene in conto.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- ── Home: come funziona ──────────────────────────────────────────── -->
+    <section class="section only-home" id="come-funziona">
+      <div class="wrap">
+        <p class="eyebrow">Come funziona</p>
+        <h2>Tre passi, una domanda alla volta.</h2>
+        <ol class="home-steps">
+          <li class="home-step">
+            <span class="home-step-num">1</span>
+            <h3>Scegli le due auto</h3>
+            <p>Una termica o ibrida e un'elettrica dal catalogo. Volta propone già una coppia in cui il verdetto non è scontato.</p>
+          </li>
+          <li class="home-step">
+            <span class="home-step-num">2</span>
+            <h3>Racconta come le useresti</h3>
+            <p>Km all'anno, tipo di strade, dove parcheggi, comune e anni di possesso. Poi le domande che contano di più per te:
+              wallbox, incentivo, ricarica al lavoro, viaggi lunghi, fotovoltaico. «Non so» è una risposta valida.</p>
+          </li>
+          <li class="home-step">
+            <span class="home-step-num">3</span>
+            <h3>Leggi il verdetto</h3>
+            <p>Il costo annuo di ciascuna auto, chi conviene ai tuoi km, il pareggio e la confidenza. Alla fine puoi rivedere
+              tutto il calcolo passo per passo, con le formule.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ── Home: cosa entra nel conto ───────────────────────────────────── -->
+    <section class="section section-tint only-home" id="voci-home">
+      <div class="wrap method">
+        <div>
+          <p class="eyebrow">Cosa entra nel conto</p>
+          <h2>Una parte fissa e una parte per km.</h2>
+          <p class="section-lead">Per ogni auto il costo di un anno è una retta: una parte che paghi anche lasciandola ferma,
+            più un costo per ogni km. Dove le rette delle due auto si incrociano c'è il pareggio: sopra quella percorrenza
+            conviene l'auto che costa meno per km.</p>
+          <div class="card formulas home-formulas">
+            <p class="formula">costo annuo = F + c · km</p>
+            <p class="formula">pareggio D* = (F<sub>E</sub> − F<sub>T</sub>) / (c<sub>T</sub> − c<sub>E</sub>)</p>
+            <p class="home-formula-note">F in €/anno, c in €/km. T = termica, E = elettrica.</p>
+          </div>
+        </div>
+        <div class="home-items">
+          <article class="home-item"><span class="phase">fisso</span><h3>Acquisto e rivendita</h3>
+            <p>Il prezzo pagato meno il valore dell'auto alla fine, spalmato sugli anni di possesso. Per l'elettrica comprende la wallbox, se serve.</p></article>
+          <article class="home-item"><span class="phase">fisso</span><h3>Incentivo</h3>
+            <p>Si sottrae, spalmato sugli anni come l'acquisto.</p></article>
+          <article class="home-item"><span class="phase">fisso</span><h3>Assicurazione e bollo</h3>
+            <p>Gli importi di ogni anno.</p></article>
+          <article class="home-item"><span class="phase">per km</span><h3>Energia</h3>
+            <p>Carburante o elettricità, secondo i consumi su città, extraurbano e autostrada. Per l'elettrica è una media tra
+              ricarica a casa e alla colonnina, perdite di ricarica comprese.</p></article>
+          <article class="home-item"><span class="phase">fisso e per km</span><h3>Manutenzione</h3>
+            <p>Una parte fissa ogni anno e una parte che cresce con i km.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Home: confidenza e dati ──────────────────────────────────────── -->
+    <section class="section only-home" id="fiducia">
+      <div class="wrap method">
+        <div>
+          <p class="eyebrow">Confidenza</p>
+          <h2>Quanto fidarsi del verdetto.</h2>
+          <p class="section-lead">Molti dati non si conoscono con precisione: il prezzo dell'energia tra qualche anno, quanto
+            varrà l'auto usata, se arriverà un incentivo. Volta prova <span data-home="samples">1.000</span> scenari, ognuno con valori
+            diversi per i dati che non hai ancora fissato, e conta in quanti il verdetto resta lo stesso.</p>
+          <ul class="checks">
+            <li><span>Ogni risposta fissa un dato: quel dato non cambia più negli scenari.</span></li>
+            <li><span>Sopra il <span data-home="robust">90%</span> il verdetto è robusto e l'intervista si può chiudere.</span></li>
+            <li><span>Non è una probabilità statistica: dice quanto il verdetto resiste a ciò che non sappiamo.</span></li>
+          </ul>
+        </div>
+        <div class="card home-data">
+          <p class="card-eyebrow">I dati</p>
+          <p>Prezzi dell'energia, assicurazione, valore dell'usato e manutenzione vengono da fonti pubbliche, ciascuna con la sua data.</p>
+          <p>Il catalogo delle auto è ancora di prova e alcuni parametri attendono una fonte definitiva: nel sito sono segnati
+            «provvisorio».</p>
+          <a class="btn btn-outline" href="/metodologia">Vedi tutti i dati e le fonti</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Home: FAQ ────────────────────────────────────────────────────── -->
+    <section class="section section-tint only-home" id="faq-home">
+      <div class="wrap faq-wrap">
+        <p class="eyebrow">FAQ</p>
+        <h2>Domande frequenti.</h2>
+        <details class="faq" open>
+          <summary>E se non so rispondere a una domanda?</summary>
+          <p>Rispondi «non so». Volta usa un valore tipico con il suo intervallo: il risultato c'è lo stesso, ma la confidenza
+            resta più bassa finché quel dato è incerto.</p>
+        </details>
+        <details class="faq">
+          <summary>Perché conviene la termica ma la confidenza è bassa?</summary>
+          <p>Il verdetto usa i valori più probabili di oggi. La confidenza guarda anche gli altri valori possibili: se in molti
+            di questi vince l'altra auto, il verdetto è fragile. Le domande successive servono a fissare proprio quei dati.</p>
+        </details>
+        <details class="faq">
+          <summary>Posso cambiare tutti i parametri?</summary>
+          <p>Sì. Nell'intervista, «Più dettagli» apre la modalità esperto con ogni parametro modificabile. C'è anche il
+            <a href="/esperto">calcolatore con tutti i dati</a>.</p>
+        </details>
+        <details class="faq">
+          <summary>I risultati sono preventivi? I miei dati vengono salvati?</summary>
+          <p>No, sono stime basate sulle ipotesi dichiarate. Le risposte all'intervista restano nel tuo browser e non vengono
+            salvate sul server.</p>
+        </details>
       </div>
     </section>
 
@@ -362,7 +501,7 @@
     </section>
 
     <!-- ── Voci di costo ────────────────────────────────────────────────── -->
-    <section class="section" id="voci">
+    <section class="section only-esperto" id="voci">
       <div class="wrap">
         <p class="eyebrow">Voci di costo</p>
         <h2>Dieci gruppi, contati una volta sola.</h2>
@@ -373,7 +512,7 @@
     </section>
 
     <!-- ── Metodo ───────────────────────────────────────────────────────── -->
-    <section class="section section-tint" id="metodo">
+    <section class="section section-tint only-esperto" id="metodo">
       <div class="wrap method">
         <div>
           <p class="eyebrow">Metodo</p>
@@ -404,7 +543,7 @@
     </section>
 
     <!-- ── FAQ ──────────────────────────────────────────────────────────── -->
-    <section class="section" id="faq">
+    <section class="section only-esperto" id="faq">
       <div class="wrap faq-wrap">
         <p class="eyebrow">FAQ</p>
         <h2>Domande frequenti.</h2>
@@ -483,9 +622,12 @@
       </div>
       <div>
         <p class="footer-title">Approfondimenti</p>
-        <a href="#metodo">Metodo e ipotesi</a>
-        <a href="#faq">Domande frequenti</a>
-        <a href="#voci">Voci di costo</a>
+        <a href="#come-funziona" class="only-home">Come funziona</a>
+        <a href="/metodologia" class="only-home">Metodologia e fonti</a>
+        <a href="#faq-home" class="only-home">Domande frequenti</a>
+        <a href="#metodo" class="only-esperto">Metodo e ipotesi</a>
+        <a href="#faq" class="only-esperto">Domande frequenti</a>
+        <a href="#voci" class="only-esperto">Voci di costo</a>
       </div>
     </div>
     <p class="wrap footer-bottom">Progetto P5 · Automazione dei sistemi elettrici di trasporto. Le stime non sono preventivi.</p>
