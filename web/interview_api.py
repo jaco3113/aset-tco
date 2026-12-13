@@ -411,6 +411,7 @@ def best_for_you(body: InterviewIn) -> dict:
 
 class EngineIn(InterviewIn):
     segment: Optional[str] = None             # segmento della corsa del catalogo; di base quello dell'elettrica
+    seed: Optional[int] = Field(None, ge=1, le=999_999)  # «nuovo seme» del pannello; di base quello dell'intervista
 
 
 @router.post("/engine")
@@ -425,7 +426,8 @@ def engine(body: EngineIn) -> dict:
         raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
     except (ValueError, MissingDataError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    n, seed = int(params.value("experience.mc_samples")), int(params.value("experience.mc_seed"))
+    n, base_seed = int(params.value("experience.mc_samples")), int(params.value("experience.mc_seed"))
+    seed = body.seed or base_seed
     eng = engine_summary(state, n, seed)
     risk = regret_summary(state, n, seed, params.value("experience.regret_percentile")) if eng["trace"] else None
     segment = body.segment or electric_entry.get("segment") or thermal_entry.get("segment")
@@ -438,6 +440,7 @@ def engine(body: EngineIn) -> dict:
                                                "text": risk_sentence(risk, eng["winner"])},
             "names": {"thermal": thermal_entry.display_name, "electric": electric_entry.display_name},
             "km": state.values["common.adt_km"], "is_demo_catalog": is_demo, "replay": False,
+            "interview_seed": base_seed,
             "segments": sorted({e.get("segment") for e in catalog.entries if e.get("segment")})}
 
 

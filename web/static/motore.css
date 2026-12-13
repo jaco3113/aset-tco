@@ -14,7 +14,24 @@
 .engine-chart { position: relative; height: 280px; }
 .engine-chart.tall { height: 380px; }
 .engine-rank { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.engine-rank li { position: relative; padding: 3px 8px; border-radius: 6px; transition: background-color 0.3s; }
 .engine-rank li span { display: inline-block; min-width: 60%; }
+.engine-rank li strong { font-variant-numeric: tabular-nums; }
+.engine-rank li.first { background: rgba(251, 191, 36, 0.14); }
+.engine-rank li.first strong { color: var(--accent, #FBBF24); }
+.engine-rank li.dominated span { opacity: 0.7; }
+.engine-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.engine-panel-head .card-eyebrow { margin: 0; }
+.btn-small { padding: 4px 12px; font-size: 13px; }
+.engine-live { min-height: 1.5em; margin: 4px 0 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.engine-live .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 5px 0 10px; }
+.engine-live .dot:first-child { margin-left: 0; }
+.engine-live .dot.e { background: #3B82F6; }
+.engine-live .dot.t { background: #A3B1C6; }
+.engine-live .muted { color: var(--muted, #94A3B8); margin-left: 6px; }
+#c-race { cursor: crosshair; }
+.engine [hidden] { display: none !important; }
+body.busy .engine-chart { opacity: 0.55; transition: opacity 0.2s; }
 .engine-big { font-size: clamp(28px, 5vw, 44px); font-weight: 700; margin: 4px 0; }
 .engine-foot { text-align: center; }
 @media (max-width: 760px) {

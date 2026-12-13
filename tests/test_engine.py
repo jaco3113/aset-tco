@@ -44,3 +44,14 @@ def test_engine_api_matches_functions(state):
     assert d["ranking"]["cars"] and d["risk"]["text"]
     assert d["replay"] is False                                           # tutto calcolato ora, niente replay
     assert c.get("/motore").status_code == 200
+
+
+def test_engine_api_other_seed(state):
+    # «Nuovo seme»: un'estrazione diversa ma vera; il seme dell'intervista resta dichiarato
+    from web.app import app
+    c = TestClient(app)
+    body = {"thermal_id": "test_suv_petrol", "electric_id": "test_bev_a", "answers": {"km": 11500}, "seed": 7}
+    d = c.post("/api/interview/engine", json=body).json()
+    assert d["engine"]["seed"] == 7 and d["interview_seed"] == 1
+    assert d["engine"]["confidence"] == pytest.approx(confidence(state, 1000, 7))
+    assert c.post("/api/interview/engine", json={**body, "seed": 0}).status_code == 422

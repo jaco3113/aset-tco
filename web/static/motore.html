@@ -44,22 +44,29 @@
       <label class="engine-km">km l'anno <input type="range" id="km" min="1000" max="60000" step="500" value="11500">
         <output id="km-out">11.500</output></label>
       <button type="button" class="btn btn-sage" id="run">Calcola</button>
+      <button type="button" class="btn btn-outline" id="seed" title="Ricalcola con un'altra estrazione casuale degli scenari">Nuovo seme</button>
+      <button type="button" class="btn btn-outline" id="seed-reset" hidden>Seme dell'intervista</button>
       <p class="note" id="status" aria-live="polite"></p>
     </section>
 
     <div class="engine-grid">
       <section class="card engine-panel">
         <p class="card-eyebrow">1 · Nuvola di scenari</p>
+        <p class="engine-live" id="cloud-live" aria-hidden="true"></p>
         <div class="engine-chart"><canvas id="c-cloud"></canvas></div>
         <p class="note" id="t-cloud"></p>
       </section>
       <section class="card engine-panel">
         <p class="card-eyebrow">2 · Convergenza della confidenza</p>
+        <p class="engine-live" id="conv-live" aria-hidden="true"></p>
         <div class="engine-chart"><canvas id="c-conv"></canvas></div>
         <p class="note" id="t-conv"></p>
       </section>
       <section class="card engine-panel wide">
-        <p class="card-eyebrow">3 · Corsa del catalogo</p>
+        <div class="engine-panel-head">
+          <p class="card-eyebrow">3 · Corsa del catalogo</p>
+          <button type="button" class="btn btn-outline btn-small" id="sweep" aria-pressed="false">Percorri i km</button>
+        </div>
         <div class="engine-chart tall"><canvas id="c-race"></canvas></div>
         <ol class="engine-rank" id="rank"></ol>
         <p class="note" id="t-race"></p>

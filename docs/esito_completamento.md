@@ -269,6 +269,8 @@ l'etichetta della tappa corrente usciva dalla sua colonna; ora per le ultime tap
 | Rischio in euro | fatto | rimpianto atteso, percentile 90 e frase dell'intervista |
 | Componente di apprendimento | non presente | il modello non ne ha (N6 non fatto): il pannello non mostra curve di addestramento |
 | Modalità presentazione | fatto | interruttore: grafici più grandi, testo più grande, niente intestazione |
+| Grafici animati e interattivi | fatto | gli scenari entrano nell'ordine di estrazione con i contatori che salgono; la convergenza avanza con un punto e la quota corrente; passando su uno scenario lo stesso si accende nell'altro grafico; le rette del catalogo si disegnano in meno di mezzo secondo; l'indicatore «tu sei qui» segue il cursore e il clic sul grafico, la classifica scivola al nuovo posto; «Percorri i km» fa scorrere l'indicatore valutando le rette del modello a ogni km; il rischio sale fino al valore calcolato. Nessuna animazione finge un calcolo |
+| Nuovo seme | fatto | ricalcola davvero con un altro seme (`seed` in `POST /api/interview/engine`) e lo dichiara: «un'altra estrazione, l'intervista usa il seme 1»; un bottone torna al seme dell'intervista (`tests/test_engine.py`) |
 | Movimento ridotto, uso offline | fatto | con «riduci movimento» si vede solo il risultato finale; Chart.js è nella repository, nessun carattere da servizi esterni su questa pagina; se i grafici non partono restano i testi con i numeri |
 
 ## N6
