@@ -255,5 +255,46 @@ Test a mano (numeri inventati, `tests/test_experiments.py`): episodio di 40 km i
 qualità. **Da fare dal gruppo:** creare il database e impostare `DATABASE_URL` su Render; finché manca, la raccolta
 sul sito pubblicato resta spenta.
 
-Osservazione: a 390 px di larghezza la pagina dell'intervista scorre di qualche pixel in orizzontale anche senza la
-nuova scheda (barra delle tappe); è da sistemare a parte.
+Correzione: a 390 px di larghezza la pagina dell'intervista scorreva di 9 px in orizzontale al verdetto, perché
+l'etichetta della tappa corrente usciva dalla sua colonna; ora per le ultime tappe è allineata a destra.
+
+## N5 Pannello «Motore»
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| Pagina `/motore` | fatto | scelta della coppia, del segmento e dei km; tutto viene da `POST /api/interview/engine`, calcolato al momento della richiesta (il pannello mostra il tempo di calcolo). Nessun replay: `replay: false` |
+| Nuvola di scenari | fatto | Δ di ciascuno dei 1.000 scenari nell'ordine di estrazione, con il seme; colore del vincitore |
+| Convergenza della confidenza | fatto | quota di scenari con lo stesso vincitore dopo 1, 2, …, n scenari (`p5/engine.py`); all'ultimo coincide con la confidenza dell'intervista (`tests/test_engine.py`) |
+| Corsa del catalogo | fatto | rette F + c · km di tutte le auto del segmento, inviluppo evidenziato, dominate tratteggiate; la classifica si riordina col cursore usando le rette del modello |
+| Rischio in euro | fatto | rimpianto atteso, percentile 90 e frase dell'intervista |
+| Componente di apprendimento | non presente | il modello non ne ha (N6 non fatto): il pannello non mostra curve di addestramento |
+| Modalità presentazione | fatto | interruttore: grafici più grandi, testo più grande, niente intestazione |
+| Movimento ridotto, uso offline | fatto | con «riduci movimento» si vede solo il risultato finale; Chart.js è nella repository, nessun carattere da servizi esterni su questa pagina; se i grafici non partono restano i testi con i numeri |
+
+## N6
+
+Non fatto: è facoltativo («solo se avanza tempo») e dipende da decisioni aperte del gruppo (emissione per lo scenario
+Comune) e da dati che non ci sono ancora (settimane reali per una componente di apprendimento o per i priori).
+
+# Stato generale del sito e del modello (13 dicembre 2026)
+
+**Cosa blocca un uso «vero» del sito**
+1. Catalogo vuoto: `data/catalog.yaml` non ha auto, il sito usa il catalogo di prova (etichetta «provvisorio»).
+2. Undici parametri vengono dal file di prova perché quelli reali mancano: tasso di sconto r, valori residui
+   (termica ed elettrica a 3 e 8 anni), assicurazione dell'elettrica, bollo (termica ed elettrica), immatricolazione,
+   wallbox, rendimento della ricarica pubblica. Il tasso r è il più importante: sposta tutto il capitale annualizzato.
+3. Diciassette parametri hanno una fonte da verificare o sono ipotesi (elenco in `docs/dati_da_verificare.md`).
+
+**Decisioni del gruppo ancora aperte**: testo del consenso e soglie di qualità (`data/privacy.yaml`); criterio della
+domanda successiva (`next_question_criterion`); intervallo dei km con la settimana tipo (`week_km_range`); numero
+massimo di viaggi lunghi in più come leva; fonte della percorrenza media italiana; immagine della home; soglie di
+velocità per le tracce GPS; data di consegna; emissione per lo scenario Comune; cosa indica «volta» nel codice.
+
+**Da fare fuori dal codice**: database per i contributi e variabile `DATABASE_URL` su Render; tracce GPS e
+tabella di confronto dei km (`docs/validazione/confronto_km.md`); dieci profili del file del 10/12 per confrontare i
+due criteri della domanda successiva.
+
+**Limiti noti del modello (dichiarati)**: valore residuo che non dipende dai km; manutenzione, assicurazione e bollo
+per categoria, non per modello; consumi per tipo di strada interpolati; stagione e clima non entrano nel costo; il
+comune non cambia il risultato; CO₂ solo in uso; soste di ricarica con partenza a batteria piena; confidenza come quota
+di scenari, non probabilità.
