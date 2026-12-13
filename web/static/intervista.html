@@ -110,6 +110,21 @@
         </details>
         <ul class="note best-limits" id="best-limits"></ul>
       </div>
+      <div class="card habits" id="habits" hidden>
+        <p class="card-eyebrow">Quanto regge la scelta</p>
+        <p class="note" id="habits-intro"></p>
+        <ul class="habit-list" id="habit-list"></ul>
+        <p class="note" id="habits-none" hidden></p>
+        <div class="life">
+          <p class="life-title">E se i tuoi km cambiano negli anni?</p>
+          <div class="life-form">
+            <label>Dall'anno <select id="life-year"></select></label>
+            <label>km l'anno <input type="number" id="life-km" min="0" step="500" inputmode="numeric"></label>
+            <button type="button" class="btn btn-outline btn-small" id="life-go">Prova</button>
+          </div>
+          <p class="note" id="life-text"></p>
+        </div>
+      </div>
       <div class="card why" id="why" hidden>
         <p class="card-eyebrow">Perché questo numero?</p>
         <p class="note">Tocca una voce: vedi la formula, i valori usati e da dove vengono.</p>

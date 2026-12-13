@@ -87,7 +87,7 @@ async function evaluate() {
     S.result = r;
     S.progressMax = Math.max(S.progressMax, r.progress.index === 7 && STAGE_OF[S.step] < 6 ? S.progressMax : r.progress.index);
     $("error").hidden = true;
-    renderSummary(); renderChart(); renderStages(); renderBest();
+    renderSummary(); renderChart(); renderStages(); renderBest(); renderHabits();
     if (S.step === "km" && S.kmMode === "guided") $("bubble").innerHTML = BUBBLE.km();
     return r;
   } catch (err) {
@@ -140,6 +140,62 @@ async function renderBest() {
     ? `Non in classifica perché mancano dati: ${b.excluded.map((x) => x.name).join(", ")}.` : "";
   $("best-limits").innerHTML = b.declared.map((t) => `<li>${esc(t)}</li>`).join("");
 }
+
+// ── Leve di comportamento e scenari di vita (13/12, §1.3) ─────────────────────
+const WINNER_NAME = { electric: "l'elettrica", thermal: "la termica", equal: "nessuna delle due" };
+function habitUnits(row) {
+  const n = row.units;
+  if (row.kind === "long") return `${n} ${n === 1 ? "viaggio" : "viaggi"} ${row.direction === "add" ? "in più" : "in meno"} all'anno`;
+  return `${n} ${n === 1 ? "volta" : "volte"} ${row.direction === "add" ? "in più" : "in meno"} alla settimana`;
+}
+async function renderHabits(life) {
+  const box = $("habits");
+  if (!["verdict", "final"].includes(S.step) || !S.thermal || !S.electric) { box.hidden = true; return; }
+  const key = JSON.stringify([S.thermal, S.electric, S.answers]);
+  if (!life && S.habitsKey === key) return;
+  let h;
+  try { h = await api("/api/interview/habits", { ...payload(), ...(life || {}) }); } catch (err) {
+    if (life) $("life-text").textContent = `Non riesco a calcolare: ${err.message}.`;
+    else box.hidden = true;
+    return;
+  }
+  S.habitsKey = key;
+  box.hidden = false;
+  if (h.winner === "equal") { box.hidden = true; return; }
+  const other = h.winner === "electric" ? "la termica" : "l'elettrica";
+  $("habits-intro").textContent = h.source === "week"
+    ? `Oggi conviene ${WINNER_NAME[h.winner]}. Per far vincere ${other} con le abitudini della tua settimana servirebbero:`
+    : `Oggi conviene ${WINNER_NAME[h.winner]}. Per far vincere ${other}, con le abitudini tipiche del simulatore della settimana, servirebbero:`;
+  const rows = h.levers.filter((r) => r.units != null && r.direction !== "none");
+  rows.sort((a, b) => (b.possible === true) - (a.possible === true) || a.units - b.units);
+  $("habit-list").innerHTML = rows.map((r) => {
+    const km = `${r.km_change > 0 ? "+" : "−"}${nf(0).format(Math.abs(r.km_change))} km l'anno`;
+    const tail = r.possible === true ? "" : r.possible === false ? " · da sola non basta: sono più di quelle possibili" : " · se oggi le fai";
+    return `<li class="${r.possible === false ? "habit-no" : ""}"><strong>${esc(r.name)}</strong>: ${habitUnits(r)} <span class="habit-km">(${km}${tail})</span></li>`;
+  }).join("");
+  const any = rows.some((r) => r.possible !== false);
+  $("habits-none").hidden = any;
+  $("habits-none").textContent = any ? "" : "Nessuna abitudine da sola basta a ribaltare il verdetto.";
+  const sel = $("life-year");
+  if (sel.options.length !== h.years) {
+    sel.innerHTML = Array.from({ length: h.years }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+    sel.value = String(Math.min(3, h.years));
+  }
+  if (!$("life-km").value) $("life-km").value = String(Math.round(h.km / 500) * 500);
+  if (h.life) {
+    const l = h.life;
+    const verdict = l.holds ? `la scelta regge: conviene ancora ${WINNER_NAME[l.winner]}`
+      : `la scelta cambia: converrebbe ${WINNER_NAME[l.winner]}`;
+    $("life-text").textContent = `Con ${nf(0).format(l.series[0])} km l'anno e poi ${nf(0).format(l.series[l.series.length - 1])} dall'anno ${$("life-year").value}, è come percorrere sempre ${nf(0).format(l.km_eff)} km l'anno: ${verdict} (${eur(Math.abs(l.delta))} l'anno di differenza). È uno scenario scelto da te, non una previsione.`;
+  } else if (!life) $("life-text").textContent = "";
+}
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "life-go") {
+    const km = Number($("life-km").value);
+    if (!(km >= 0)) { $("life-text").textContent = "Scrivi quanti km l'anno."; return; }
+    renderHabits({ life_from_year: Number($("life-year").value), life_km_after: km });
+  }
+});
 
 // ── Barra delle tappe e tempo stimato (§9.5) ─────────────────────────────────
 // ── Fumetti di Volta: «Ho già la risposta per te» e avanzamento (B2, B4) ──────
@@ -898,7 +954,7 @@ function go(step, push = true) {
   if (push && step !== S.step) S.history.push(S.step);
   S.step = step;
   S.progressMax = Math.max(S.progressMax, STAGE_OF[step]);
-  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest();
+  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest(); renderHabits();
   evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

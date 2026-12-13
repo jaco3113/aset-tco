@@ -306,3 +306,20 @@ def test_best_in_api():
     assert d["winner_at_km"] == d["cars"][0]["id"]
     assert all(x["reason"] for x in d["excluded"])
     assert TestClient(app).post("/api/interview/best", json={"thermal_id": "nessuna", "electric_id": "test_bev_a"}).status_code == 422
+
+
+def test_habits_in_api():
+    """Leve e scenario di vita (13/12, §1.3): senza settimana tipo si usano le tessere, il «togliere» resta incerto."""
+    from fastapi.testclient import TestClient
+    from web.app import app
+    c = TestClient(app)
+    body = {"thermal_id": "test_suv_petrol", "electric_id": "test_bev_a", "answers": {"km": 14000}}
+    d = c.post("/api/interview/habits", json=body).json()
+    assert d["source"] == "tiles" and d["levers"] and d["life"] is None
+    assert all(r["possible"] is None for r in d["levers"] if r["direction"] == "remove")
+    d = c.post("/api/interview/habits", json={**body, "life_from_year": 1, "life_km_after": 14000}).json()
+    assert d["life"]["km_eff"] == pytest.approx(14000) and d["life"]["holds"]
+    assert c.post("/api/interview/habits", json={**body, "life_from_year": 9, "life_km_after": 1}).status_code == 422
+    week = {"trips": [{"name": "Casa-lavoro", "km": 15, "shares": {"urban": 1.0}, "days": ["lun", "mar"]}], "long_trips": []}
+    d = c.post("/api/interview/habits", json={**body, "answers": {"week": week}}).json()
+    assert d["source"] == "week" and d["levers"][0]["km_per_unit"] == 2 * 15 * 48

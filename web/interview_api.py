@@ -30,6 +30,7 @@ from p5.experience import (
     volta_mood,
     winner,
 )
+from p5.weekly import LongTrip, Trip, long_trips_from_dicts, trips_from_dicts
 from p5.interview import SPINE, build_interview_state, next_adaptive_question
 from p5.model import (
     ROAD_CLASSES,
@@ -43,6 +44,7 @@ from p5.model import (
     variable_cost,
 )
 from p5.parameters import load_parameters, needs_check
+from p5.levers import behavioural_levers, flip_in_habits, life_scenario
 from p5.ranking import DECLARED as DECLARED_RANKING, rank_catalog
 from p5.risk import regret_summary, risk_sentence
 
@@ -405,6 +407,55 @@ def best_for_you(body: InterviewIn) -> dict:
     return out
 
 
+class HabitsIn(InterviewIn):
+    life_from_year: Optional[int] = None      # scenario di vita: dall'anno N…
+    life_km_after: Optional[float] = None     # …i km diventano questi
+
+
+@router.post("/habits")
+def habits(body: HabitsIn) -> dict:
+    """Leve di comportamento e scenario di vita (richiesta del 13/12, §1.3): il pareggio in abitudini."""
+    params, borrowed, catalog, is_demo, profiles = _data()
+    try:
+        state = build_interview_state(catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id), body.answers,
+                                      params, profiles, set(borrowed)).state
+        state.build()
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
+    except (ValueError, MissingDataError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    weeks = params.value("experience.weeks_per_year")
+    max_long = params.value("experience.lever_max_long_trips_added")
+    week = body.answers.get("week")
+    if isinstance(week, dict) and week.get("trips") is not None:
+        source = "week"
+        trips, long_trips = trips_from_dicts(week.get("trips") or []), long_trips_from_dicts(week.get("long_trips") or [])
+    else:
+        source = "tiles"           # senza settimana tipo: le tessere del simulatore, da aggiungere
+        tiles = yaml.safe_load((DATA / "week_templates.yaml").read_text(encoding="utf-8")).get("tiles", [])
+        trips = [Trip(km=float(t["km"]), shares=t["shares"], name=t["name"]) for t in tiles]
+        trip = body.answers.get("trips") or {}
+        long_trips = []
+        if isinstance(trip, dict) and float(trip.get("km", 0) or 0) > 0:
+            long_trips = [LongTrip(km=float(trip["km"]) / 2, times_per_year=float(trip.get("per_year", 0) or 0),
+                                   name="Viaggio lungo")]
+    levers = behavioural_levers(trips, long_trips, weeks, max_long)
+    rows = flip_in_habits(state, levers)
+    for row, lv in zip(rows, levers):
+        row["unit"] = lv["unit"]
+        row["current"] = lv["current"]
+        if source == "tiles" and row["direction"] == "remove":
+            row["possible"] = None    # non sappiamo quante volte le fai oggi
+    out = {"source": source, "levers": rows, "delta": delta(state), "winner": winner(delta(state)),
+           "km": state.values["common.adt_km"], "years": int(round(state.values["common.T"])), "life": None}
+    if body.life_from_year is not None and body.life_km_after is not None:
+        try:
+            out["life"] = life_scenario(state, float(body.life_km_after), int(body.life_from_year))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return out
+
+
 # ── Livello 2: «Perché questo numero?» (§9.11) ──────────────────────────────
 
 ITEM_FORMULAS = {
@@ -480,5 +531,7 @@ def methodology() -> dict:
              "Il rischio in euro usa gli stessi scenari della confidenza: per ogni scenario, quanto si spende in più rispetto all'auto che in quello scenario costa meno (rimpianto). Il valore di conoscere un dato è approssimato dividendo gli scenari in gruppi per valore di quel dato.",
              "«La migliore per te nel catalogo»: ogni auto dello stesso segmento è una retta, costo annuo = F + c · km, con le tue risposte. Gli scenari sono condivisi: ogni dato incerto cade nello stesso punto del proprio intervallo per tutte le auto (stesso prezzo del carburante, stesse tariffe), un'ipotesi dichiarata. Un'auto «mai la più economica» non vince a nessuna percorrenza del grafico dei km."]
     extra += list(DECLARED_RANKING)
+    extra += ["Leve di comportamento: ogni abitudine della settimana tipo vale km l'anno con le sue strade (una volta alla settimana = km a tratta · 2 · settimane utili). Il costo è lineare nei km di ogni tipo di strada, quindi il numero di volte che ribalta il verdetto si ricava in forma chiusa.",
+              "Scenari di vita: se i km cambiano negli anni, il confronto usa il km equivalente scontato, Σ km_y (1+r)^−y / Σ (1+r)^−y; le quote di strada restano quelle di oggi. Gli scenari sono scelti da te, non sono previsioni."]
     return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows, "limits": declared_limits(params, borrowed),
             "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

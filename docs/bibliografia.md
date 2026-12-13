@@ -36,10 +36,11 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - money.it, auto.it. Usata per: `territorio: road_tax_bev.regions[3]`.
 - motorimagazine.it. Usata per: `territorio: road_tax_bev.regions[4]`.
 
-## Scelte di modello, ipotesi e dati da compilare (25)
+## Scelte di modello, ipotesi e dati da compilare (26)
 
 Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non hanno ancora una fonte.
 
+- Ipotesi del gruppo (proposta dell'agente), richiesta del 13/12/2026 §1.3: quanti viaggi lunghi in più all'anno si considerano ancora possibili come leva. Usata per: `experience.lever_max_long_trips_added`.
 - Lista del 4/12/2026, B2: sotto questa confidenza il fumetto «Ho già la risposta per te» sparisce (isteresi rispetto a robust_threshold). Usata per: `experience.ready_hide_threshold`.
 - Lista del 4/12/2026, C4: durata del possesso come scenario del tornado; il valore base resta la risposta dell'utente. Usata per: `experience.scenario_years`.
 - Lista del 4/12/2026, C4: tasso di attualizzazione come scenario del tornado; il valore base resta quello del modello. Usata per: `experience.scenario_rate`.

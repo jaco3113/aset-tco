@@ -189,5 +189,26 @@ categoria, quindi dentro lo stesso segmento e alimentazione la classifica dipend
 è la migliore del nostro catalogo, non del mercato; conta solo il costo. Con il catalogo di prova la scheda porta
 l'etichetta «provvisorio».
 
+## N2 Leve di comportamento e scenari di vita
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| `behavioural_levers` | fatto | `p5/levers.py`: per ogni tessera della settimana i km di una volta alla settimana (km a tratta · 2 · settimane utili), per ogni viaggio lungo i km di un viaggio; unità possibili = volte già fatte (da togliere) e giorni liberi (da aggiungere) |
+| `flip_in_habits` | fatto | il costo è lineare nei km di ogni tipo di strada, quindi Δ è lineare nelle unità: due valutazioni del modello danno le unità al pareggio, arrotondate all'intero superiore. «Nessuna leva basta» se superano quelle possibili. Il test verifica che con quelle unità il verdetto cambi e con una in meno no |
+| Viaggi lunghi in più | parametro nuovo | `experience.lever_max_long_trips_added` 3/6/12 viaggi all'anno, `kind: stimato`, ipotesi del gruppo da confermare |
+| Senza settimana tipo | dichiarato | si usano le tessere del simulatore con i loro km iniziali; si possono solo aggiungere con certezza, per il «togliere» la scheda dice «se oggi le fai» |
+| `scenario_km_eff`, `life_scenario` | fatto | km equivalente scontato; le quote di strada restano quelle di oggi (ipotesi dichiarata in Metodologia) |
+| Scheda nell'intervista | fatto | «Quanto regge la scelta» al verdetto: le abitudini che ribaltano il verdetto e la prova «dall'anno N i km diventano X». API `POST /api/interview/habits` |
+
+Test a mano (numeri inventati, `tests/test_levers.py`): casa-lavoro 15 km a tratta, andata e ritorno, 48 settimane:
+un giorno di ufficio vale 2 · 15 · 48 = 1.440 km/anno. Scenario di vita km_y = 10.000, 10.000, 6.000, 6.000, 6.000 con
+r = 0 → km_eff = 7.600; con r > 0 i primi anni pesano di più e, per km che calano, km_eff sale sopra 7.600.
+Verifica della formula: il capitale annualizzato non dipende dai km, la parte variabile attualizzata è
+c · Σ km_y (1+r)^−y e annualizzata con a = 1 / Σ (1+r)^−y dà c · km_eff.
+
+Esempio sul catalogo di prova (Prova SUV benzina contro Prova Elettrica A, settimana «Pendolare», posto
+condominiale): conviene l'elettrica; basta un giorno di casa-lavoro in meno alla settimana per ribaltare il verdetto.
+Con 6.000 km l'anno dal terzo anno il verdetto passa alla termica.
+
 Osservazione: a 390 px di larghezza la pagina dell'intervista scorre di qualche pixel in orizzontale anche senza la
 nuova scheda (barra delle tappe); è da sistemare a parte.

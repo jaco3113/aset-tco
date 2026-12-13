@@ -122,7 +122,7 @@
 .trip-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 13px; color: var(--muted); }
 .trip-fields label { display: flex; flex-direction: column; gap: 4px; }
 .trip-fields label.ar { flex-direction: row; align-items: center; gap: 6px; }
-.trip-fields input[type=number], .trip-fields select, .param-table input {
+.trip-fields input[type=number], .trip-fields select, .param-table input, .life-form input, .life-form select {
   width: 110px; background: var(--bg-2, #111a2e); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-body); }
 .icon-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; font-size: 18px; line-height: 1; }
 .icon-btn:hover { color: var(--ink); border-color: var(--green); }
@@ -239,3 +239,13 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 .best-all { margin: 8px 0; }
 .best-limits { margin: 8px 0 0; padding-left: 18px; font-size: 0.85em; }
 @media (max-width: 480px) { .best-groups li { grid-template-columns: 1fr auto; } .best-group, .best-share { grid-column: 1 / -1; } }
+
+/* Leve di comportamento */
+.habit-list { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; }
+.habit-list .habit-no { opacity: 0.6; }
+.habit-km { color: var(--muted, #A3B1C6); font-size: 0.9em; }
+.life { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+.life-title { font-weight: 600; margin: 0 0 8px; }
+.life-form { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.life-form label { display: flex; gap: 6px; align-items: center; }
+.life-form input { width: 7.5em; }
