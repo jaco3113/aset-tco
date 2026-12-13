@@ -35,11 +35,13 @@ REQUESTS_DIR = ROOT / "data" / "richieste"
 IMAGES = ROOT / "data" / "images"
 
 from web.interview_api import router as interview_router  # noqa: E402
+from web.contrib import router as contrib_router  # noqa: E402
 
 app = FastAPI(title="Termico vs Elettrico – calcolatore TCO", version="1.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/images", StaticFiles(directory=IMAGES), name="images")
 app.include_router(interview_router)
+app.include_router(contrib_router)
 
 
 @app.get("/intervista", include_in_schema=False)

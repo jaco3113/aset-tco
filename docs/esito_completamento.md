@@ -231,5 +231,29 @@ settimane fisse e nessun km in più il generatore ridà i km della settimana tip
 Correzione: una settimana tutta in città dava una quota extraurbana di −6·10⁻¹⁷ per arrotondamento e il modello la
 rifiutava; ora i valori negativi più piccoli di 10⁻⁹ valgono 0 (`tests/test_weekly.py::test_all_urban_week_builds`).
 
+## N4 Esperimenti comportamentali e raccolta dati con consenso
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| Archivio | fatto | Postgres se c'è `DATABASE_URL` (proposta: Neon gratuito, da impostare su Render), altrimenti SQLite se c'è `CONTRIB_SQLITE`, altrimenti raccolta spenta. Una tabella, dati in JSON, impronta sha256 del codice casuale del browser |
+| Consenso e cancellazione | fatto | si salva solo con la casella spuntata, dopo il verdetto; «Cancella i miei dati» funziona dallo stesso browser. Test: senza consenso nulla, dopo la cancellazione nulla (`tests/test_contrib.py`) |
+| Conservazione | decisione del gruppo | un anno (`data/privacy.yaml`, 13/12/2026); le righe scadute si cancellano a ogni scrittura e lettura |
+| Minimizzazione | fatto | solo i campi elencati in `build_record` (`web/contrib.py`); comune → regione; settimana tipo solo come riassunto; campi non previsti o fuori scala scartati; nessun IP. Render tiene i propri registri di accesso: dichiarato nel consenso |
+| Gruppi minimi | fatto | nessun aggregato con meno di 5 persone (`summary_if_enough`, `by_arm`) |
+| Bracci degli esperimenti | fatto | `assign_arm`: sha256 di seme, esperimento e identificativo di sessione; si registra solo il braccio. Ancoraggio: il cursore dei km parte dalla fascia più bassa, dalla più alta o dal profilo tipo; formulazione: €/mese, €/anno o kg di CO₂, con «Quanto ti convince?» da 1 a 5 |
+| Coppie episodio → stima | fatto | km: «l'ultima settimana quanti km?» → km · settimane utili, poi il cursore per correggere (si registrano ricavato, finale, modificato, delta, braccio, provenienza «dichiarato»); anni: «l'ultima auto per quanti anni?»; viaggi lunghi: «l'ultima volta oltre 300 km in un giorno?». Stanno dentro le domande esistenti: il limite di 8 domande non cambia |
+| Domanda sul pieno | fatto, solo analisi | nel blocco facoltativo dopo il verdetto; non entra nella fattibilità (punto di aggancio) |
+| Blocco facoltativo dopo il verdetto | fatto | giorni in sede, soste pianificate, spesa che pesa di più, anni di rientro; non cambia verdetto né ordine dei risultati |
+| Controlli di qualità | fatto, soglie da confermare | meno di 30 secondi o più di 150.000 km l'anno: segnalati e esclusi dagli aggregati (ipotesi in `data/privacy.yaml`) |
+| Analisi | fatto | `scripts/analisi_esperimenti.py`: mediana per braccio e differenza delle medie con intervallo di ricampionamento al 90%, sempre con il numero di persone |
+| Premi del livello 3 (settimana verificata) | non fatto | richiede regole sui concorsi a premio |
+
+Test a mano (numeri inventati, `tests/test_experiments.py`): episodio di 40 km in una settimana tipica, 48 settimane →
+1.920 km ricavati; se l'utente conferma, delta 0; se corregge a 15.000, delta 13.080 e modificato vero.
+
+**Da approvare dal gruppo:** il testo del consenso in `data/privacy.yaml` (bozza dell'agente) e le due soglie di
+qualità. **Da fare dal gruppo:** creare il database e impostare `DATABASE_URL` su Render; finché manca, la raccolta
+sul sito pubblicato resta spenta.
+
 Osservazione: a 390 px di larghezza la pagina dell'intervista scorre di qualche pixel in orizzontale anche senza la
 nuova scheda (barra delle tappe); è da sistemare a parte.

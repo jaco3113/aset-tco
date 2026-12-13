@@ -37,6 +37,7 @@ const S = {
   setup: null, catalog: null, step: "bet", history: [], answers: {}, bet: { ev_wins: null, km: 15000 },
   know: null, formulas: null, thermal: null, electric: null, pickKind: "ice", progressMax: 0,
   result: null, adaptiveAsked: [], currentAdaptive: null, jumped: false, chart: null, seq: 0,
+  episodes: {}, extra: {}, arms: null, session: null, started: null,
 };
 
 // ── Persistenza solo di sessione (§3.6: la scommessa non esce dalla sessione) ──
@@ -46,6 +47,7 @@ function save() {
       answers: S.answers, bet: S.bet, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
+      episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started,
     }));
   } catch (_) { /* storage non disponibile */ }
 }
@@ -206,7 +208,7 @@ async function renderImpact() {
   if (S.impactKey === key) return;
   let m;
   try { m = await api("/api/interview/impact", payload()); } catch (_) { box.hidden = true; return; }
-  S.impactKey = key;
+  S.impactKey = key; S.impact = m;
   box.hidden = false;
   const c = m.co2;
   $("co2-t").textContent = `${kgText(c.thermal_kg)} l'anno`;
@@ -422,10 +424,19 @@ function renderQuestion() {
   } else if (S.step === "km") {
     const bands = Object.entries(setup.km_bands).map(([k, v]) => [v.adt_km, v.label]);
     const value = typeof a.km === "number" ? a.km : null;
+    const ep = S.episodes.km || {};
     q.innerHTML = `<h2>Quanto guidi in un anno?</h2>
       ${modeSwitch()}
+      <div class="episode">
+        <p class="episode-q">Pensa all'ultima settimana: quanti km hai fatto in auto, più o meno?</p>
+        <div class="episode-row"><input type="number" id="ep-week-km" min="0" max="5000" step="10" inputmode="numeric" value="${ep.week_km ?? ""}" aria-label="km dell'ultima settimana">
+          <span>km</span>
+          <div class="choices choices-small" role="group" aria-label="È stata una settimana tipica?">${[["si", "Settimana tipica"], ["piu", "Più del solito"], ["meno", "Meno del solito"]].map(([v, l]) =>
+            `<button type="button" class="choice" data-typical="${v}" aria-pressed="${ep.typical === v}">${l}</button>`).join("")}</div></div>
+        <p class="note" id="ep-text">${ep.derived != null ? episodeText(ep.derived) : ""}</p>
+      </div>
       ${choices("km", bands, a.km)}
-      ${kmSlider(value)}
+      ${kmSlider(value ?? anchorKm())}
       <p class="help">«Non so» usa un profilo tipo e allarga l'incertezza.</p>`;
     bindModeSwitch();
     const r = $("km-exact");
@@ -437,7 +448,24 @@ function renderQuestion() {
     showKm(value);
     bindChoices((name, v) => { if (name !== "km") return; S.answers.km = v; showKm(typeof v === "number" ? v : null); changed(); });
     r.addEventListener("input", () => { S.answers.km = Number(r.value); showKm(S.answers.km);
-      q.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", "false")); changed(); });
+      q.querySelectorAll(".choice[data-value]").forEach((x) => x.setAttribute("aria-pressed", "false")); changed(); });
+    const wk = $("ep-week-km");
+    const fromEpisode = () => {
+      const w = Number(wk.value);
+      if (!(wk.value !== "" && w >= 0)) return;
+      const derived = Math.round(w * S.setup.weeks_per_year);
+      S.episodes.km = { ...(S.episodes.km || {}), week_km: w, derived };
+      S.answers.km = derived; showKm(derived);
+      $("ep-text").textContent = episodeText(derived);
+      q.querySelectorAll(".choice[data-value]").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      changed();
+    };
+    wk.addEventListener("change", fromEpisode);
+    q.querySelectorAll("[data-typical]").forEach((b) => b.addEventListener("click", () => {
+      S.episodes.km = { ...(S.episodes.km || {}), typical: b.dataset.typical };
+      q.querySelectorAll("[data-typical]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      save();
+    }));
   } else if (S.step === "roads") {
     q.innerHTML = `<h2>Che tipo di strade fai?</h2>${choices("roads", Object.entries(setup.road_mix).map(([k, v]) => [k, v.label]), a.roads)}`;
     bindChoices((_, v) => { S.answers.roads = v; changed(); });
@@ -456,7 +484,11 @@ function renderQuestion() {
     input.addEventListener("change", () => { S.answers.place = input.value.trim() || undefined; changed(); });
     bindChoices(() => { S.answers.place = "non_so"; input.value = ""; changed(); });
   } else if (S.step === "years") {
-    q.innerHTML = `<h2>Per quanti anni la tieni?</h2>${choices("years", setup.years.map((y) => [y, `${y} anni`]), a.years)}`;
+    q.innerHTML = `<div class="episode"><label class="episode-q" for="ep-years">L'ultima auto per quanti anni l'hai tenuta? <span class="help">(facoltativo)</span></label>
+        <div class="episode-row"><input type="number" id="ep-years" min="0" max="40" step="1" inputmode="numeric" value="${S.episodes.years_last_car ?? ""}"> <span>anni</span></div></div>
+      <h2>E questa, per quanti anni pensi di tenerla?</h2>${choices("years", setup.years.map((y) => [y, `${y} anni`]), a.years)}`;
+    $("ep-years").addEventListener("change", (e) => { const v = Number(e.target.value);
+      S.episodes.years_last_car = e.target.value !== "" && v >= 0 ? v : undefined; save(); });
     bindChoices((_, v) => { S.answers.years = v; changed(); });
   } else if (S.step === "details") {
     renderAdaptive(q);
@@ -489,6 +521,9 @@ function renderAdaptive(q) {
     q.innerHTML = `<h2>Fai viaggi lunghi?</h2>
       <div class="trip-grid"><label class="field"><span class="label">Quante volte l'anno</span><input type="number" id="trip-n" min="0" max="100" value="${t.per_year}"></label>
       <label class="field"><span class="label">Km di un viaggio (andata e ritorno)</span><input type="number" id="trip-km" min="0" max="5000" step="50" value="${t.km}"></label></div>
+      <label class="field episode-field"><span class="label">L'ultima volta che hai fatto più di 300 km in un giorno?</span>
+        <select id="ep-long"><option value="">—</option>${[["questo_mese", "Questo mese"], ["quest_anno", "Quest'anno"], ["oltre_un_anno", "Più di un anno fa"], ["mai", "Mai"]].map(([v, l]) =>
+          `<option value="${v}" ${S.episodes.last_long_trip === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${choices("trips", [], a.trips === "non_so" ? "non_so" : null)}`;
   } else if (id === "pv") {
     const v = typeof a.pv === "number" ? a.pv : 0;
@@ -498,6 +533,7 @@ function renderAdaptive(q) {
       ${choices("pv", [[0, "No"]], a.pv)}`;
   }
   bindChoices((name, v) => { S.answers[name] = v; changed(); });
+  if ($("ep-long")) $("ep-long").addEventListener("change", (e) => { S.episodes.last_long_trip = e.target.value || undefined; save(); });
   const hook = (el, fn) => el && el.addEventListener("input", fn);
   hook($("inc"), (e) => { S.answers.incentive = Number(e.target.value); $("inc-out").textContent = eur(S.answers.incentive); changed(); });
   hook($("pv"), (e) => { S.answers.pv = Number(e.target.value); $("pv-out").textContent = pct(S.answers.pv); changed(); });
@@ -751,7 +787,12 @@ function renderVerdict(q) {
         Negli scenari favorevole e sfavorevole all'elettrica la differenza va da ${eur(band.favourable)} a ${eur(band.unfavourable)} all'anno:
         ${esc(band.verdict_text)}.</p>
       <p>${esc(betLine)}${esc(betWin)}</p>
+      <p class="framing" id="framing"></p>
     </div>
+    <div class="convince"><span>Quanto ti convince questo risultato?</span>
+      <div class="choices choices-small" role="group" aria-label="Da 1, per niente, a 5, del tutto">${[1, 2, 3, 4, 5].map((n) =>
+        `<button type="button" class="choice" data-convince="${n}" aria-pressed="${S.extra.convince === n}">${n}</button>`).join("")}</div>
+      <span class="help">1 per niente, 5 del tutto</span></div>
     <h2>Ribalta il verdetto</h2>
     <p class="help">Quanto dovrebbe cambiare una cosa sola perché vinca l'altra auto?</p>
     <div class="flip-list">${Object.entries(v.flips).map(([k, f]) => {
@@ -761,6 +802,12 @@ function renderVerdict(q) {
     ${r.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
     ${level() === "esperto" ? `<p class="note">Formule: TCO annuo = F + c · km, con F = (P − R/(1+r)^T) · a + assicurazione + bollo e c = energia + manutenzione per km; D* = ΔF / Δc. ΔF = ${eur(v.lines.electric.F - v.lines.thermal.F)}/anno, Δc = ${nf(4).format(v.lines.thermal.c - v.lines.electric.c)} €/km.</p>` : ""}
     <p><a class="btn btn-outline" href="/come-e-calcolato">Come è stato calcolato →</a></p>`;
+  q.querySelectorAll("[data-convince]").forEach((b) => b.addEventListener("click", () => {
+    S.extra.convince = Number(b.dataset.convince);
+    q.querySelectorAll("[data-convince]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    save();
+  }));
+  if (typeof renderFraming === "function") renderFraming();
 }
 
 function shareText() {
@@ -800,7 +847,8 @@ function renderFinal(q) {
       <button type="button" class="btn btn-sage" id="copy">Copia il riepilogo</button>
       <a class="btn btn-outline" id="download" download="confronto_termico_elettrico.txt">Scarica (.txt)</a>
       <a class="btn btn-outline" href="/come-e-calcolato">Come è stato calcolato →</a>
-    </div>`;
+    </div>
+    <div id="contrib"></div>`;
   const blob = new Blob([shareText()], { type: "text/plain" });
   $("download").href = URL.createObjectURL(blob);
   $("copy").addEventListener("click", async () => {
@@ -809,6 +857,7 @@ function renderFinal(q) {
   });
   $("race-again").addEventListener("click", race);
   race();
+  if (typeof renderContrib === "function") renderContrib($("contrib"));
 }
 
 let raceTimer = null;
@@ -1055,6 +1104,10 @@ async function init() {
   document.querySelectorAll(".conf-robust").forEach((el) => { el.style.left = `${setup.thresholds.robust_threshold * 100}%`; });
   restore();
   if (!S.level) S.level = initialLevel();
+  if (!S.started) S.started = Date.now();
+  if (!S.session) S.session = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+  if (!S.arms) { try { S.arms = await api("/api/contrib/arms", { session: S.session }); } catch (_) { S.arms = {}; } }
+  save();
   $("more").addEventListener("click", () => { S.level = Math.min(3, (S.level || 1) + 1); save(); evaluate(); });
   $("expert-reset").addEventListener("click", () => { S.overrides = {}; save(); evaluate(); });
   $("ready-go").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); S.jumped = true;

@@ -12,3 +12,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
+      # Archivio dei contributi con consenso (Postgres, per esempio Neon): si imposta a mano su Render.
+      # Senza questa variabile la raccolta resta spenta.
+      - key: DATABASE_URL
+        sync: false

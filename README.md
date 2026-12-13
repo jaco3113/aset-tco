@@ -163,6 +163,15 @@ questa repository. Render installa `requirements-web.txt`, avvia uvicorn e aggio
 ramo `main`. Nel piano gratuito il sito si addormenta dopo 15 minuti senza visite: la prima apertura dopo una pausa
 richiede circa un minuto.
 
+## Raccolta dati con consenso
+
+Dopo il verdetto l'utente può inviare le sue risposte in forma anonima, solo spuntando il consenso
+(`data/privacy.yaml`: testo, conservazione di un anno, gruppi minimi di 5 persone). Non si salvano IP, posizioni né
+il comune (solo la regione); il pulsante «Cancella i miei dati» elimina tutto. L'archivio è un database Postgres
+indicato dalla variabile d'ambiente `DATABASE_URL` su Render (per esempio un progetto gratuito Neon); senza la
+variabile la raccolta è spenta. In locale si può usare un file: `CONTRIB_SQLITE=contributi.db`. Analisi degli
+esperimenti: `python scripts/analisi_esperimenti.py`.
+
 ## Documenti
 
 | Documento | Contenuto |

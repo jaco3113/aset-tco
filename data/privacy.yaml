@@ -1,0 +1,29 @@
+# Raccolta dati con consenso (richiesta del 13/12, §3–§4). Decisioni del gruppo, non dati.
+# Il testo del consenso è una BOZZA dell'agente da approvare dal gruppo (vedi docs/esito_completamento.md).
+consent_version: "2026-12-13"
+retention_days: 365          # decisione del gruppo del 13/12/2026: un anno
+min_group: 5                 # mai mostrare gruppi con meno di 5 persone (§3.3)
+
+consent:
+  title: "Vuoi aiutarci a migliorare il calcolatore?"
+  lead: "È facoltativo e non cambia il tuo risultato."
+  points:
+    - "Salviamo in forma anonima le tue risposte all'intervista, la tua scommessa, il verdetto e le risposte facoltative qui sotto."
+    - "Non salviamo nome, email, indirizzo IP, posizione né il comune: solo la regione."
+    - "Il servizio che ospita il sito tiene i propri registri tecnici di accesso; noi non li usiamo."
+    - "Usiamo i dati solo in forma aggregata, per migliorare l'intervista e per lo studio del corso sul divario tra intuito e calcolo. Non mostriamo mai gruppi con meno di 5 persone."
+    - "I dati restano un anno, poi vengono cancellati. Puoi cancellarli prima con il pulsante «Cancella i miei dati», da questo browser."
+  checkbox: "Acconsento a salvare le mie risposte in forma anonima per questi scopi."
+
+# Esperimenti (§3.2): bracci assegnati a caso nella sessione, registrati solo con il consenso.
+experiments:
+  seed: 13
+  anchoring:                 # posizione iniziale del cursore dei km, prima che l'utente lo tocchi
+    arms: [none, low, high]  # low/high = la fascia più bassa e la più alta delle risposte rapide dei km
+  framing:                   # come si mostra la differenza di costo nel verdetto
+    arms: [month, year, co2]
+
+# Controlli di qualità (§4): ipotesi del gruppo, proposta dell'agente.
+quality:
+  min_duration_s: 30         # ipotesi: un'intervista completata in meno di 30 secondi è sospetta
+  max_annual_km: 150000      # ipotesi: oltre 150.000 km l'anno la risposta è implausibile per un'auto privata
