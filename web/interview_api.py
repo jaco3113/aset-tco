@@ -43,6 +43,7 @@ from p5.model import (
     variable_cost,
 )
 from p5.parameters import load_parameters, needs_check
+from p5.ranking import DECLARED as DECLARED_RANKING, rank_catalog
 from p5.risk import regret_summary, risk_sentence
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -378,6 +379,32 @@ def evaluate(body: InterviewIn) -> dict:
     return out
 
 
+@router.post("/best")
+def best_for_you(body: InterviewIn) -> dict:
+    """«Migliore per te» (richiesta del 13/12, §1.2): tutte le auto del catalogo dello stesso segmento, con le
+    risposte date. La classifica viene solo dalle formule del modello."""
+    params, borrowed, catalog, is_demo, profiles = _data()
+    try:
+        chosen = [catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id)]
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
+    segment = chosen[0].get("segment") or chosen[1].get("segment")
+    if not segment:
+        raise HTTPException(status_code=422, detail="le auto scelte non hanno un segmento")
+    trip = body.answers.get("trips") or {}
+    leg = float(trip.get("km", 0)) / 2 if isinstance(trip, dict) else 0
+    out = rank_catalog(catalog.entries, body.answers, params, profiles, set(borrowed), segment=segment,
+                       n=int(params.value("experience.mc_samples")), seed=int(params.value("experience.mc_seed")),
+                       q=params.value("experience.regret_percentile"),
+                       km_min=params.value("experience.envelope_km_min"),
+                       km_max=params.value("experience.envelope_km_max"),
+                       longest_trip_km=leg or None)
+    out["chosen"] = [e.id for e in chosen]
+    out["is_demo_catalog"] = is_demo
+    out["other_segment"] = chosen[1].get("segment") if chosen[1].get("segment") != segment else None
+    return out
+
+
 # ── Livello 2: «Perché questo numero?» (§9.11) ──────────────────────────────
 
 ITEM_FORMULAS = {
@@ -450,6 +477,8 @@ def methodology() -> dict:
     extra = ["La settimana tipo è estesa a tutto l'anno moltiplicandola per le settimane utili, da 44 a 52; le persone tendono a sottostimare i viaggi occasionali.",
              "I modelli di settimana e gli intervalli di «non so» sono ipotesi del gruppo finché non hanno una fonte.",
              "La confidenza è la quota di scenari plausibili, non una probabilità statistica.",
-             "Il rischio in euro usa gli stessi scenari della confidenza: per ogni scenario, quanto si spende in più rispetto all'auto che in quello scenario costa meno (rimpianto). Il valore di conoscere un dato è approssimato dividendo gli scenari in gruppi per valore di quel dato."]
+             "Il rischio in euro usa gli stessi scenari della confidenza: per ogni scenario, quanto si spende in più rispetto all'auto che in quello scenario costa meno (rimpianto). Il valore di conoscere un dato è approssimato dividendo gli scenari in gruppi per valore di quel dato.",
+             "«La migliore per te nel catalogo»: ogni auto dello stesso segmento è una retta, costo annuo = F + c · km, con le tue risposte. Gli scenari sono condivisi: ogni dato incerto cade nello stesso punto del proprio intervallo per tutte le auto (stesso prezzo del carburante, stesse tariffe), un'ipotesi dichiarata. Un'auto «mai la più economica» non vince a nessuna percorrenza del grafico dei km."]
+    extra += list(DECLARED_RANKING)
     return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows, "limits": declared_limits(params, borrowed),
             "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

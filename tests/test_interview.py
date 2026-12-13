@@ -291,3 +291,18 @@ def test_risk_in_api():
     assert risk["text"].startswith("Se scegli ")
     win = r["summary"]["winner"]
     assert risk["per_car"][win]["p_best"] == pytest.approx(r["summary"]["confidence"])
+
+
+def test_best_in_api():
+    """«Migliore per te» (13/12, §1.2): stesso segmento delle auto scelte, motivi delle esclusioni, limiti dichiarati."""
+    from fastapi.testclient import TestClient
+    from web.app import app
+    r = TestClient(app).post("/api/interview/best", json={"thermal_id": "test_petrol_a", "electric_id": "test_bev_a",
+                                                           "answers": {"km": 11500, "trips": {"km": 600}}})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["segment"] == "B" and d["chosen"] == ["test_petrol_a", "test_bev_a"]
+    assert d["cars"] and d["declared"] and d["envelope"]["km_min"] <= 11500 <= d["envelope"]["km_max"]
+    assert d["winner_at_km"] == d["cars"][0]["id"]
+    assert all(x["reason"] for x in d["excluded"])
+    assert TestClient(app).post("/api/interview/best", json={"thermal_id": "nessuna", "electric_id": "test_bev_a"}).status_code == 422

@@ -165,3 +165,29 @@ Il motivo sono gli intervalli asimmetrici (incentivo 0/0/3.000 €, fotovoltaico
 dell'informazione di un singolo dato è nullo anche se il rimpianto non lo è: nessun dato da solo cambia la scelta.
 
 Nessun numero del modello è cambiato: `verifica_modello.py --check` → nessuna differenza.
+
+## N1.2 Migliore per te
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| Inviluppo inferiore, auto dominate, incroci | fatto | `lower_envelope` in `p5/ranking.py`. A parità di costo decide la `c` più bassa, poi l'identificativo: il risultato non dipende dall'ordine (`test_dominated_and_order_independent`) |
+| `rank_catalog` | fatto | tutte le auto del segmento delle auto scelte (carrozzeria filtrabile), con le risposte dell'utente. Le auto con dati mancanti escono con il motivo |
+| Scenari condivisi | fatto, ipotesi dichiarata | un numero uniforme per dato incerto, trasformato da ogni auto con la propria triangolare (stessa formula di `random.triangular`, `test_triangular_matches_python`): correlazione piena tra auto. Per una coppia termica–elettrica la quota coincide con la confidenza (`test_rank_same_scenarios_as_confidence`) |
+| `best_by_group`, `flip_to_next` | fatto | migliore per elettrica, ibrida, termica; per la seconda in classifica, lo sconto sul prezzo che la porta in pari = differenza annua / a(r, T), e i km dell'incrocio |
+| Viaggio più lungo d'inverno | fatto | `winter_feasibility` per le elettriche, se l'utente ha indicato un viaggio |
+| Scheda nell'intervista | fatto | «La migliore per te nel catalogo» al verdetto: migliore per alimentazione, avviso se un'auto del catalogo costa meno di entrambe le scelte, tabella di tutte le auto, limiti dichiarati. API `POST /api/interview/best` |
+| Grafico dell'inviluppo (livello 2) | **non fatto** | i dati ci sono già nella risposta (`envelope.segments`, `crossings`); manca solo il disegno |
+| Intervallo dei km del grafico | parametri nuovi | `experience.envelope_km_min` 1.000 e `envelope_km_max` 60.000, `kind: stimato`, allargato sempre fino a includere i km dell'utente |
+
+Test a mano (numeri inventati, `tests/test_ranking.py`): A termica F = 2.950, c = 0,148; B elettrica F = 4.361,
+c = 0,0678; C ibrida F = 3.400, c = 0,105. Incroci A–C a 450 / 0,043 ≈ 10.465 km e C–B a 961 / 0,0372 ≈ 25.833 km.
+A 17.579 km (il pareggio A–B del confronto a coppie) C costa ≈ 5.246 €, A e B ≈ 5.552 €: il confronto a due non
+vedrebbe l'ibrida. Un'auto con F e c più alti di A è dominata.
+
+Limiti dichiarati nella scheda e in Metodologia: valore residuo, manutenzione, assicurazione e bollo sono valori di
+categoria, quindi dentro lo stesso segmento e alimentazione la classifica dipende soprattutto da prezzo e consumi;
+è la migliore del nostro catalogo, non del mercato; conta solo il costo. Con il catalogo di prova la scheda porta
+l'etichetta «provvisorio».
+
+Osservazione: a 390 px di larghezza la pagina dell'intervista scorre di qualche pixel in orizzontale anche senza la
+nuova scheda (barra delle tappe); è da sistemare a parte.

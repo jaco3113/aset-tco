@@ -229,3 +229,13 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 .conf-how-body ol { margin: 0; padding-left: 18px; }
 .conf-how-body p { margin: 6px 0 0; color: var(--muted); }
 .risk-text { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--warn, #FBBF24); }
+
+/* «Migliore per te» */
+.best-groups { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.best-groups li { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 2px 10px; align-items: baseline;
+  padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); }
+.best-group { color: var(--muted, #A3B1C6); font-size: 0.85em; }
+.best-share { grid-column: 2 / -1; font-size: 0.85em; color: var(--muted, #A3B1C6); }
+.best-all { margin: 8px 0; }
+.best-limits { margin: 8px 0 0; padding-left: 18px; font-size: 0.85em; }
+@media (max-width: 480px) { .best-groups li { grid-template-columns: 1fr auto; } .best-group, .best-share { grid-column: 1 / -1; } }

@@ -87,7 +87,7 @@ async function evaluate() {
     S.result = r;
     S.progressMax = Math.max(S.progressMax, r.progress.index === 7 && STAGE_OF[S.step] < 6 ? S.progressMax : r.progress.index);
     $("error").hidden = true;
-    renderSummary(); renderChart(); renderStages();
+    renderSummary(); renderChart(); renderStages(); renderBest();
     if (S.step === "km" && S.kmMode === "guided") $("bubble").innerHTML = BUBBLE.km();
     return r;
   } catch (err) {
@@ -96,6 +96,49 @@ async function evaluate() {
     $("error").textContent = `Non riesco a calcolare: ${err.message}.`;
     return null;
   }
+}
+
+// ── «Migliore per te» (13/12, §1.2): tutte le auto del segmento, solo al verdetto ──
+const GROUP_NAME = { electric: "Elettrica", hybrid: "Ibrida", thermal: "Termica" };
+async function renderBest() {
+  const box = $("best");
+  if (!["verdict", "final"].includes(S.step) || !S.thermal || !S.electric) { box.hidden = true; return; }
+  const key = JSON.stringify([S.thermal, S.electric, S.answers]);
+  if (S.bestKey === key && S.best) return;
+  let b;
+  try { b = await api("/api/interview/best", payload()); } catch (_) { box.hidden = true; return; }
+  if (JSON.stringify([S.thermal, S.electric, S.answers]) !== key) return;
+  S.best = b; S.bestKey = key;
+  if (!b.cars.length) { box.hidden = true; return; }
+  box.hidden = false;
+  $("best-demo").hidden = !b.is_demo_catalog;
+  const byId = Object.fromEntries(b.cars.map((c) => [c.id, c]));
+  $("best-intro").textContent = `Con le tue risposte, ${nf(0).format(b.km)} km l'anno, ho rifatto il conto per tutte le auto del segmento ${b.segment} del nostro catalogo.`;
+  $("best-groups").innerHTML = ["electric", "hybrid", "thermal"].filter((g) => b.best_by_group[g]).map((g) => {
+    const c = byId[b.best_by_group[g]];
+    return `<li><span class="best-group">${GROUP_NAME[g]}</span><span class="best-name">${esc(c.name)}</span>
+      <strong>${eur(c.annual)}/anno</strong><span class="best-share">la più economica ${nel(pct(c.p_best))} degli scenari</span></li>`;
+  }).join("");
+  const top = byId[b.winner_at_km];
+  const outside = top && !b.chosen.includes(top.id);
+  $("best-note").hidden = !outside;
+  $("best-note").textContent = outside ? `Nel catalogo c'è un'auto che, con le tue risposte, costa meno di entrambe quelle che hai scelto: ${top.name}.` : "";
+  const f = b.flip_to_next;
+  $("best-flip").textContent = f && f.gap_eur_year > 0
+    ? `La seconda, ${byId[f.second].name}, costa ${eur(f.gap_eur_year)} l'anno in più: andrebbe in pari con uno sconto di circa ${eur(Math.round(f.discount / 50) * 50)} sul prezzo d'acquisto${f.km_cross ? `, oppure a ${nf(0).format(f.km_cross)} km l'anno` : ""}.`
+    : "";
+  $("best-rows").innerHTML = b.cars.map((c) => {
+    const notes = [];
+    if (c.dominated) notes.push(`mai la più economica tra ${nf(0).format(b.envelope.km_min)} e ${nf(0).format(b.envelope.km_max)} km l'anno`);
+    if (c.feasibility && c.feasibility.needs_charging === true) notes.push(`viaggio più lungo d'inverno: ${c.feasibility.stops} ${c.feasibility.stops === 1 ? "sosta" : "soste"} di ricarica`);
+    if (c.feasibility && c.feasibility.needs_charging === false) notes.push("viaggio più lungo d'inverno senza soste");
+    const mine = b.chosen.includes(c.id) ? " (scelta da te)" : "";
+    return `<tr><td>${esc(c.name)}${mine}</td><td>${eur(c.annual)}</td><td>${eur(c.p10)} – ${eur(c.p90)}</td>
+      <td>${pct(c.p_best)}</td><td>${esc(notes.join("; ")) || "—"}</td></tr>`;
+  }).join("");
+  $("best-excluded").textContent = b.excluded.length
+    ? `Non in classifica perché mancano dati: ${b.excluded.map((x) => x.name).join(", ")}.` : "";
+  $("best-limits").innerHTML = b.declared.map((t) => `<li>${esc(t)}</li>`).join("");
 }
 
 // ── Barra delle tappe e tempo stimato (§9.5) ─────────────────────────────────
@@ -855,7 +898,7 @@ function go(step, push = true) {
   if (push && step !== S.step) S.history.push(S.step);
   S.step = step;
   S.progressMax = Math.max(S.progressMax, STAGE_OF[step]);
-  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble();
+  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest();
   evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
