@@ -4,7 +4,7 @@ Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei
 non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
 manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 
-## Fonti esterne (25)
+## Fonti esterne (27)
 
 - ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
 - ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
@@ -16,6 +16,8 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA via soldionline 1/11) (consultata: 2026-11-14). Usata per: `common.fuel_price_petrol`.
 - Osservatorio Adiconsum/TariffEV, 437 tariffe, ricarica pubblica AC (quifinanza.it) (consultata: 2026-08). Usata per: `common.price_public`.
 - Report IPER IVASS (ivass.it): da qui non raggiungibile. Usata per: `territorio: insurance.values[13]`.
+- Richiesta del gruppo del 13/12/2026, §1.1: intervalli di quantili per approssimare il valore dell'informazione di un parametro. Usata per: `experience.evppi_bins`.
+- Richiesta del gruppo del 13/12/2026, §1.1: percentile del rimpianto in euro (regret_p90). Usata per: `experience.regret_percentile`.
 - Segugio.it. Usata per: `territorio: insurance.values[4]`, `territorio: insurance.values[5]`.
 - Segugio.it (preventivi, non IVASS). Usata per: `territorio: insurance.values[3]`.
 - Survey Sicurauto 2019 via AutoScout24.it, media elettrico (consultata: 2026-05-11). Usata per: `category.maintenance_annual_ref_bev`.

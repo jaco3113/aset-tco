@@ -143,6 +143,26 @@ def confidence(state: InterviewState, n: int, seed: int) -> float:
     return same / n
 
 
+def nel(number_text: str) -> str:
+    """«nel 16%», ma «nell'84%», «nell'8%», «nell'11%»: articolo davanti a un numero che si legge con vocale."""
+    head = number_text.split(",")[0].rstrip("%")
+    vowel = head.startswith("8") or head in ("1", "11")
+    return f"nell'{number_text}" if vowel else f"nel {number_text}"
+
+
+def scenario_samples(state: InterviewState, n: int, seed: int) -> list[dict]:
+    """Gli `n` scenari di `confidence`: stesse variabili incerte, stesso ordine di estrazione, stesso seme.
+
+    Senza variabili incerte ogni scenario è vuoto (tutti i valori restano quelli correnti).
+    """
+    if n < 1:
+        raise ValueError("servono almeno un campione")
+    uncertain = sorted(k for k, r in state.ranges.items() if k not in state.answered and r.max > r.min)
+    rng = random.Random(seed)
+    return [{k: rng.triangular(state.ranges[k].min, state.ranges[k].max, state.ranges[k].base) for k in uncertain}
+            for _ in range(n)]
+
+
 def monte_carlo_cloud(state: InterviewState, n: int, seed: int) -> list[dict]:
     """Campioni per la «nuvola di scenari»: Δ e D* di ciascuno (stesse regole di `confidence`)."""
     uncertain = sorted(k for k, r in state.ranges.items() if k not in state.answered and r.max > r.min)
@@ -494,8 +514,8 @@ def export_story_json(state: InterviewState, seed: int = 1, samples: int = 300,
     pct = conf * 100
     why = confidence_explanation(state, conf, thresholds or {"volta_high": 0.6})
     base_car, other_car = ("l'elettrica", "la termica") if d < 0 else ("la termica", "l'elettrica")
-    cloud_text = (f"Conviene {base_car} nel {_it(pct)}% degli scenari che considero plausibili. " if conf >= 0.5 else
-                  f"Con i valori base conviene {base_car}, ma solo nel {_it(pct)}% degli scenari plausibili: "
+    cloud_text = (f"Conviene {base_car} {nel(_it(pct) + '%')} degli scenari che considero plausibili. " if conf >= 0.5 else
+                  f"Con i valori base conviene {base_car}, ma solo {nel(_it(pct) + '%')} degli scenari plausibili: "
                   f"negli altri vince {other_car}. ")
     steps.append(step(10, "cloud", cloud_text + why,
                       {"type": "cloud", "series": cloud, "confidence": conf,

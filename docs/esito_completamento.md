@@ -134,3 +134,34 @@ Il controllo delle schermate vieta anche nomi di file (`.yaml`, `.py`, `.json`).
 - Auto del catalogo, con fonti e licenze.
 - Soglie di velocità 50/110 km/h e finestra di 15 s.
 - Unione del ramo in `main` per pubblicare su Render.
+
+# Idee avanzate (13 dicembre 2026)
+
+Lavoro a fasi, una alla volta, come chiede il documento del 13/12.
+
+**N0 (chiudere i file precedenti): non chiudibile dall'agente.** Il catalogo con le auto vere richiede che il gruppo
+scelga le versioni (§2bis, punto 1). Il file `P5_intervista_e_catalogo_10dic.md` non è stato consegnato all'agente:
+senza di esso mancano i «dieci profili» per i confronti. Il limite di 8 domande prima del risultato è già rispettato
+(5 fisse + al massimo 3 adattive, `MAX_ADAPTIVE` in `web/static/interview.js`).
+
+## N1.1 Rischio in euro
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| `regret_summary`, `value_of_information` | fatto | `p5/risk.py`. Stessi scenari della confidenza (`scenario_samples` in `p5/experience.py`: stesse variabili, stesso ordine, stesso seme), quindi la quota in cui vince l'auto del verdetto coincide con la confidenza (`test_same_scenarios_as_confidence`) |
+| EVPPI | fatto, approssimato | intervalli di quantili sugli stessi campioni, 20 gruppi (`experience.evppi_bins`). Rispetta 0 ≤ EVPPI ≤ rimpianto atteso per costruzione. Con pochi campioni per gruppo tende a sovrastimare: dichiarato in `p5/risk.py` e in Metodologia |
+| Frase nell'intervista | fatto | «Se scegli X, nell'84% degli scenari spenderesti in media 265 €/anno in più dell'elettrica», sotto la barra di confidenza. Se in media sugli scenari costa meno l'altra auto, la frase lo dice |
+| `next_question` con EVPPI | fatto, dietro un parametro | `next_question_criterion` in `data/profiles.yaml` (`swing` predefinito, `evppi` alternativo). Se il valore è nullo per tutte le domande decide l'escursione |
+| Confronto dei due criteri sui dieci profili | **non fatto** | servono i dieci profili del file del 10/12 |
+
+Test a mano (numeri inventati, `tests/test_risk.py`): due scenari equiprobabili, s1 A = 5000, B = 5100;
+s2 A = 5300, B = 5000. Medie A = 5150, B = 5050, quindi la scelta è B. Rimpianti: s1 = 100, s2 = 0. Rimpianto atteso
+50, quota in cui B è la migliore 0,5, percentile 90 = 90. Un parametro che separa i due scenari vale EVPPI = 50
+(= rimpianto atteso); con un solo gruppo vale 0. Senza incertezza il rimpianto è 0.
+
+Osservazione sul catalogo di prova (Prova SUV benzina contro Prova Elettrica A, 11.500 km, strade miste, posto
+condominiale): il verdetto con i valori più probabili è la termica, ma sugli scenari costa meno in media l'elettrica.
+Il motivo sono gli intervalli asimmetrici (incentivo 0/0/3.000 €, fotovoltaico 0/0/50%). Spesso il valore
+dell'informazione di un singolo dato è nullo anche se il rimpianto non lo è: nessun dato da solo cambia la scelta.
+
+Nessun numero del modello è cambiato: `verifica_modello.py --check` → nessuna differenza.

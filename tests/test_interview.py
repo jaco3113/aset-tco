@@ -257,3 +257,37 @@ def test_home_image_placeholder_until_provided(tmp_path, monkeypatch):
     assert client.get("/api/home-image").json() == {"src": "/images/home/hero.png", "alt": "Due auto in un parcheggio"}
     html = (ROOT / "web" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'id="hero-image"' in html and "volta_sicuro.png" not in html.split('id="hero-image"')[0][-400:]
+
+
+def test_next_question_by_evppi(ctx):
+    """13/12, §1.1: criterio alternativo dietro un parametro; il predefinito resta l'escursione."""
+    from p5.interview import ADAPTIVE_KEYS
+    from p5.risk import value_of_information
+    demo = load_catalog(ROOT / "data" / "demo" / "catalog_demo.yaml")
+    t, e = demo.by_id("test_suv_petrol"), demo.by_id("test_bev_a")     # coppia con verdetto incerto
+    answers = {"km": 11500}
+    args = (t, e, answers, ctx["params"], ctx["profiles"], ctx["borrowed"])
+    q = next_adaptive_question(*args, criterion="evppi")
+    state = build_interview_state(*args).state
+    voi = {r["key"]: r["evppi"] for r in value_of_information(state, 1000, 1, 20)}
+    candidates = [k for k in ("wallbox", "incentive", "work", "trips", "pv") if voi.get(ADAPTIVE_KEYS[k], 0) > 1e-6]
+    assert candidates and q == max(candidates, key=lambda k: voi[ADAPTIVE_KEYS[k]])
+    assert next_adaptive_question(*args) == next_adaptive_question(*args, criterion="swing")
+    with pytest.raises(ValueError):
+        next_adaptive_question(*args, criterion="a caso")
+    # nessun dato vale qualcosa da solo: decide l'escursione
+    sure = (t, e, {"km": 20000, "roads": "city"}, ctx["params"], ctx["profiles"], ctx["borrowed"])
+    assert next_adaptive_question(*sure, criterion="evppi") == next_adaptive_question(*sure)
+    assert load_profiles(ROOT / "data" / "profiles.yaml").data["next_question_criterion"] == "swing"
+
+
+def test_risk_in_api():
+    """13/12, §1.1: il riepilogo porta il rischio in euro con la frase, calcolato sugli scenari della confidenza."""
+    setup = client.get("/api/interview/setup").json()
+    pair = setup["suggested_pair"]
+    r = client.post("/api/interview", json={"thermal_id": pair["thermal_id"], "electric_id": pair["electric_id"]}).json()
+    risk = r["summary"]["risk"]
+    assert risk["expected_regret"] >= 0 and risk["regret_p90"] >= 0
+    assert risk["text"].startswith("Se scegli ")
+    win = r["summary"]["winner"]
+    assert risk["per_car"][win]["p_best"] == pytest.approx(r["summary"]["confidence"])

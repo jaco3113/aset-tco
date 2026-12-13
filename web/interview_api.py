@@ -43,6 +43,7 @@ from p5.model import (
     variable_cost,
 )
 from p5.parameters import load_parameters, needs_check
+from p5.risk import regret_summary, risk_sentence
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -259,11 +260,13 @@ def evaluate(body: InterviewIn) -> dict:
     prog = progress(body.progress_max, body.current_stage, conf, th["robust_threshold"])
     spine_done = all(k in body.answers for k in SPINE)
     # anche a confidenza robusta si può continuare ad affinare (B2): la domanda successiva c'è sempre
-    nxt = next_adaptive_question(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed)) \
+    nxt = next_adaptive_question(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed),
+                                 profiles.data.get("next_question_criterion", "swing")) \
         if spine_done else None
     conf_text = confidence_explanation(state, shown["value"] if shown else None, th,
                                        ADAPTIVE_LABELS.get(nxt) if nxt else None)
     example = bool(built.example_keys)
+    risk = regret_summary(state, n, seed, params.value("experience.regret_percentile")) if shown else None
 
     # ── Dati per i grafici (uno per domanda, §9.4) ──────────────────────────
     years = int(common.T)
@@ -336,6 +339,9 @@ def evaluate(body: InterviewIn) -> dict:
         "summary": {"annual_thermal": annual_tco(thermal, common), "annual_electric": annual_tco(electric, common),
                     "delta": d, "winner": winner(d), "confidence": shown["value"] if shown else None,
                     "confidence_example": bool(shown and shown["example"]), "confidence_text": conf_text,
+                    "risk": None if risk is None else {"expected_regret": risk["expected_regret"], "regret_p90": risk["regret_p90"],
+                                                       "chosen": risk["chosen"], "per_car": risk["per_car"],
+                                                       "text": risk_sentence(risk, winner(d))},
                     "d_star": be.d_star, "status": be.status,
                     "years": years, "km": common.adt_km},
         "explain": explain_items(state, built, params) if body.level >= 2 else None,
@@ -443,6 +449,7 @@ def methodology() -> dict:
              "to_check": k not in borrowed and needs_check(sp.source)} for k, sp in sorted(params.specs.items())]
     extra = ["La settimana tipo è estesa a tutto l'anno moltiplicandola per le settimane utili, da 44 a 52; le persone tendono a sottostimare i viaggi occasionali.",
              "I modelli di settimana e gli intervalli di «non so» sono ipotesi del gruppo finché non hanno una fonte.",
-             "La confidenza è la quota di scenari plausibili, non una probabilità statistica."]
+             "La confidenza è la quota di scenari plausibili, non una probabilità statistica.",
+             "Il rischio in euro usa gli stessi scenari della confidenza: per ogni scenario, quanto si spende in più rispetto all'auto che in quello scenario costa meno (rimpianto). Il valore di conoscere un dato è approssimato dividendo gli scenari in gruppi per valore di quel dato."]
     return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows, "limits": declared_limits(params, borrowed),
             "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

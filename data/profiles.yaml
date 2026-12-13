@@ -52,3 +52,7 @@ uncertainty:
 
 # Ordine delle domande adattive (a parità di effetto vince la prima).
 adaptive_order: [wallbox, incentive, work, trips, pv]
+
+# Criterio della domanda successiva: swing (escursione di Δ, predefinito) oppure evppi (valore dell'informazione,
+# richiesta del 13/12, §1.1). Da scegliere dopo il confronto sui profili di prova.
+next_question_criterion: swing

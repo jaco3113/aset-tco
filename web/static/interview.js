@@ -170,6 +170,8 @@ function renderSummary() {
     $("volta-conf-text").textContent = s.confidence_text || "";
     $("volta-conf-sentence").textContent = confSentence(s.confidence, who, other);
   }
+  $("risk-text").textContent = (s.risk && s.risk.text) || "";
+  $("risk-text").hidden = !(s.risk && s.risk.text);
   updateReady(s.confidence);
   renderLevel();
   setVolta(r.mood);
@@ -385,9 +387,14 @@ const presetOf = (sh) => Object.keys(ROAD_PRESETS).find((k) => JSON.stringify(RO
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // Barra di confidenza (richiesta dell'8/12): frase sotto la barra e riquadro «Come si calcola».
+// «nel 16%», ma «nell'84%», «nell'8%», «nell'11%»
+function nel(text) {
+  const head = text.split(",")[0].replace("%", "");
+  return head.startsWith("8") || head === "1" || head === "11" ? `nell'${text}` : `nel ${text}`;
+}
 function confSentence(c, who, other) {
-  return c >= 0.5 ? `Conviene ${who} nel ${pct(c)} degli scenari che considero plausibili.`
-    : `Con i dati di oggi conviene ${who}, ma solo nel ${pct(c)} degli scenari plausibili: negli altri vince ${other}.`;
+  return c >= 0.5 ? `Conviene ${who} ${nel(pct(c))} degli scenari che considero plausibili.`
+    : `Con i dati di oggi conviene ${who}, ma solo ${nel(pct(c))} degli scenari plausibili: negli altri vince ${other}.`;
 }
 function confHowText(setup) {
   const n = new Intl.NumberFormat("it-IT").format(setup.monte_carlo.samples);
@@ -398,7 +405,8 @@ function confHowText(setup) {
     <li>I dati ancora incerti cambiano da uno scenario all'altro: ognuno è estratto tra il suo minimo e il suo massimo,
       più spesso vicino al valore più probabile (distribuzione triangolare).</li>
     <li>In ogni scenario guardo quale auto costa meno. La confidenza è la quota di scenari con lo stesso verdetto del caso base.</li>
-    <li>Sopra il ${robust} il verdetto è robusto e l'intervista si può chiudere.</li></ol>
+    <li>Sopra il ${robust} il verdetto è robusto e l'intervista si può chiudere.</li>
+    <li>Negli stessi scenari guardo anche quanto spenderesti in più rispetto all'auto che costa meno: è il rischio in euro.</li></ol>
     <p>Gli scenari sono sempre gli stessi (seme fisso): a parità di risposte il numero non cambia.
     Non è una probabilità statistica: dice quanto il verdetto resiste ai dati che ancora non conosco.</p>`;
 }

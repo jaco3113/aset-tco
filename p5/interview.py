@@ -257,12 +257,29 @@ def _extremes(q: str, profiles: Profiles) -> tuple:
     raise ValueError(f"domanda adattiva sconosciuta: {q}")
 
 
-def next_adaptive_question(thermal_entry, electric_entry, answers: Mapping, params, profiles, borrowed) -> Optional[str]:
-    """`next_question` (§9.7) sulle domande adattive: quella con l'escursione di Δ maggiore.
+NEXT_QUESTION_CRITERIA = ("swing", "evppi")
 
-    Per ciascuna si calcola Δ con la risposta al suo estremo basso e alto, le altre risposte invariate.
+
+def next_adaptive_question(thermal_entry, electric_entry, answers: Mapping, params, profiles, borrowed,
+                           criterion: str = "swing") -> Optional[str]:
+    """`next_question` (§9.7) sulle domande adattive.
+
+    criterion "swing" (predefinito): la domanda con l'escursione di Δ maggiore; per ciascuna si calcola Δ con
+    la risposta al suo estremo basso e alto, le altre risposte invariate.
+    criterion "evppi" (richiesta del 13/12, §1.1): la domanda il cui dato ha il valore dell'informazione più
+    alto sugli scenari della confidenza. Limite: vede solo il dato che la domanda fissa (`ADAPTIVE_KEYS`) e
+    solo se è ancora incerto; per esempio la ricarica al lavoro non conta se il parcheggio ha già fissato β.
+    Il valore dell'informazione di un singolo dato è spesso nullo anche quando più dati insieme cambierebbero
+    la scelta: se è nullo per tutte le domande, decide l'escursione.
     A parità vince l'ordine di `adaptive_order`. None se non resta nulla da chiedere o nulla conta.
     """
+    if criterion not in NEXT_QUESTION_CRITERIA:
+        raise ValueError(f"criterio della domanda successiva non previsto: {criterion!r}")
+    if criterion == "evppi":
+        # se nessun dato, da solo, cambia la scelta migliore (valore nullo per tutte), decide l'escursione
+        best = _next_by_evppi(thermal_entry, electric_entry, answers, params, profiles, borrowed)
+        if best is not None:
+            return best
     from .experience import delta
     best, best_swing = None, 1e-6
     for q in adaptive_candidates(answers, profiles):
@@ -275,4 +292,18 @@ def next_adaptive_question(thermal_entry, electric_entry, answers: Mapping, para
         swing = abs(d_hi - d_lo)
         if swing > best_swing + 1e-9:
             best, best_swing = q, swing
+    return best
+
+
+def _next_by_evppi(thermal_entry, electric_entry, answers: Mapping, params, profiles, borrowed) -> Optional[str]:
+    from .risk import value_of_information
+    state = build_interview_state(thermal_entry, electric_entry, answers, params, profiles, borrowed).state
+    voi = {r["key"]: r["evppi"] for r in value_of_information(
+        state, int(params.value("experience.mc_samples")), int(params.value("experience.mc_seed")),
+        int(params.value("experience.evppi_bins")))}
+    best, best_value = None, 1e-6
+    for q in adaptive_candidates(answers, profiles):
+        value = voi.get(ADAPTIVE_KEYS[q], 0.0)
+        if value > best_value + 1e-9:
+            best, best_value = q, value
     return best
