@@ -56,3 +56,8 @@ adaptive_order: [wallbox, incentive, work, trips, pv]
 # Criterio della domanda successiva: swing (escursione di Δ, predefinito) oppure evppi (valore dell'informazione,
 # richiesta del 13/12, §1.1). Da scegliere dopo il confronto sui profili di prova.
 next_question_criterion: swing
+
+# Intervallo dei km annui con la settimana tipo: underestimation (da km a km · (1 + correzione), predefinito) oppure
+# generator (percentili 10 e 90 degli anni simulati: settimane utili, viaggi lunghi, km non descritti; richiesta del
+# 13/12, §1.4 b). Decisione del gruppo.
+week_km_range: underestimation

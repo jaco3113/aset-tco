@@ -44,6 +44,7 @@ from p5.model import (
     variable_cost,
 )
 from p5.parameters import load_parameters, needs_check
+from p5.impact import charging_stops_per_year, co2_annual, simulate_years, year_summary
 from p5.levers import behavioural_levers, flip_in_habits, life_scenario
 from p5.ranking import DECLARED as DECLARED_RANKING, rank_catalog
 from p5.risk import regret_summary, risk_sentence
@@ -456,6 +457,44 @@ def habits(body: HabitsIn) -> dict:
     return out
 
 
+@router.post("/impact")
+def impact(body: InterviewIn) -> dict:
+    """Oltre al costo (richiesta del 13/12, §1.4): CO₂ in uso, soste di ricarica in viaggio, km degli anni simulati."""
+    params, borrowed, catalog, is_demo, profiles = _data()
+    try:
+        thermal_entry, electric_entry = catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id)
+        state = build_interview_state(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed)).state
+        state.build()
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
+    except (ValueError, MissingDataError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    fuel = "diesel" if thermal_entry.powertrain == "ice_diesel" else "petrol"
+    out = {"co2": co2_annual(state, fuel, params), "stops": None, "years": None}
+    try:
+        usable = winter_feasibility(electric_entry, 1.0, params)["usable_km"]
+    except MissingDataError:
+        usable = None
+    week = body.answers.get("week")
+    if isinstance(week, dict) and week.get("trips") is not None:
+        trips, long_trips = trips_from_dicts(week.get("trips") or []), long_trips_from_dicts(week.get("long_trips") or [])
+        ws = params.spec("experience.weeks_per_year")
+        under = params.spec("experience.km_underestimation")
+        years = simulate_years(trips, long_trips, weeks={"min": ws.min, "base": ws.base, "max": ws.max},
+                               extra_max=under.max if week.get("forgot") == "maybe" else (under.base or 0.0),
+                               n=int(params.value("experience.mc_samples")), seed=int(params.value("experience.mc_seed")))
+        out["years"] = year_summary(years, long_trips, usable)
+    else:
+        trip = body.answers.get("trips") or {}
+        long_trips = []
+        if isinstance(trip, dict) and float(trip.get("km", 0) or 0) > 0:
+            long_trips = [LongTrip(km=float(trip["km"]) / 2, times_per_year=float(trip.get("per_year", 0) or 0))]
+    if usable and long_trips:
+        out["stops"] = {"per_year": charging_stops_per_year(long_trips, usable), "usable_km": usable,
+                        "trips_per_year": sum(t.times_per_year for t in long_trips)}
+    return out
+
+
 # ── Livello 2: «Perché questo numero?» (§9.11) ──────────────────────────────
 
 ITEM_FORMULAS = {
@@ -532,6 +571,8 @@ def methodology() -> dict:
              "«La migliore per te nel catalogo»: ogni auto dello stesso segmento è una retta, costo annuo = F + c · km, con le tue risposte. Gli scenari sono condivisi: ogni dato incerto cade nello stesso punto del proprio intervallo per tutte le auto (stesso prezzo del carburante, stesse tariffe), un'ipotesi dichiarata. Un'auto «mai la più economica» non vince a nessuna percorrenza del grafico dei km."]
     extra += list(DECLARED_RANKING)
     extra += ["Leve di comportamento: ogni abitudine della settimana tipo vale km l'anno con le sue strade (una volta alla settimana = km a tratta · 2 · settimane utili). Il costo è lineare nei km di ogni tipo di strada, quindi il numero di volte che ribalta il verdetto si ricava in forma chiusa.",
+              "CO₂ in uso: termica = km · consumo · densità · fattore del carburante; elettrica = km · consumo · energia prelevata dalla rete · fattore ISPRA dei consumi elettrici. La quota da fotovoltaico proprio conta come a emissione nulla; non è contata la costruzione dell'auto e della batteria.",
+              "Soste di ricarica in viaggio: per ogni tratta lunga, autonomia invernale usabile e partenza a batteria piena a ogni tratta (ipotesi).",
               "Scenari di vita: se i km cambiano negli anni, il confronto usa il km equivalente scontato, Σ km_y (1+r)^−y / Σ (1+r)^−y; le quote di strada restano quelle di oggi. Gli scenari sono scelti da te, non sono previsioni."]
     return {"hypotheses": list(HYPOTHESES) + extra, "parameters": rows, "limits": declared_limits(params, borrowed),
             "profiles_source": profiles.source, "uncertainty": profiles.data["uncertainty"]}

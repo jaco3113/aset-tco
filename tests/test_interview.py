@@ -323,3 +323,19 @@ def test_habits_in_api():
     week = {"trips": [{"name": "Casa-lavoro", "km": 15, "shares": {"urban": 1.0}, "days": ["lun", "mar"]}], "long_trips": []}
     d = c.post("/api/interview/habits", json={**body, "answers": {"week": week}}).json()
     assert d["source"] == "week" and d["levers"][0]["km_per_unit"] == 2 * 15 * 48
+
+
+def test_impact_in_api():
+    """Oltre al costo (13/12, §1.4): CO₂ sempre, soste solo con viaggi lunghi, anni simulati solo con la settimana."""
+    from fastapi.testclient import TestClient
+    from web.app import app
+    c = TestClient(app)
+    body = {"thermal_id": "test_suv_petrol", "electric_id": "test_bev_a", "answers": {"km": 14000}}
+    d = c.post("/api/interview/impact", json=body).json()
+    assert d["co2"]["thermal_kg"] > 0 and d["co2"]["electric_kg"] > 0 and d["stops"] is None and d["years"] is None
+    d = c.post("/api/interview/impact", json={**body, "answers": {"km": 14000, "trips": {"km": 600, "per_year": 3}}}).json()
+    assert d["stops"]["per_year"] >= 0 and d["stops"]["trips_per_year"] == 3
+    week = {"trips": [{"name": "Casa-lavoro", "km": 15, "shares": {"urban": 1.0}, "days": ["lun", "mar"]}],
+            "long_trips": [{"name": "Vacanze", "km": 300, "times_per_year": 2}]}
+    d = c.post("/api/interview/impact", json={**body, "answers": {"week": week}}).json()
+    assert d["years"]["p10"] <= d["years"]["p50"] <= d["years"]["p90"] and "stops_mean" in d["years"]

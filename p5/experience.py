@@ -62,6 +62,8 @@ def flat_builder(values: Mapping[str, float]):
     common = {k.split(".", 1)[1]: v for k, v in values.items() if k.startswith("common.")}
     if "alpha_extra" not in common:
         common["alpha_extra"] = 1.0 - common.get("alpha_urban", 0.0) - common.get("alpha_highway", 0.0)
+        if -1e-9 < common["alpha_extra"] < 0:      # arrotondamento: tutto in città e autostrada
+            common["alpha_extra"] = 0.0
     common.setdefault("alpha_highway", 0.0)
     if "T" in common:
         common["T"] = float(round(common["T"]))

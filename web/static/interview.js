@@ -87,7 +87,7 @@ async function evaluate() {
     S.result = r;
     S.progressMax = Math.max(S.progressMax, r.progress.index === 7 && STAGE_OF[S.step] < 6 ? S.progressMax : r.progress.index);
     $("error").hidden = true;
-    renderSummary(); renderChart(); renderStages(); renderBest(); renderHabits();
+    renderSummary(); renderChart(); renderStages(); renderBest(); renderHabits(); renderImpact();
     if (S.step === "km" && S.kmMode === "guided") $("bubble").innerHTML = BUBBLE.km();
     return r;
   } catch (err) {
@@ -196,6 +196,35 @@ document.addEventListener("click", (e) => {
     renderHabits({ life_from_year: Number($("life-year").value), life_km_after: km });
   }
 });
+
+// ── Oltre al costo (13/12, §1.4): CO₂ in uso, soste di ricarica, anni simulati ─
+const kgText = (kg) => (kg >= 1000 ? `${nf(1).format(kg / 1000)} t` : `${nf(0).format(Math.round(kg / 10) * 10)} kg`);
+async function renderImpact() {
+  const box = $("impact");
+  if (!["verdict", "final"].includes(S.step) || !S.thermal || !S.electric) { box.hidden = true; return; }
+  const key = JSON.stringify([S.thermal, S.electric, S.answers]);
+  if (S.impactKey === key) return;
+  let m;
+  try { m = await api("/api/interview/impact", payload()); } catch (_) { box.hidden = true; return; }
+  S.impactKey = key;
+  box.hidden = false;
+  const c = m.co2;
+  $("co2-t").textContent = `${kgText(c.thermal_kg)} l'anno`;
+  $("co2-e").textContent = `${kgText(c.electric_kg)} l'anno`;
+  const less = c.difference_kg < 0 ? "l'elettrica" : "la termica";
+  $("co2-text").textContent = `Con ${nf(0).format(c.km)} km l'anno ${less} emette ${kgText(Math.abs(c.difference_kg))} di CO₂ in meno ogni anno. Conto solo l'uso: carburante bruciato e corrente presa dalla rete italiana; la costruzione dell'auto e della batteria non è inclusa.`;
+  const st = m.stops;
+  $("stops-text").hidden = !st;
+  if (st) {
+    const n = Math.round(st.per_year);
+    $("stops-text").textContent = n === 0
+      ? `Con i tuoi viaggi lunghi l'elettrica non dovrebbe fermarsi a ricaricare, nemmeno d'inverno (circa ${nf(0).format(st.usable_km)} km tra una ricarica e l'altra, partendo carica).`
+      : `Con i tuoi viaggi lunghi, d'inverno l'elettrica si fermerebbe a ricaricare circa ${n} ${n === 1 ? "volta" : "volte"} l'anno (circa ${nf(0).format(st.usable_km)} km tra una ricarica e l'altra, partendo carica a ogni tratta).`;
+  }
+  const y = m.years;
+  $("years-text").hidden = !y;
+  if (y) $("years-text").textContent = `Ho simulato ${nf(0).format(y.n)} anni dalla tua settimana, con settimane di ferie e viaggi lunghi che variano: in 8 anni su 10 faresti tra ${nf(0).format(Math.round(y.p10 / 100) * 100)} e ${nf(0).format(Math.round(y.p90 / 100) * 100)} km.`;
+}
 
 // ── Barra delle tappe e tempo stimato (§9.5) ─────────────────────────────────
 // ── Fumetti di Volta: «Ho già la risposta per te» e avanzamento (B2, B4) ──────
@@ -954,7 +983,7 @@ function go(step, push = true) {
   if (push && step !== S.step) S.history.push(S.step);
   S.step = step;
   S.progressMax = Math.max(S.progressMax, STAGE_OF[step]);
-  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest(); renderHabits();
+  save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest(); renderHabits(); renderImpact();
   evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

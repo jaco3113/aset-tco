@@ -102,8 +102,21 @@ def build_interview_state(thermal_entry: CatalogEntry, electric_entry: CatalogEn
                                         long_trips_from_dicts(week.get("long_trips") or []), weeks, under)
         lo, hi = prof["adt_km_range"]
         src = "settimana tipo descritta dall'utente"
-        put("common.adt_km", prof["adt_km"], Range(lo, lo, hi, under_spec.source) if hi > lo else None, src,
-            is_answer=hi <= lo)
+        if profiles.data.get("week_km_range", "underestimation") == "generator":
+            from .impact import simulate_years, year_summary
+            ws = params.spec("experience.weeks_per_year")
+            years = simulate_years(trips_from_dicts(week.get("trips") or []),
+                                   long_trips_from_dicts(week.get("long_trips") or []),
+                                   weeks={"min": ws.min, "base": ws.base, "max": ws.max}, extra_max=under,
+                                   n=int(params.value("experience.mc_samples")), seed=int(params.value("experience.mc_seed")))
+            s = year_summary(years)
+            lo, hi = min(s["p10"], prof["adt_km"]), max(s["p90"], prof["adt_km"])
+            gen_src = "anni simulati dalla settimana tipo (percentili 10 e 90)"
+            put("common.adt_km", prof["adt_km"], Range(lo, prof["adt_km"], hi, gen_src) if hi > lo else None, src,
+                is_answer=hi <= lo)
+        else:
+            put("common.adt_km", prof["adt_km"], Range(lo, lo, hi, under_spec.source) if hi > lo else None, src,
+                is_answer=hi <= lo)
         put("common.alpha_highway", prof["alpha_highway"], src=src, is_answer=True)
         put("common.alpha_urban", prof["alpha_urban"], src=src, is_answer=True)
         weekly = prof

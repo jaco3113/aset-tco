@@ -4,16 +4,21 @@ Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei
 non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
 manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 
-## Fonti esterne (29)
+## Fonti esterne (34)
 
 - ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
 - ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
+- ISPRA, Rapporti 430/2026 «Settore elettrico: emissioni di CO2 e altri impatti», Tabella 1.7, fattore di emissione per i consumi elettrici (incluse perdite di rete e quota importata): 2025 preliminare 199,6 g/kWh (base), 2024 192,6 (min), 2023 234,7 (max) (consultata: 2026-12-13). Usata per: `emissions.ef_grid`.
+- ISPRA, Rapporti 430/2026, Tabella 1.4: benzina, valore di default IPCC 2006 (69,3 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_petrol`.
+- ISPRA, Rapporti 430/2026, Tabella 1.4: gasolio, valore di default IPCC 2006 (74,1 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_diesel`.
 - IVASS IPER Q2 2025 (auto.it 03/10/2025). Usata per: `territorio: insurance.values[10]`, `territorio: insurance.values[11]`, `territorio: insurance.values[12]`, `territorio: insurance.values[6]`, `territorio: insurance.values[7]`, `territorio: insurance.values[8]` e altri 1.
 - IVASS IPER Q2 2026. Usata per: `territorio: insurance.values[2]`.
 - IVASS IPER Q2 2026 (Teleborsa 24/09/2026). Usata per: `territorio: insurance.values[0]`.
 - IVASS IPER Q2 2026, media nazionale (Teleborsa 24/09/2026) (consultata: 2026-09-24). Usata per: `category.insurance_ice`.
 - MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA 1/11) (consultata: 2026-11-14). Usata per: `common.fuel_price_diesel`.
 - MIMIT Osservatorio prezzi carburanti, media nazionale self, tramite stampa (affaritaliani.it 14/11; ANSA via soldionline 1/11) (consultata: 2026-11-14). Usata per: `common.fuel_price_petrol`.
+- Norma EN 228, densità a 15 °C tra 720 e 775 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma. Usata per: `emissions.density_petrol`.
+- Norma EN 590, densità a 15 °C tra 820 e 845 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma. Usata per: `emissions.density_diesel`.
 - Osservatorio Adiconsum/TariffEV, 437 tariffe, ricarica pubblica AC (quifinanza.it) (consultata: 2026-08). Usata per: `common.price_public`.
 - Report IPER IVASS (ivass.it): da qui non raggiungibile. Usata per: `territorio: insurance.values[13]`.
 - Richiesta del gruppo del 13/12/2026, §1.1: intervalli di quantili per approssimare il valore dell'informazione di un parametro. Usata per: `experience.evppi_bins`.

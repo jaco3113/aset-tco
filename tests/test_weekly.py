@@ -65,3 +65,21 @@ def test_audience_aggregate():
     assert out["median_km"] == 15000
     assert out["closest"] == {"km": 18000, "gap": pytest.approx(421)}
     assert out["counts"] == {"si": 3, "no": 2, "non_so": 0}
+
+
+def test_all_urban_week_builds():
+    """Una settimana tutta in città non deve dare una quota extraurbana negativa per arrotondamento."""
+    from pathlib import Path
+    from p5 import load_catalog, load_parameters
+    from p5.configurator import load_profiles, merge_parameters
+    from p5.interview import build_interview_state
+    root = Path(__file__).resolve().parents[1]
+    params, borrowed = merge_parameters(load_parameters(root / "data" / "parameters.yaml"),
+                                        load_parameters(root / "data" / "demo" / "parameters_demo.yaml"))
+    cat = load_catalog(root / "data" / "demo" / "catalog_demo.yaml")
+    week = {"trips": [{"name": "Casa-lavoro", "km": 15, "shares": {"urban": 1.0}, "days": ["lun", "mar"]}],
+            "long_trips": []}
+    st = build_interview_state(cat.by_id("test_petrol_a"), cat.by_id("test_bev_a"), {"week": week}, params,
+                               load_profiles(root / "data" / "profiles.yaml"), set(borrowed)).state
+    _, _, common = st.build()
+    assert common.alpha_extra == 0.0

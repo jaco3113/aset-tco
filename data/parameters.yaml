@@ -278,3 +278,11 @@ validation:
   speed_highway_min: {kind: stimato, territory: "Italia", base: 110, unit: "km/h", source: "ipotesi: velocità media di tratto oltre il limite delle extraurbane principali (art. 142, 110 km/h) = autostrada; da validare con le tracce"}
   speed_window_s:    {kind: stimato, territory: "generale", base: 15, unit: "s", source: "Validazione del gruppo, tracce Fuelio del 5-6/12/2026: velocità media su finestre di 15 s, perché il singolo punto ha picchi fino a 270 km/h dovuti ai tempi registrati; ipotesi da validare"}
   max_gap_s:         {kind: stimato, territory: "generale", base: 300, unit: "s", source: "ipotesi: due punti a più di 5 minuti di distanza appartengono a due viaggi diversi (sosta), il tratto non si conta"}
+
+# CO₂ in uso (richiesta del 13/12, §1.4 c2). Solo emissioni allo scarico o della rete: non il ciclo di vita.
+emissions:
+  ef_grid:        {kind: misurato, territory: "Italia", min: 0.1926, base: 0.1996, max: 0.2347, unit: "kg CO2/kWh", date: "2026-12-13", source: "ISPRA, Rapporti 430/2026 «Settore elettrico: emissioni di CO2 e altri impatti», Tabella 1.7, fattore di emissione per i consumi elettrici (incluse perdite di rete e quota importata): 2025 preliminare 199,6 g/kWh (base), 2024 192,6 (min), 2023 234,7 (max)", note: "All'energia importata non sono attribuite emissioni (approccio UNFCCC); consultato il 13/12/2026"}
+  ef_petrol:      {kind: dichiarato, territory: "generale", base: 3.070, unit: "t CO2/t", date: "2026-12-13", source: "ISPRA, Rapporti 430/2026, Tabella 1.4: benzina, valore di default IPCC 2006 (69,3 t CO2/TJ)"}
+  ef_diesel:      {kind: dichiarato, territory: "generale", base: 3.186, unit: "t CO2/t", date: "2026-12-13", source: "ISPRA, Rapporti 430/2026, Tabella 1.4: gasolio, valore di default IPCC 2006 (74,1 t CO2/TJ)"}
+  density_petrol: {kind: stimato, territory: "generale", min: 0.720, base: 0.7475, max: 0.775, unit: "kg/l", source: "Norma EN 228, densità a 15 °C tra 720 e 775 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma"}
+  density_diesel: {kind: stimato, territory: "generale", min: 0.820, base: 0.8325, max: 0.845, unit: "kg/l", source: "Norma EN 590, densità a 15 °C tra 820 e 845 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma"}

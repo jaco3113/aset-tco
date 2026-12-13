@@ -210,5 +210,26 @@ Esempio sul catalogo di prova (Prova SUV benzina contro Prova Elettrica A, setti
 condominiale): conviene l'elettrica; basta un giorno di casa-lavoro in meno alla settimana per ribaltare il verdetto.
 Con 6.000 km l'anno dal terzo anno il verdetto passa alla termica.
 
+## N3 Generatore di anni, CO₂ e soste di ricarica
+
+| Cosa | Stato | Prova |
+|---|---|---|
+| CO₂ in uso | fatto | `p5/impact.py`: termica = km · consumo · densità · fattore del carburante; elettrica = km · consumo · kWh prelevati dalla rete · fattore della rete. Fotovoltaico proprio a emissione nulla. Solo l'uso, non il ciclo di vita: dichiarato nella scheda e in Metodologia |
+| Fattori di emissione | fonti ufficiali | rete: ISPRA Rapporti 430/2026, Tabella 1.7, consumi elettrici 199,6 g/kWh (2025, preliminare), intervallo 192,6 (2024) – 234,7 (2023). Benzina 3,070 e gasolio 3,186 t CO₂/t: ISPRA Rapporti 430/2026, Tabella 1.4 (default IPCC 2006) |
+| Densità dei carburanti | **da verificare** | norme EN 228 (720–775 kg/m³) ed EN 590 (820–845 kg/m³), base = punto medio; il testo delle norme non è stato consultato. Ne risultano circa 2,29 kg CO₂/l per la benzina e 2,65 per il gasolio |
+| Soste di ricarica in viaggio | fatto | ⌈km tratta / (riserva · autonomia invernale)⌉ − 1 per tratta, partenza a batteria piena a ogni tratta (ipotesi dichiarata) |
+| Generatore di anni | fatto | settimane utili triangolari (44/48/52), viaggi lunghi con Poisson sulla media indicata, km non descritti uniformi tra 0 e il massimo della correzione; seme fisso. Stagioni non modellate oltre le settimane utili |
+| Generatore nella confidenza | **decisione del gruppo** | `week_km_range` in `data/profiles.yaml`: `underestimation` (predefinito, come prima) oppure `generator` (percentili 10 e 90 degli anni simulati come intervallo dei km). Il valore base dei km non cambia |
+| Scheda nell'intervista | fatto | «Oltre al costo» al verdetto: CO₂ delle due auto, soste di ricarica all'anno, intervallo dei km degli anni simulati (solo con la settimana tipo). API `POST /api/interview/impact` |
+| Profilo di ricarica a fasce orarie | non fatto | facoltativo nel documento |
+
+Test a mano (numeri inventati, `tests/test_impact.py`): 10.000 km a 6 l/100 km, 0,75 kg/l, 3 t/t → 1.350 kg; elettrica
+tutta da fotovoltaico → 0 kg in uso. Soste: 4 viaggi l'anno da 300 km a tratta, A/R, 0,8 · 180 = 144 km →
+⌈300/144⌉ − 1 = 2 soste per tratta, 16 all'anno; il generatore con media Poisson 4 dà in media 16 (±5%). Con
+settimane fisse e nessun km in più il generatore ridà i km della settimana tipo.
+
+Correzione: una settimana tutta in città dava una quota extraurbana di −6·10⁻¹⁷ per arrotondamento e il modello la
+rifiutava; ora i valori negativi più piccoli di 10⁻⁹ valgono 0 (`tests/test_weekly.py::test_all_urban_week_builds`).
+
 Osservazione: a 390 px di larghezza la pagina dell'intervista scorre di qualche pixel in orizzontale anche senza la
 nuova scheda (barra delle tappe); è da sistemare a parte.

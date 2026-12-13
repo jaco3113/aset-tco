@@ -249,3 +249,7 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 .life-form { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .life-form label { display: flex; gap: 6px; align-items: center; }
 .life-form input { width: 7.5em; }
+
+/* Oltre al costo */
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.impact-grid > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); }
