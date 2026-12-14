@@ -61,7 +61,7 @@
 .sum-name { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .sum-value { display: block; margin-top: 4px; font: 600 24px/1.2 var(--font-display); color: var(--ink); }
 .conf { margin-top: 18px; }
-.conf-head { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); }
+.conf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; justify-content: space-between; font-size: 13.5px; color: var(--muted); }
 .conf-head strong { color: var(--ink); }
 .conf-bar { position: relative; height: 10px; border-radius: 999px; background: var(--line); margin-top: 8px; overflow: visible; }
 .conf-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1D4ED8, var(--sage), var(--green-3)); width: 0; transition: width .4s; }
@@ -156,6 +156,7 @@
 .tag-ex { background: rgba(251,191,36,.15); color: var(--warn); }
 .tag-check { background: rgba(148,163,184,.18); color: #CBD5E1; }
 .conf-head .example-tag { margin-left: auto; margin-right: 8px; }
+.conf-head .example-tag + .example-tag { margin-left: 0; }
 /* Animazioni brevi (< 0,5 s) */
 .volta { animation: idle 3.2s ease-in-out infinite; transition: opacity .3s; }
 .volta.swap { opacity: .2; }

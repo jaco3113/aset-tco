@@ -47,7 +47,7 @@ function save() {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       answers: S.answers, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
-      step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
+      step: S.step, history: S.history, arrival: S.arrival, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
       episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started,
     }));
   } catch (_) { /* storage non disponibile */ }
@@ -56,6 +56,8 @@ function restore() {
   try {
     const d = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
     if (d) { delete d.bet; Object.assign(S, d); }
+    // pila nel formato vecchio (solo nomi dei passi): si riparte da capo invece di ripristinare stati incompleti
+    if (S.history.some((h) => typeof h !== "object")) { S.history = []; S.arrival = null; }
   } catch (_) { /* ignora */ }
 }
 // §9.11: tre livelli. 1 verdetto, 2 «Perché questo numero?», 3 esperto. Il primo dipende dalla scommessa.
@@ -259,6 +261,7 @@ function renderStages() {
   }).join("");
   $("stages").querySelectorAll("button[data-stage]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.stage);
+    if (i < STAGE_OF[S.step]) { backToStage(i); return; }
     const target = STEPS.find((s) => STAGE_OF[s] === i && s !== "bet") || "auto";
     go(target);
   }));
@@ -271,11 +274,17 @@ function renderSummary() {
   const r = S.result;
   const th = S.setup.thresholds;
   $("conf-threshold").style.left = `${th.robust_threshold * 100}%`;
+  // 14/12, punto 6: senza auto il riepilogo è vuoto; con le auto ma senza i km è una stima iniziale con i valori base
+  const early = !!r && !("km" in S.answers) && !S.answers.week;
+  $("sum-early").hidden = !early;
+  $("conf-early").hidden = !early;
   if (!r) {
     $("sum-t").textContent = "—"; $("sum-e").textContent = "—";
     $("sum-t-name").textContent = nameOf(S.thermal) || "da scegliere";
     $("sum-e-name").textContent = nameOf(S.electric) || "da scegliere";
     $("conf-pct").textContent = "—"; $("conf-fill").style.width = "0";
+    $("conf-text").textContent = S.thermal && S.electric ? "Sto calcolando…" : "Scegli le auto per vedere il costo.";
+    $("risk-text").hidden = true;
     setVolta(S.step === "final" ? "festa" : "pensa");
     return;
   }
@@ -1083,9 +1092,34 @@ function renderChart() {
 let timer = null;
 function changed() { save(); clearTimeout(timer); timer = setTimeout(evaluate, 150); }
 
+// ── Pila delle risposte (14/12, punti 4-5) ──────────────────────────────────
+// Ogni passo ricorda lo stato com'era quando ci si è arrivati. Avanti mette in pila quello del passo che si lascia;
+// Indietro lo riprende, così la risposta data lì e tutte le successive sono dimenticate: riepilogo, confidenza e
+// domanda successiva si ricalcolano sullo stato ridotto (i parametri senza risposta tornano all'intervallo
+// triangolare, con lo stesso seme). La barra delle tappe invece non torna indietro (§9.5: progressMax resta).
+const SNAP_FIELDS = ["step", "answers", "thermal", "electric", "suggested", "pickKind", "kmMode", "episodes",
+                     "adaptiveAsked", "currentAdaptive", "extra"];
+function snapshot() {
+  const o = {};
+  for (const k of SNAP_FIELDS) o[k] = S[k] === undefined ? null : JSON.parse(JSON.stringify(S[k]));
+  return o;
+}
+const SNAP_DEFAULTS = { answers: {}, episodes: {}, adaptiveAsked: [], extra: {}, pickKind: "ice" };
+function applySnapshot(o) {
+  for (const k of SNAP_FIELDS) {
+    const v = o[k] == null && k in SNAP_DEFAULTS ? SNAP_DEFAULTS[k] : o[k];
+    S[k] = v == null ? null : JSON.parse(JSON.stringify(v));
+  }
+}
+
 function go(step, push = true) {
-  if (push && step !== S.step) S.history.push(S.step);
+  if (push && step !== S.step) S.history.push(S.arrival || snapshot());
   S.step = step;
+  // B7: la coppia d'esempio si propone entrando nella scelta delle auto, non prima (14/12, punto 6)
+  if (step === "auto" && !S.thermal && !S.electric && S.setup.suggested_pair) {
+    S.thermal = S.setup.suggested_pair.thermal_id; S.electric = S.setup.suggested_pair.electric_id; S.suggested = true;
+  }
+  if (push) S.arrival = snapshot();
   S.progressMax = Math.max(S.progressMax, STAGE_OF[step]);
   save(); renderStages(); renderQuestion(); renderChart(); renderProgressBubble(); renderBest(); renderHabits(); renderImpact();
   evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
@@ -1135,8 +1169,22 @@ async function next() {
 function back() {
   const prev = S.history.pop();
   if (!prev) return;
-  if (S.step === "details") { S.currentAdaptive = null; S.adaptiveAsked = []; }
-  go(prev, false);
+  applySnapshot(prev);
+  S.arrival = prev;
+  S.jumped = false;
+  $("error").hidden = true;
+  go(prev.step, false);
+  evaluate();
+}
+// Cliccare una tappa precedente equivale a premere Indietro più volte.
+function backToStage(i) {
+  while (S.history.length && STAGE_OF[S.step] > i) {
+    const prev = S.history.pop();
+    applySnapshot(prev); S.arrival = prev;
+  }
+  S.jumped = false;
+  go(S.step, false);
+  evaluate();
 }
 
 // ── Silhouette ───────────────────────────────────────────────────────────────
@@ -1168,10 +1216,7 @@ async function init() {
   $("ready-go").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); S.jumped = true;
     S.currentAdaptive = null; $("ready").hidden = true; go("verdict"); });
   $("ready-stay").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); $("ready").hidden = true; save(); });
-  // B7: coppia d'esempio con un pareggio vicino ai km tipici, se l'utente non ha ancora scelto
-  if (!S.thermal && !S.electric && setup.suggested_pair) {
-    S.thermal = setup.suggested_pair.thermal_id; S.electric = setup.suggested_pair.electric_id; S.suggested = true;
-  }
+  if (!S.arrival) S.arrival = snapshot();
   $("next").addEventListener("click", next);
   $("back").addEventListener("click", back);
   $("restart").addEventListener("click", (e) => {
