@@ -41,10 +41,11 @@ const S = {
 };
 
 // ── Persistenza solo di sessione (§3.6: la scommessa non esce dalla sessione) ──
+// La scommessa resta solo in memoria: ricaricando la pagina si azzera (14/12, punto 1).
 function save() {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-      answers: S.answers, bet: S.bet, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
+      answers: S.answers, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
       episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started,
@@ -54,7 +55,7 @@ function save() {
 function restore() {
   try {
     const d = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-    if (d) Object.assign(S, d);
+    if (d) { delete d.bet; Object.assign(S, d); }
   } catch (_) { /* ignora */ }
 }
 // §9.11: tre livelli. 1 verdetto, 2 «Perché questo numero?», 3 esperto. Il primo dipende dalla scommessa.
@@ -395,9 +396,9 @@ function renderQuestion() {
       ${choices("know", [["poco", "Poco"], ["abbastanza", "Abbastanza"], ["molto", "Molto"]], S.know, false)}
       <h2>Vuoi vedere formule e fonti?</h2>
       ${choices("formulas", [[false, "No, solo il verdetto"], [true, "Sì"]], S.formulas, false)}`;
-    bindChoices((name, v) => { if (name === "ev_wins") S.bet.ev_wins = v; else { S[name] = v; S.level = initialLevel(); } save(); });
+    bindChoices((name, v) => { if (name === "ev_wins") S.bet.ev_wins = v; else { S[name] = v; S.level = initialLevel(); } renderChart(); save(); });
     const r = $("bet-km");
-    r.addEventListener("input", () => { S.bet.km = Number(r.value); $("bet-km-out").textContent = `${km(S.bet.km)} km/anno`; save(); });
+    r.addEventListener("input", () => { S.bet.km = Number(r.value); $("bet-km-out").textContent = `${km(S.bet.km)} km/anno`; renderChart(); save(); });
   } else if (S.step === "auto") {
     const kind = S.pickKind;
     const list = S.catalog.vehicles.filter((v) => v.kind === kind);
@@ -1000,7 +1001,7 @@ function renderChart() {
     area.hidden = true;
     $("example-tag").hidden = true;
     $("chart-extra").innerHTML = S.step === "bet"
-      ? `<p>Hai detto: <strong>${S.bet.ev_wins === "si" ? "l'elettrica conviene" : S.bet.ev_wins === "no" ? "l'elettrica non conviene" : "non so"}</strong>, da circa <strong>${km(S.bet.km)} km/anno</strong>.</p><p>Resta solo in questa sessione del browser.</p>`
+      ? `<p>Hai detto: <strong>${S.bet.ev_wins === "si" ? "l'elettrica conviene" : S.bet.ev_wins === "no" ? "l'elettrica non conviene" : "non so"}</strong>, da circa <strong>${km(S.bet.km)} km/anno</strong>.</p><p>Resta solo in questa pagina: se la ricarichi, si azzera.</p>`
       : "<p>Scegli una termica e un'elettrica per vedere i grafici.</p>";
     return;
   }
@@ -1125,7 +1126,9 @@ async function init() {
     location.reload();
   });
   renderStages(); renderQuestion(); renderSummary(); renderChart(); renderProgressBubble();
-  if (S.thermal && S.electric) evaluate().then(() => renderQuestion());
+  // la domanda si ridisegna dopo il calcolo solo dove mostra il risultato: altrove ricreerebbe gli elementi
+  // sotto il puntatore (14/12, punto 1: lo slider della scommessa si bloccava mentre arrivava il calcolo)
+  if (S.thermal && S.electric) evaluate().then(() => { if (["verdict", "final"].includes(S.step)) renderQuestion(); });
 }
 
 document.addEventListener("DOMContentLoaded", () => init().catch((err) => {
