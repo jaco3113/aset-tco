@@ -38,8 +38,9 @@ def _quote(s: str) -> str:
 
 
 def fetch(brand: str, model: str, since: str, limit: int) -> tuple[list, list]:
-    where = (f"voertuigsoort='Personenauto' AND upper(merk)='{_quote(brand.upper())}' "
-             f"AND upper(handelsbenaming) like '%{_quote(model.upper())}%' "
+    # RDW scrive marca e modello in maiuscolo: confronto diretto (upper() sul registro intero è lentissimo)
+    where = (f"merk='{_quote(brand.upper())}' AND voertuigsoort='Personenauto' "
+             f"AND handelsbenaming like '%{_quote(model.upper())}%' "
              f"AND datum_eerste_toelating >= '{since.replace('-', '')}'")
     fields = "kenteken,merk,handelsbenaming,typegoedkeuringsnummer,variant,uitvoering,massa_rijklaar,datum_eerste_toelating"
     vehicles = _get(VEHICLES, {"$select": fields, "$where": where, "$limit": limit})
