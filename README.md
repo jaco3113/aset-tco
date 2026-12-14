@@ -143,6 +143,9 @@ Altri strumenti:
 python scripts/km_da_traccia.py traccia.gpx     # km e quote di strada da una traccia GPX o CSV
 python scripts/importa_catalogo.py --modello    # scrive data/catalogo_modello.csv, il modello delle colonne
 python scripts/importa_catalogo.py auto.csv     # controlla il CSV e scrive data/catalog.yaml
+python scripts/rdw_versioni.py FIAT PANDA        # versioni di un modello dai dati aperti RDW (pubblico dominio):
+                                                 # consumo WLTP, potenza e massa; il gruppo sceglie le righe e
+                                                 # aggiunge prezzo, segmento e carrozzeria
 python scripts/tempo_montecarlo.py              # tempi del Monte Carlo e dell'intervista
 ```
 
