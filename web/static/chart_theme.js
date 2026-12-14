@@ -28,7 +28,7 @@
   function apply() {
     if (typeof root.Chart === "undefined") return false;
     const d = root.Chart.defaults;
-    d.font.family = '"Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif';
+    d.font.family = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
     d.font.size = 12;
     d.color = P.text;
     d.borderColor = P.grid;

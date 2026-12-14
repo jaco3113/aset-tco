@@ -106,7 +106,7 @@ librerie in [`CREDITS.md`](CREDITS.md).
 ├── web/                        # sito FastAPI
 │   ├── app.py                  # pagine e API del calcolatore
 │   ├── interview_api.py        # API dell'intervista (/api/interview)
-│   └── static/                 # HTML, CSS, JavaScript; Chart.js e KaTeX inclusi nel progetto
+│   └── static/                 # HTML, CSS, JavaScript; Chart.js, KaTeX e il carattere Inter (licenza OFL) inclusi nel progetto, nessun CDN
 ├── data/                       # tutti i dati (vedi sopra)
 ├── scripts/                    # verifica, file generati, importazione, tracce GPS
 ├── tests/                      # pytest e test dell'interfaccia con Playwright

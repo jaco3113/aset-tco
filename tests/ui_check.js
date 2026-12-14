@@ -44,7 +44,7 @@ async function clickChoice(page, label) {
   page.on("pageerror", (e) => out.errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && out.errors.push(m.text()));
   page.on("response", (r) => { if (r.status() >= 400) out.errors.push(`${r.status()} ${r.url()}`); });
-  page.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost", "fonts.googleapis.com", "fonts.gstatic.com"].includes(u.hostname)) out.external.push(r.url()); });
+  page.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost"].includes(u.hostname)) out.external.push(r.url()); });
   await page.goto(`${BASE}/intervista`);
   await page.waitForTimeout(800);
   out.normal_running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
