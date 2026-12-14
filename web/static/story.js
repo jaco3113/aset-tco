@@ -9,9 +9,15 @@ const eur = (v) => `${nf(0).format(v)} €`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CT = P5Theme.text, GRID = P5Theme.grid, T = P5Theme.thermal, E = P5Theme.electric, Y = P5Theme.accent;
 
+// Parametri che ogni passo usa (14/12, punto 3): ogni passo che usa parametri mostra le loro righe.
 const RELATED = {
-  thermal_line: ["thermal."], electric_line: ["electric."], incentive: ["electric.incentive"],
-  scenarios: [""], cloud: [""], you_are_here: ["common.adt_km"],
+  thermal_line: ["thermal.", "common.fuel_price", "common.r", "common.T", "common.maintenance_"],
+  electric_line: ["electric.", "common.price_", "common.eta_", "common.pv_share", "common.beta", "common.r", "common.T"],
+  breakeven: ["thermal.", "electric.", "common.fuel_price", "common.price_", "common.eta_", "common.pv_share", "common.r"],
+  you_are_here: ["common.adt_km"], incentive: ["electric.incentive"],
+  season: ["electric.fe_", "common.alpha_"], scenarios: [""], alpha: ["common.alpha_", "thermal.fe_", "electric.fe_"],
+  cloud: [""], cumulative: ["common.T", "common.r", "common.adt_km"],
+  flip: ["common.fuel_price", "electric.incentive", "electric.discount", "common.adt_km"], hypotheses: [""],
 };
 
 let story = null, ranges = {}, chart = null, current = 0, F = null;
@@ -147,8 +153,9 @@ function paramRows(step) {
   if (!keys.length) return "";
   const fmt = (v) => nf(Math.abs(v) < 10 ? 3 : 0).format(v);
   return `<div class="param-row head"><span>Parametro</span><span>min</span><span>base</span><span>max</span></div>` +
-    keys.map((k) => { const r = ranges[k]; return `<div class="param-row"><span title="${esc(r.source)}">${esc(label(k))}${r.answered ? " (risposta)" : ""}</span>
-      <span>${fmt(r.min)}</span><span>${fmt(r.base)}</span><span>${fmt(r.max)}</span></div>`; }).join("");
+    keys.map((k) => { const r = ranges[k]; return `<div class="param-row"><span>${esc(label(k))}${r.answered ? " (risposta)" : ""}</span>
+      <span>${fmt(r.min)}</span><span>${fmt(r.base)}</span><span>${fmt(r.max)}</span></div>
+      <div class="param-src">Fonte: ${esc(r.source || "non indicata")}</div>`; }).join("");
 }
 
 // Formule in LaTeX con KaTeX locale (richiesta dell'8/12, punto 1): stesse formule del codice, con simboli e unità.
@@ -229,7 +236,8 @@ async function init() {
     $("story-error").innerHTML = 'Per vedere il racconto con i tuoi numeri fai prima l\'<a href="/intervista">intervista con Volta</a>.';
     return;
   }
-  $("expert").checked = saved.know === "molto" || saved.formulas === true;
+  // Stessa scelta della prima domanda dell'intervista («Vuoi vedere formule e fonti?»), e cambiarla qui la aggiorna là.
+  $("expert").checked = saved.formulas === true;
   const res = await fetch("/api/interview", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ thermal_id: saved.thermal, electric_id: saved.electric, answers: saved.answers || {}, bet: saved.bet || {},
                            current_stage: 7, story: true }) });
@@ -240,7 +248,15 @@ async function init() {
   $("story-lead").textContent = `${data.names.thermal} contro ${data.names.electric}, con le tue risposte. Scorri: a sinistra il ragionamento, a destra il grafico.`;
   $("story-demo").hidden = !(data.is_demo_catalog || data.example);
   $("story-demo").textContent = "Alcuni valori sono provvisori, in attesa del dato reale: i passi che li usano sono segnati «provvisorio».";
-  $("expert").addEventListener("change", renderSteps);
+  $("expert").addEventListener("change", () => {
+    try {
+      const cur = JSON.parse(sessionStorage.getItem("p5_interview") || "{}");
+      cur.formulas = $("expert").checked;
+      cur.level = cur.formulas ? 3 : (cur.know === "molto" ? 2 : 1);
+      sessionStorage.setItem("p5_interview", JSON.stringify(cur));
+    } catch (_) { /* senza memoria di sessione la scelta vale solo in questa pagina */ }
+    renderSteps();
+  });
   renderSteps();
   show(0);
 }

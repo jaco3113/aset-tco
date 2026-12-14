@@ -90,7 +90,7 @@ async function evaluate() {
     S.result = r;
     S.progressMax = Math.max(S.progressMax, r.progress.index === 7 && STAGE_OF[S.step] < 6 ? S.progressMax : r.progress.index);
     $("error").hidden = true;
-    renderSummary(); renderChart(); renderStages(); renderBest(); renderHabits(); renderImpact();
+    renderSummary(); renderChart(); renderStages(); renderBest(); renderHabits(); renderImpact(); renderFormulas();
     if (S.step === "km" && S.kmMode === "guided") $("bubble").innerHTML = BUBBLE.km();
     return r;
   } catch (err) {
@@ -396,7 +396,11 @@ function renderQuestion() {
       ${choices("know", [["poco", "Poco"], ["abbastanza", "Abbastanza"], ["molto", "Molto"]], S.know, false)}
       <h2>Vuoi vedere formule e fonti?</h2>
       ${choices("formulas", [[false, "No, solo il verdetto"], [true, "Sì"]], S.formulas, false)}`;
-    bindChoices((name, v) => { if (name === "ev_wins") S.bet.ev_wins = v; else { S[name] = v; S.level = initialLevel(); } renderChart(); save(); });
+    bindChoices((name, v) => {
+      if (name === "ev_wins") S.bet.ev_wins = v;
+      else { S[name] = v; S.level = initialLevel(); renderLevel(); renderFormulas(); if (S.result) evaluate(); }
+      renderChart(); save();
+    });
     const r = $("bet-km");
     r.addEventListener("input", () => { S.bet.km = Number(r.value); $("bet-km-out").textContent = `${km(S.bet.km)} km/anno`; renderChart(); save(); });
   } else if (S.step === "auto") {
@@ -498,6 +502,7 @@ function renderQuestion() {
   } else if (S.step === "final") {
     renderFinal(q);
   }
+  renderFormulas();
 }
 
 function renderAdaptive(q) {
@@ -726,6 +731,55 @@ function keyLabel(k) {
   return [`${l} ${car === "thermal" ? "termica" : "elettrica"}`, u];
 }
 const fmtVal = (v) => nf(Math.abs(v) < 1 ? 3 : Math.abs(v) < 100 ? 2 : 0).format(v);
+
+// ── Formule e fonti sotto la domanda (14/12, punto 2): solo se alla prima domanda si è scelto «Sì» ──
+// Per ogni domanda: le formule che la risposta tocca e i parametri che usa, con min/base/max e fonte da parameters.yaml.
+const Q_INFO = {
+  auto: { formulas: ["purchase", "price_eff"], keys: ["thermal.list_price", "thermal.discount", "electric.list_price", "electric.discount", "electric.incentive"] },
+  km: { formulas: ["tco", "breakeven"], keys: ["common.adt_km"] },
+  roads: { formulas: ["variable_thermal", "variable_electric"], keys: ["common.alpha_", "thermal.fe_", "electric.fe_"] },
+  parking: { formulas: ["variable_electric"], keys: ["common.eta_", "common.price_", "common.pv_share", "common.beta", "electric.wallbox_cost"] },
+  place: { formulas: [], keys: [] },
+  years: { formulas: ["annuity", "fixed"], keys: ["common.T", "common.r", "thermal.residual_value", "electric.residual_value"] },
+  details: { formulas: ["fixed", "tco"], keys: [] },
+};
+let FORMULAS = null;
+async function loadFormulas() {
+  if (FORMULAS) return FORMULAS;
+  try { FORMULAS = await (await fetch("/api/interview/formulas")).json(); } catch (_) { FORMULAS = null; }
+  return FORMULAS;
+}
+function tex(src) {
+  if (typeof katex === "undefined") return `<code>${esc(src)}</code>`;
+  return katex.renderToString(src, { displayMode: true, throwOnError: false, output: "htmlAndMathml" });
+}
+function renderFormulas() {
+  const box = $("q-formulas");
+  if (S.formulas !== true || ["verdict", "final"].includes(S.step)) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  if (S.step === "bet") {
+    box.innerHTML = "<p class=\"help\">Sotto ogni domanda vedrai le formule che usa e i parametri, con minimo, base, massimo e fonte.</p>";
+    return;
+  }
+  const info = Q_INFO[S.step] || { formulas: [], keys: [] };
+  const keys = S.step === "details" && S.currentAdaptive ? [S.currentAdaptive] : info.keys;
+  if (!FORMULAS) { loadFormulas().then((f) => { if (f) renderFormulas(); }); }
+  const fs = FORMULAS ? info.formulas.filter((id) => FORMULAS.formulas[id]).map((id) => {
+    const f = FORMULAS.formulas[id];
+    return `<figure class="formula"><figcaption>${esc(f.title)}</figcaption><div class="formula-tex">${tex(f.latex)}</div></figure>`;
+  }).join("") : "";
+  const params = (S.result && S.result.parameters) || [];
+  const rows = params.filter((p) => keys.some((k) => p.key === k || p.key.startsWith(k)));
+  const table = !S.result ? "<p class=\"help\">Scegli le auto per vedere i valori dei parametri.</p>"
+    : rows.length ? `<table class="param-table"><thead><tr><th>Parametro</th><th>min</th><th>base</th><th>max</th><th>Fonte</th></tr></thead><tbody>${rows.map((p) => {
+      const [l, u] = keyLabel(p.key);
+      const v = (x) => (x == null ? "—" : fmtVal(x));
+      return `<tr><td>${esc(l)}${u ? ` <small>(${esc(u)})</small>` : ""}${p.answered ? ' <span class="tag-ans">risposta</span>' : ""}</td>
+        <td class="num">${v(p.min)}</td><td class="num">${v(p.base ?? p.value)}</td><td class="num">${v(p.max)}</td><td class="src">${esc(p.source || "")}</td></tr>`;
+    }).join("")}</tbody></table>`
+    : keys.length ? "" : "<p class=\"help\">Questa risposta non entra nel calcolo.</p>";
+  box.innerHTML = `<p class="sum-label">Formule e fonti</p>${fs}${table}`;
+}
 
 function renderLevel() {
   const r = S.result, lv = S.level || 1;

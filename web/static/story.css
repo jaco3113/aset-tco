@@ -41,3 +41,5 @@
 .symbols td { padding: 5px 6px; vertical-align: top; border-bottom: 1px solid rgba(34, 50, 77, .6); color: var(--text); }
 .symbols td.unit { white-space: nowrap; color: var(--green-3); }
 .formula, .formula details, .symbols { font-family: var(--font-body); }
+
+.story-step .param-src { font-size: 12.5px; color: var(--muted); margin: -2px 0 6px; }

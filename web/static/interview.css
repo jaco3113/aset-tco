@@ -270,3 +270,11 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 .contrib-q p, .contrib-q label { margin: 0 0 6px; display: block; }
 .contrib-consent { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
 .contrib-consent input { margin-top: 4px; }
+
+/* Formule e fonti sotto la domanda (14/12, punto 2) */
+.q-formulas { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm, 10px); background: rgba(255,255,255,.03); }
+.q-formulas .formula { margin: 8px 0 12px; }
+.q-formulas .formula figcaption { color: var(--muted); font-size: 13px; }
+.q-formulas .formula-tex { overflow-x: auto; overflow-y: hidden; }
+.q-formulas .param-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 600px) { .q-formulas .param-table { font-size: 14px; } .q-formulas .param-table .src { max-width: none; } }
