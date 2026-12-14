@@ -1,0 +1,38 @@
+# Selezione PROPOSTA delle auto del catalogo (14/12/2026), da approvare dal gruppo.
+# 4 segmenti × 6 auto: 2 elettriche, 2 termiche, 2 ibride (mild o full), niente plug-in, niente usato.
+# Criterio: modelli diffusi in Italia con dati nel registro RDW; per ogni voce scripts/import_catalogo.py prende
+# la versione omologata più immatricolata in RDW con quell'alimentazione. Nessuna fonte aperta dà le vendite
+# italiane: la lista è una proposta dell'agente, non una classifica di vendite.
+# Campi: marca e ricerca come le scrive RDW; nomi = nomi commerciali RDW accettati; ibrida = mild o full
+# (RDW non le distingue: classificazione dell'agente, da verificare sulla scheda del costruttore).
+# BMW Serie 3 tolta: in RDW nessuna versione risulta ibrida (14/12).
+
+vehicles:
+  # Segmento A
+  - {brand: FIAT, search: "500", names: ["500"], segment: A, body_type: berlina, powertrain: bev}
+  - {brand: DACIA, search: SPRING, names: [SPRING], segment: A, body_type: berlina, powertrain: bev}
+  - {brand: KIA, search: PICANTO, names: [PICANTO], segment: A, body_type: berlina, powertrain: ice_petrol}
+  - {brand: HYUNDAI, search: I10, names: [I10], segment: A, body_type: berlina, powertrain: ice_petrol}
+  - {brand: FIAT, search: PANDA, names: [PANDA], segment: A, body_type: berlina, powertrain: ice_hybrid_mild}
+  - {brand: TOYOTA, search: AYGO, names: [AYGO X], segment: A, body_type: suv, powertrain: ice_hybrid_full}
+  # Segmento B
+  - {brand: RENAULT, search: "5 E-TECH", names: [5 E-TECH ELECTRIC], segment: B, body_type: berlina, powertrain: bev}
+  - {brand: PEUGEOT, search: "208", names: ["208"], segment: B, body_type: berlina, powertrain: bev}
+  - {brand: DACIA, search: SANDERO, names: [SANDERO], segment: B, body_type: berlina, powertrain: ice_petrol}
+  - {brand: VOLKSWAGEN, search: POLO, names: [POLO], segment: B, body_type: berlina, powertrain: ice_petrol}
+  - {brand: TOYOTA, search: YARIS, names: [YARIS], segment: B, body_type: berlina, powertrain: ice_hybrid_full}
+  - {brand: RENAULT, search: CLIO, names: [CLIO, CLIO E-TECH HYBRID, "CLIO (E-TECH HYBRID)"], segment: B, body_type: berlina, powertrain: ice_hybrid_full}
+  # Segmento C
+  - {brand: VOLKSWAGEN, search: ID.3, names: [ID.3, ID.3 PURE 125 KW, ID.3 PRO 107 KW, ID.3 PRO 150 KW, ID.3 PRO S 150 KW, ID.3 PRO S 170 KW, ID.3 NEO 125KW, ID.3 NEO 140KW, ID.3 NEO 170KW], segment: C, body_type: berlina, powertrain: bev}
+  - {brand: MG, search: MG4, names: [MG4, MG4 ELECTRIC], segment: C, body_type: berlina, powertrain: bev}
+  - {brand: VOLKSWAGEN, search: GOLF, names: [GOLF], segment: C, body_type: berlina, powertrain: ice_petrol}
+  - {brand: PEUGEOT, search: "308", names: ["308"], segment: C, body_type: berlina, powertrain: ice_petrol}
+  - {brand: TOYOTA, search: COROLLA, names: [COROLLA], segment: C, body_type: berlina, powertrain: ice_hybrid_full}
+  - {brand: KIA, search: NIRO, names: [NIRO], segment: C, body_type: suv, powertrain: ice_hybrid_full}
+  # Segmento D
+  - {brand: TESLA, search: MODEL 3, names: [MODEL 3], segment: D, body_type: berlina, powertrain: bev}
+  - {brand: VOLKSWAGEN, search: ID.7, names: [ID.7, ID.7 PURE, ID.7 PRO, ID.7 PRO 210KW, ID.7 PRO S], segment: D, body_type: berlina, powertrain: bev}
+  - {brand: SKODA, search: SUPERB, names: [SUPERB], segment: D, body_type: berlina, powertrain: ice_petrol}
+  - {brand: VOLKSWAGEN, search: PASSAT, names: [PASSAT], segment: D, body_type: berlina, powertrain: ice_diesel}
+  - {brand: TOYOTA, search: CAMRY, names: [CAMRY], segment: D, body_type: berlina, powertrain: ice_hybrid_full}
+  - {brand: TOYOTA, search: RAV4, names: [RAV4], segment: D, body_type: suv, powertrain: ice_hybrid_full}

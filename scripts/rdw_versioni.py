@@ -13,6 +13,8 @@ import csv
 import datetime as dt
 import json
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -27,10 +29,16 @@ BASE = "https://opendata.rdw.nl/resource"
 VEHICLES, FUELS = "m9d7-ebf2", "8ys7-d773"
 
 
-def _get(dataset: str, params: dict) -> list:
+def _get(dataset: str, params: dict, tries: int = 4) -> list:
     url = f"{BASE}/{dataset}.json?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(url, timeout=120) as r:
-        return json.load(r)
+    for attempt in range(tries):           # collegamenti interrotti a metà: si ritenta con attesa crescente
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                return json.load(r)
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt == tries - 1:
+                raise
+            time.sleep(2 ** attempt * 3)
 
 
 def _quote(s: str) -> str:

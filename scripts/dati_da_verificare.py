@@ -84,6 +84,23 @@ def catalog_section():
     return lines + [""]
 
 
+def proposals_section():
+    """Prompt del 14/12: campi null delle proposte di catalogo (data/catalog_proposte.yaml), da completare."""
+    import yaml
+    from p5.catalog import _validate
+    path = ROOT / "data" / "catalog_proposte.yaml"
+    if not path.exists():
+        return []
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))["vehicles"]
+    lines = ["## Proposte di catalogo (da approvare)", "",
+             "Da `data/catalog_proposte.yaml` (RDW Open Data). Prezzo, batteria e consumi per strada non vengono da RDW.", "",
+             "| Auto | Segmento | Alimentazione | Da verificare |", "|---|---|---|---|"]
+    for i, e in enumerate(entries):
+        missing = _validate(e, i).missing
+        lines.append(f"| `{e['id']}` | {e['segment']} | {e['powertrain']} | {', '.join(missing)} |")
+    return lines + [""]
+
+
 def fmt(v):
     if v is None:
         return "—"
@@ -113,6 +130,7 @@ def render():
                      f"| {s.kind or '—'} | {src} |")
     lines += ["", f"Totale: {len(table)} parametri.", ""]
     lines += catalog_section()
+    lines += proposals_section()
     return "\n".join(lines)
 
 

@@ -148,3 +148,18 @@ def to_catalog_rows(versions: Iterable[Mapping], date: str) -> list[dict]:
             "notes": "; ".join(notes),
         })
     return rows
+
+
+HYBRIDS = ("ice_hybrid_mild", "ice_hybrid_full")
+
+
+def pick_version(versions: Iterable[Mapping], names: Iterable[str], powertrain: str) -> Optional[Mapping]:
+    """La versione più immatricolata di un modello con l'alimentazione voluta; None se non c'è.
+
+    RDW non distingue ibride mild e full (entrambe NOVC-HEV): per un'ibrida voluta si accetta l'ibrida RDW e la
+    classificazione mild/full resta quella della selezione, da verificare.
+    """
+    wanted = {n.upper() for n in names}
+    rdw_pt = "ice_hybrid_full" if powertrain in HYBRIDS else powertrain
+    ok = [v for v in versions if v["powertrain"] == rdw_pt and model_name(v["brand"], v["model"]).upper() in wanted]
+    return max(ok, key=lambda v: (v["plates"], str(v["variant"]), str(v["version"]))) if ok else None

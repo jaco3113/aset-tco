@@ -67,3 +67,13 @@ def test_rows_are_valid_catalog_csv():
 def test_model_name_without_brand():
     assert model_name("FIAT", "FIAT 500") == "500" and model_name("FIAT", "PANDA") == "PANDA"
     assert model_name("KIA", "KIARA") == "KIARA"                # solo la marca come parola intera
+
+
+def test_pick_version():
+    from p5.rdw import pick_version
+    vs = group_versions(V, F)
+    assert pick_version(vs, ["CITY"], "ice_petrol")["plates"] == 4        # la più immatricolata
+    assert pick_version(vs, ["city e"], "bev")["variant"] == "VE"         # nomi senza distinzione di maiuscole
+    assert pick_version(vs, ["CITY"], "bev") is None                      # alimentazione assente: niente ripieghi
+    hy = [dict(vs[0], powertrain="ice_hybrid_full")]                      # RDW: ibrida senza distinzione mild/full
+    assert pick_version(hy, ["CITY"], "ice_hybrid_mild") is not None
