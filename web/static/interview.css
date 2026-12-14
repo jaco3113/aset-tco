@@ -279,3 +279,15 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 .q-formulas .formula-tex { overflow-x: auto; overflow-y: hidden; }
 .q-formulas .param-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 600px) { .q-formulas .param-table { font-size: 14px; } .q-formulas .param-table .src { max-width: none; } }
+
+/* Caratteri della parte delle domande (14/12, punto 7): un'unica variabile, --q-scale, li riduce tutti insieme.
+   --q-min è il minimo: su telefono niente sotto 14 px. */
+:root { --q-scale: .83; --q-min: 13px; }
+@media (max-width: 600px) { :root { --q-min: 14px; } }
+.bubble { font-size: max(var(--q-min), calc(15.5px * var(--q-scale))); }
+.question { font-size: max(var(--q-min), calc(15px * var(--q-scale))); }
+.question h2 { font-size: max(20px, min(calc(2.6vw * var(--q-scale) + 6px), calc(32px * var(--q-scale)))); }
+.question .choice { font-size: max(var(--q-min), calc(14.5px * var(--q-scale))); }
+.question .label, .question .help, .question .note, .question small { font-size: max(var(--q-min), calc(14px * var(--q-scale))); }
+.question .slider-value { font-size: calc(22px * var(--q-scale)); }
+.q-formulas, .q-formulas .param-table, .q-formulas .formula figcaption { font-size: max(var(--q-min), calc(14px * var(--q-scale))); }
