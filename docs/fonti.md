@@ -118,3 +118,16 @@ gruppo del 15/12/2026 (11 voci); tutte e undici guardate il 15/12, più la pagin
 | Cosa aggiunge al catalogo | Le fasi WLTP delle termiche, che il modello usa già (`road_class_consumption`), e per le elettriche il rapporto tra autonomia in città e combinata, da cui stimare il consumo urbano. Distingue ibride mild e full, che RDW non distingue |
 | Limiti | Versioni del mercato britannico (guida a destra, allestimenti diversi); niente prezzi; alla presa o alla batteria non è scritto |
 | Uso nel progetto | `scripts/arricchisci_catalogo.py` copia le fasi Low, Medium, High ed Extra High (mediana delle versioni abbinate a mano) in 12 termiche su 16, solo se il combinato UK dista al più 0,6 l/100 km da quello RDW. Il combinato resta quello RDW. Mancano Golf (solo combinato nel file), 308 benzina, Superb benzina, Passat diesel, Camry e RAV4 ibride (non nel file) |
+
+## Prezzi di listino: listini ufficiali delle case (Italia)
+
+| Voce | Valore |
+|---|---|
+| Fonte | PDF dei listini pubblicati dalle case sui loro siti italiani (Volkswagen, Toyota, Kia, Hyundai, Renault, Dacia, Škoda). Nessun sito di terzi: le riviste e i siti di annunci trovati nella ricerca non sono usati |
+| Licenza | Documenti pubblici delle case, consultati per leggere un prezzo; non ridistribuiti (file in `data/raw/listini/`, fuori dalla repository, con sha256 nell'intestazione di `data/catalog_proposte.yaml`) |
+| Data | 15/12/2026; la data di validità di ogni listino è in `price.date` |
+| Convenzione | Prezzo **chiavi in mano**: IVA 22 % e messa su strada incluse, IPT esclusa, senza promozioni né incentivi. Versione in vendita più vicina a quella RDW, allestimento di base; differenze scritte in `price.caveat` |
+| Strumento | `scripts/prezzi_listino.py` (tabella `PREZZI` scritta a mano, una riga per auto con URL del PDF) |
+| Trovati | 16 auto su 24. Dai listini Volkswagen anche la batteria netta di ID.3 (52 kWh) e ID.7 (77 kWh) |
+| Mancanti | Fiat 500e (listino non trovato), Fiat Grande Panda (listino su `media.stellantis.com`, host non consentito), Peugeot e-208 e 308 (`peugeot.it` rifiuta lo scaricamento automatico, 403), MG4 e Tesla Model 3 (solo configuratore, nessun PDF), Dacia Sandero (PDF rimosso, 410), Toyota Camry (non in vendita in Italia) |
+| Avvertenze | Alcuni listini sono del 2025 (i10, Niro, VW ID.3, ID.7, Passat): sono i più recenti pubblicati. Spring, Clio e RAV4 a listino sono di un modello più nuovo della versione RDW; Corolla solo Touring Sports; Superb benzina solo mild hybrid da 118 kW |

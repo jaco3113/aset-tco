@@ -33,6 +33,19 @@
 #   [altre] data/raw/nrcan/fc2026.csv  88144b951172df0251b4049ea560ed30c765f418298ed459484f3b906f661991
 #   [altre] data/raw/nrcan/fc2025.csv  46088cd4853987ef7a684f0b0af86e93e83dfaa378607a4750958c996248639c
 # Consumi reali delle elettriche: STIMATI da scripts/stima_consumi_ev.py (metodo in docs/stima_consumi_ev.md)
+# Prezzi: listini ufficiali delle case, letti a mano da scripts/prezzi_listino.py (versione e avvertenza in price.caveat):
+#   [listini] dacia_spring.pdf  4be19f007558db078bfe183731c828edfb09569d9cb45ab27c471bce7e8b2732
+#   [listini] hyundai_i10.pdf  8537ccb20495ba27228fa9b12615b472aa516b6bb66eb75a8e660603a6ee5570
+#   [listini] kia_niro.pdf  595d0eb7562577ecc47efea6558a4c729bce200d2a8c25191bc5809bccb8bfa8
+#   [listini] kia_picanto.pdf  2dac8877f784a21ffc1b42fa11233e28f3e797e5dedfc1504de1e173da51fa34
+#   [listini] renault_5.pdf  ad33558d527d85ee594687e565d6c431f98abe450129af445fa9beae727bef09
+#   [listini] renault_clio.pdf  eadaf5cc55d7001404cebf3fd528333ce9127e818987e9c539c5e344a3d2e9ef
+#   [listini] skoda_superb.pdf  662129d246a03a1c4470f59247cbb5c1aa4264f0da99956b80cf3a9633f71942
+#   [listini] toyota_aygo_x.pdf  6c67e55331f1e147324048da549c667af038eebf80fd072076e861744d32a47f
+#   [listini] toyota_corolla_ts.pdf  edadeb40ef1391edd851a6ee5e2654055b7b37a23e75a992bb07ea847ae11786
+#   [listini] toyota_rav4.pdf  02b9bde24a82e3a1cde95e13cd7402f0c11aba98a90eba8ff6e9df2da34c457d
+#   [listini] toyota_yaris.pdf  61304462b286ad1aaa77abe6de834b155f54be0e8a7b2ff98582731e36d27585
+#   [listini] vw_gamma_MY26.pdf  6633973cd03f2e5984ce4fdaed2434ffb71df801905b3fa22c9bc9702e2776b2
 vehicles:
 - id: fiat_500_bev
   brand: Fiat
@@ -45,7 +58,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: listino ufficiale non trovato su fiat.it né su media.stellantis.com'
   power_kw: 87
   fuel_tank_l: null
   battery_usable_kwh: 37.3
@@ -93,10 +106,11 @@ vehicles:
   segment: A
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 17900
+    date: '2026-11-18'
+    source: listino ufficiale della casa, https://cdn.group.renault.com/dac/it/listini/nuova-spring.pdf (consultato 2026-12-15)
+    caveat: 'versione italiana: Expression electric 80 (60 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi; la versione RDW (48 kW) non è più a listino: prezzo della nuova Spring'
   power_kw: 48
   fuel_tank_l: null
   battery_usable_kwh: 26.8
@@ -124,7 +138,7 @@ vehicles:
     netta da OpenEV (dacia/spring/2024/spring_extreme.json, WLTP 230 km contro RDW 228 km) || consumo reale stimato (alla
     batteria, clima mite): città 132 (111–168), autostrada 153 (121–184) Wh/km; col freddo non stimato'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: stimato
   sources:
@@ -142,10 +156,12 @@ vehicles:
   segment: A
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 17800
+    date: '2026-01-02'
+    source: listino ufficiale della casa, https://www.kia.com/content/dam/kwcms/kme/it/it/assets/contents/utility/price-list/2026/listino-kia-picanto-pubblico-02_01_2026.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: 1.0 GDi Urban (50 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa), senza
+      promozioni né incentivi; RDW indica 46 kW per la stessa motorizzazione'
   power_kw: 46
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -167,7 +183,7 @@ vehicles:
     versione RDW F4P81 M53DZ1: indicare il nome commerciale italiano; valori WLTP individuali 4.8–5.1 l/100 km, qui la mediana
     || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 5.4 contro RDW 4.9 l/100 km'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -183,10 +199,12 @@ vehicles:
   segment: A
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 18500
+    date: '2025-11-01'
+    source: listino ufficiale della casa, https://dmassets.hyundai.com/is/content/hyundaiautoever/20251101_Listino_al_pubblico_Nuova_i10
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: 1.0 MPI MT Connectline (46 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi; listino più recente trovato (01/11/2025)'
   power_kw: 46
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -208,7 +226,7 @@ vehicles:
     RDW B4P11 M51A11: indicare il nome commerciale italiano; valori WLTP individuali 4.8–4.9 l/100 km, qui la mediana || fasi
     WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 5.3 contro RDW 4.8 l/100 km'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -227,7 +245,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: listino ufficiale su media.stellantis.com, host non consentito dalla rete della sessione'
   power_kw: 74
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -266,10 +284,12 @@ vehicles:
   segment: A
   body_type: suv
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 20850
+    date: '2025-10-08'
+    source: listino ufficiale della casa, https://www.toyota.it/content/dam/toyota/nmsc/italy/gamma/pdf/listino-e-specifiche/Aygo-X-Hybrid-Listino-e-Specifiche.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Aygo X Hybrid 115, allestimento Aygo X; chiavi in mano (IVA e messa su strada incluse, IPT
+      esclusa), senza promozioni né incentivi'
   power_kw: 68
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -292,7 +312,7 @@ vehicles:
     da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 3.8 contro RDW 3.8 l/100 km
     || VCA indica 59 kW, RDW 68 kW (potenze misurate in modo diverso)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -308,10 +328,12 @@ vehicles:
   segment: B
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 33190
+    date: '2026-11-05'
+    source: listino ufficiale della casa, https://cdn.group.renault.com/ren/it/listini/renault-5.pdf.asset.pdf/9578280b76.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: techno 150 cv comfort range 52 kWh (110 kW); chiavi in mano (IVA e messa su strada incluse,
+      IPT esclusa), senza promozioni né incentivi'
   power_kw: 110
   fuel_tank_l: null
   battery_usable_kwh: 50.0
@@ -340,7 +362,7 @@ vehicles:
     || consumo reale stimato (alla batteria, clima mite): città 150 (126–190), autostrada 173 (137–209) Wh/km; col freddo
     non stimato'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: stimato
   sources:
@@ -361,7 +383,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: il sito peugeot.it rifiuta lo scaricamento automatico (403)'
   power_kw: 115
   fuel_tank_l: null
   battery_usable_kwh: 50.0
@@ -411,7 +433,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: il PDF del listino Sandero risponde 410 (rimosso)'
   power_kw: 67
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -449,10 +471,12 @@ vehicles:
   segment: B
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 24600
+    date: '2025-11-07'
+    source: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: 1.0 TSI Life (70 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa), senza promozioni
+      né incentivi; il listino dice «disponibile solo da stock»'
   power_kw: 70
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -474,7 +498,7 @@ vehicles:
     indicare il nome commerciale italiano; valori WLTP individuali 5.2–5.3 l/100 km, qui la mediana || fasi WLTP dal file
     UK VCA, mediana delle versioni abbinate; combinato UK 5.1 contro RDW 5.2 l/100 km'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -490,10 +514,12 @@ vehicles:
   segment: B
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 24750
+    date: '2026-01-15'
+    source: listino ufficiale della casa, https://www.toyota.it/content/dam/toyota/nmsc/italy/gamma/pdf/listino-e-specifiche/Yaris-Listino-e-Specifiche.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Yaris Hybrid 115, allestimento Yaris; chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi'
   power_kw: 68
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -515,7 +541,7 @@ vehicles:
     il nome commerciale italiano; valori WLTP individuali 3.8–3.9 l/100 km, qui la mediana; ibrida full: classificazione dell''agente,
     da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 4.3 contro RDW 3.8 l/100 km'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -531,10 +557,11 @@ vehicles:
   segment: B
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 24900
+    date: '2026-12-14'
+    source: listino ufficiale della casa, https://cdn.group.renault.com/ren/it/listini/nuova-clio.pdf (consultato 2026-12-15)
+    caveat: 'versione italiana: evolution full hybrid E-Tech 160 MY26; chiavi in mano (IVA e messa su strada incluse, IPT
+      esclusa), senza promozioni né incentivi; la versione RDW (E-Tech 145, 69 kW) è del modello precedente'
   power_kw: 69
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -557,7 +584,7 @@ vehicles:
     individuali 4.2–4.4 l/100 km, qui la mediana; ibrida full: classificazione dell''agente, da verificare || fasi WLTP dal
     file UK VCA, mediana delle versioni abbinate; combinato UK 4.3 contro RDW 4.3 l/100 km'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -573,13 +600,15 @@ vehicles:
   segment: C
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 36490
+    date: '2025-08-01'
+    source: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: ID.3 Pure 52 kWh netti (125 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi'
   power_kw: 125
   fuel_tank_l: null
-  battery_usable_kwh: null
+  battery_usable_kwh: 52
   battery_chemistry: null
   mass_kg: 1787
   cd: null
@@ -601,11 +630,10 @@ vehicles:
   notes: 'RDW: 464 auto immatricolate, omologazione e1*2007/46*2033*18, e1*2007/46*2033*19, e1*2007/46*2033*20, e1*2007/46*2033*21,
     e1*2007/46*2033*22; versione RDW ACEDCAL1EX2 BPE1MH00200A: indicare il nome commerciale italiano; valori WLTP individuali
     152–158 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
-    || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_3/2025/id_3.json, 428 km WLTP) è lontana
-    dai 384 km RDW: batteria diversa, non usata) || consumo reale stimato (alla batteria, clima mite): città 153 (128–194),
-    autostrada 177 (140–214) Wh/km; col freddo non stimato'
+    || consumo reale stimato (alla batteria, clima mite): città 153 (128–194), autostrada 177 (140–214) Wh/km; col freddo
+    non stimato || batteria netta 52 kWh dal listino ufficiale (ID.3 Pure 52 kWh netti (125 kW))'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: stimato
   sources:
@@ -613,6 +641,8 @@ vehicles:
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
     con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
+  - 'batteria: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+    (2026-12-15)'
   data_quality: dichiarato
 - id: mg_mg4_bev
   brand: Mg
@@ -625,7 +655,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: MG Italia non pubblica un listino PDF: prezzi solo nel configuratore'
   power_kw: 125
   fuel_tank_l: null
   battery_usable_kwh: 49
@@ -671,10 +701,12 @@ vehicles:
   segment: C
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 31350
+    date: '2025-12-11'
+    source: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: 1.5 TSI ACT Life (85 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa), senza
+      promozioni né incentivi'
   power_kw: 85
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -697,7 +729,7 @@ vehicles:
     valori WLTP individuali 5.4–5.6 l/100 km, qui la mediana || fasi WLTP non trovate nelle fonti aperte (nessuna versione
     con le fasi WLTP nel file VCA)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -715,7 +747,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: il sito peugeot.it rifiuta lo scaricamento automatico (403)'
   power_kw: 96
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -752,10 +784,12 @@ vehicles:
   segment: C
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 35700
+    date: '2026-10-01'
+    source: listino ufficiale della casa, https://www.toyota.it/content/dam/toyota/nmsc/italy/gamma/pdf/listino-e-specifiche/Corolla-TS-Listino-e-Specifiche.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Corolla Touring Sports 1.8 Hybrid 140 Icon; chiavi in mano (IVA e messa su strada incluse,
+      IPT esclusa), senza promozioni né incentivi; in Italia la Corolla è a listino solo station wagon (Touring Sports)'
   power_kw: 72
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -779,7 +813,7 @@ vehicles:
     riferimento NRCan 2026 Toyota Corolla Hybrid: città 4.4, autostrada 5.1 l/100 km (ciclo canadese a 5 prove, non WLTP:
     non usato nel calcolo) || VCA indica la potenza di sistema (103 kW), RDW quella del motore termico (72 kW)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -796,10 +830,12 @@ vehicles:
   segment: C
   body_type: suv
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 32750
+    date: '2025-01-02'
+    source: listino ufficiale della casa, https://www.kia.com/content/dam/kwcms/kme/it/it/assets/contents/utility/price-list/2025/06/listino-kia-niro-pubblico_02_01_2025.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Hybrid 1.6 GDi HEV DCT6 Business; chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi; listino più recente trovato sul sito Kia (02/01/2025)'
   power_kw: 68
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -823,7 +859,7 @@ vehicles:
     delle versioni abbinate; combinato UK 4.6 contro RDW 4.4 l/100 km || riferimento NRCan 2026 Kia Niro: città 4.5, autostrada
     5.2 l/100 km (ciclo canadese a 5 prove, non WLTP: non usato nel calcolo) || VCA indica 95–101 kW di sistema, RDW 68 kW'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -843,7 +879,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: Tesla non pubblica un listino PDF: prezzi solo nel configuratore'
   power_kw: 208
   fuel_tank_l: null
   battery_usable_kwh: 57
@@ -891,13 +927,15 @@ vehicles:
   segment: D
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 60800
+    date: '2025-07-10'
+    source: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: ID.7 Pro 77 kWh netti (210 kW); chiavi in mano (IVA e messa su strada incluse, IPT esclusa),
+      senza promozioni né incentivi'
   power_kw: 210
   fuel_tank_l: null
-  battery_usable_kwh: null
+  battery_usable_kwh: 77
   battery_chemistry: null
   mass_kg: 2180
   cd: null
@@ -919,11 +957,10 @@ vehicles:
   notes: 'RDW: 81 auto immatricolate, omologazione e1*2018/858*00306*04, e1*2018/858*00306*05, e1*2018/858*00306*06, e1*2018/858*00306*07,
     e1*2018/858*00306*08; versione RDW ABEDFAD7PX2 PPE1MP001NA: indicare il nome commerciale italiano; valori WLTP individuali
     140–150 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
-    || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_7/2025/id_7.json, 700 km WLTP) è lontana
-    dai 607 km RDW: batteria diversa, non usata) || consumo reale stimato (alla batteria, clima mite): città 143 (120–181),
-    autostrada 165 (131–200) Wh/km; col freddo non stimato'
+    || consumo reale stimato (alla batteria, clima mite): città 143 (120–181), autostrada 165 (131–200) Wh/km; col freddo
+    non stimato || batteria netta 77 kWh dal listino ufficiale (ID.7 Pro 77 kWh netti (210 kW))'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: stimato
   sources:
@@ -931,6 +968,8 @@ vehicles:
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
     con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
+  - 'batteria: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+    (2026-12-15)'
   data_quality: dichiarato
 - id: skoda_superb_ice_petrol
   brand: Skoda
@@ -940,10 +979,13 @@ vehicles:
   segment: D
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 45850
+    date: '2026-11-03'
+    source: listino ufficiale della casa, https://www.skoda-auto.it/_doc/2e63d5c0-4001-4cc9-b54a-a1d3a793f451 (consultato
+      2026-12-15)
+    caveat: 'versione italiana: Superb Wagon 1.5 TSI Hybrid Selection DSG (118 kW, mild hybrid); chiavi in mano (IVA e messa
+      su strada incluse, IPT esclusa), senza promozioni né incentivi; nessuna Superb benzina da 110 kW a listino: versione
+      benzina più economica'
   power_kw: 110
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -965,7 +1007,7 @@ vehicles:
     ACDPCAX01 NFD7FD7CW0024BISTN1A1A: indicare il nome commerciale italiano; valori WLTP individuali 6.4–6.6 l/100 km, qui
     la mediana || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel file VCA)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -980,10 +1022,12 @@ vehicles:
   segment: D
   body_type: berlina
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 50800
+    date: '2025-07-01'
+    source: listino ufficiale della casa, https://www.volkswagen.it/idhub/content/dam/onehub_pkw/importers/it/download/listini/Listino-prezzi-Gamma-Volkswagen_MY26.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Nuova Passat 2.0 TDI SCR Business DSG (110 kW); chiavi in mano (IVA e messa su strada incluse,
+      IPT esclusa), senza promozioni né incentivi'
   power_kw: 110
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -1005,7 +1049,7 @@ vehicles:
     indicare il nome commerciale italiano || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel
     file VCA)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:
@@ -1023,7 +1067,7 @@ vehicles:
     list_eur: null
     date: null
     source: null
-    caveat: null
+    caveat: 'prezzo mancante: la Camry non è nel listino di Toyota Italia (non in vendita in Italia)'
   power_kw: 131
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -1062,10 +1106,12 @@ vehicles:
   segment: D
   body_type: suv
   price:
-    list_eur: null
-    date: null
-    source: null
-    caveat: null
+    list_eur: 45700
+    date: '2026-10-01'
+    source: listino ufficiale della casa, https://www.toyota.it/content/dam/toyota/nmsc/italy/gamma/pdf/listino-e-specifiche/Nuovo-RAV4-Listino-e-Specifiche.pdf
+      (consultato 2026-12-15)
+    caveat: 'versione italiana: Nuovo RAV4 Hybrid FWD, allestimento RAV4; chiavi in mano (IVA e messa su strada incluse, IPT
+      esclusa), senza promozioni né incentivi; nuova generazione; la versione RDW (131 kW) è della generazione precedente'
   power_kw: 131
   fuel_tank_l: null
   battery_usable_kwh: null
@@ -1088,7 +1134,7 @@ vehicles:
     fonti aperte (nessuna versione con le fasi WLTP nel file VCA) || riferimento NRCan 2026 Toyota RAV4 AWD LE: città 5.1,
     autostrada 6.0 l/100 km (ciclo canadese a 5 prove, non WLTP: non usato nel calcolo)'
   kinds:
-    price: null
+    price: dichiarato
     tech: dichiarato
     consumption: dichiarato
   sources:

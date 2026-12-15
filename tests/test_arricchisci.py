@@ -114,3 +114,29 @@ def test_spread_e_estimate():
     assert abs(e["base"] - 150 * 1.2 * 1.0 * 0.9) < 1e-9
     assert e["min"] < e["base"] < e["max"]
     assert estimate(100, one, one, one) == {"min": 100, "base": 100, "max": 100}
+
+
+# ---- prezzi di listino (numeri inventati per il test, dichiarati tali)
+from prezzi_listino import apply, price_block  # noqa: E402
+
+ROW = (20000, "2026-01-01", "x.pdf", "https://esempio.invalid/listino.pdf", "Prova 1.0 (50 kW)", "versione diversa", 40)
+
+
+def test_price_block():
+    p = price_block(ROW)
+    assert p["list_eur"] == 20000 and p["date"] == "2026-01-01"
+    assert "esempio.invalid" in p["source"] and "Prova 1.0" in p["caveat"] and "versione diversa" in p["caveat"]
+    assert "IPT esclusa" in p["caveat"]
+
+
+def test_apply_prezzo_batteria_e_mancante():
+    e = {"id": "a", "kinds": {"price": None}, "sources": [], "battery_usable_kwh": None,
+         "notes": "x || batteria non trovata nelle fonti aperte (y)"}
+    apply(e, {"a": ROW}, {})
+    assert e["price"]["list_eur"] == 20000 and e["kinds"]["price"] == "dichiarato"
+    assert e["battery_usable_kwh"] == 40 and "batteria non trovata" not in e["notes"]
+    apply(e, {"a": ROW}, {})                                      # idempotente
+    assert e["notes"].count("batteria netta 40") == 1 and len(e["sources"]) == 1
+    m = {"id": "b", "kinds": {"price": "dichiarato"}, "sources": []}
+    apply(m, {}, {"b": "nessun listino"})
+    assert m["price"]["list_eur"] is None and m["kinds"]["price"] is None and "nessun listino" in m["price"]["caveat"]
