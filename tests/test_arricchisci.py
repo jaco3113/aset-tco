@@ -81,3 +81,36 @@ def test_nrcan():
     note = nrcan_note(got)
     assert "2026" in note and "città 5.8" in note and "non usato nel calcolo" in note
     assert nrcan_note([]) is None
+
+
+# ---- stima dei consumi reali delle elettriche (numeri inventati per il test, dichiarati tali)
+from stima_consumi_ev import estimate, match_pairs, spread  # noqa: E402
+
+
+def test_match_pairs_e_rapporti():
+    vca = [{"Manufacturer": "PROVA AUTO", "Model": "Volt MY25", "Engine Power (Kw)": "100", "wh/km": "150"},
+           {"Manufacturer": "PROVA AUTO", "Model": "Volt MY25", "Engine Power (Kw)": "200", "wh/km": "999"}]
+    ca = [{"Model year": "2025", "Make": "Prova", "Model": "Volt Long Range", "Motor (kW)": "102",
+           "City (kWh/100 km)": "16.0", "Highway (kWh/100 km)": "20.0", "Combined (kWh/100 km)": "18.0"},
+          {"Model year": "2024", "Make": "Prova", "Model": "Volt Long Range", "Motor (kW)": "102",
+           "City (kWh/100 km)": "1", "Highway (kWh/100 km)": "1", "Combined (kWh/100 km)": "1"},
+          {"Model year": "2020", "Make": "Prova", "Model": "Volt Old", "Motor (kW)": "100",
+           "City (kWh/100 km)": "1", "Highway (kWh/100 km)": "1", "Combined (kWh/100 km)": "1"}]
+    (p,) = match_pairs(vca, ca, 2024, 5)
+    assert p["year"] == 2025 and p["wltp_wh_km"] == 150          # solo la riga VCA da 100 kW, solo l'anno più recente
+    assert abs(p["k"] - 1.2) < 1e-9 and abs(p["r_city"] - 16 / 18) < 1e-9 and abs(p["r_hwy"] - 20 / 18) < 1e-9
+
+
+def test_spread_e_estimate():
+    s = spread([float(x) for x in range(1, 12)])                 # 1..11
+    assert s["base"] == 6 and s["min"] == 2 and s["max"] == 10
+    try:
+        spread([1.0, 2.0])
+        assert False
+    except ValueError:
+        pass
+    one = {"min": 1.0, "base": 1.0, "max": 1.0}
+    e = estimate(150, {"min": 1.1, "base": 1.2, "max": 1.3}, {"min": 0.9, "base": 1.0, "max": 1.1}, {"min": 0.8, "base": 0.9, "max": 1.0})
+    assert abs(e["base"] - 150 * 1.2 * 1.0 * 0.9) < 1e-9
+    assert e["min"] < e["base"] < e["max"]
+    assert estimate(100, one, one, one) == {"min": 100, "base": 100, "max": 100}

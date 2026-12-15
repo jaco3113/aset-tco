@@ -32,6 +32,7 @@
 #   [altre] data/raw/nrcan/bev.csv  d37f52ee8049e93b37f66ac233b037e6abe0218ef3635ef6cbddf8fb8c675f51
 #   [altre] data/raw/nrcan/fc2026.csv  88144b951172df0251b4049ea560ed30c765f418298ed459484f3b906f661991
 #   [altre] data/raw/nrcan/fc2025.csv  46088cd4853987ef7a684f0b0af86e93e83dfaa378607a4750958c996248639c
+# Consumi reali delle elettriche: STIMATI da scripts/stima_consumi_ev.py (metodo in docs/stima_consumi_ev.md)
 vehicles:
 - id: fiat_500_bev
   brand: Fiat
@@ -56,8 +57,8 @@ vehicles:
     combined_wh_km: 138
     range_km: 326
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 137
+    highway_mild: 158
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -70,16 +71,19 @@ vehicles:
     commerciale italiano; valori WLTP individuali 136–145 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite
     di ricarica); il modello usa kWh alla batteria || batteria netta da OpenEV (fiat/500e/2025/500e.json, WLTP 320 km contro
     RDW 326 km) || riferimento NRCan 2026 FIAT 500e: città 17.4, autostrada 20.9 kWh/100 km alla presa (ciclo canadese a 5
-    prove, non WLTP: non usato nel calcolo)'
+    prove, non WLTP: non usato nel calcolo) || consumo reale stimato (alla batteria, clima mite): città 137 (115–174), autostrada
+    158 (126–191) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: dacia_spring_bev
   brand: Dacia
@@ -104,8 +108,8 @@ vehicles:
     combined_wh_km: 133
     range_km: 228
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 132
+    highway_mild: 153
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -117,15 +121,18 @@ vehicles:
   notes: 'RDW: 731 auto immatricolate, omologazione e9*2018/858*11001*11, e9*2018/858*11001*12, e9*2018/858*11001*13, e9*2018/858*11001*14,
     e9*2018/858*11001*15; versione RDW BV2 M20EB02100B0: indicare il nome commerciale italiano; valori WLTP individuali 131–133
     Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria || batteria
-    netta da OpenEV (dacia/spring/2024/spring_extreme.json, WLTP 230 km contro RDW 228 km)'
+    netta da OpenEV (dacia/spring/2024/spring_extreme.json, WLTP 230 km contro RDW 228 km) || consumo reale stimato (alla
+    batteria, clima mite): città 132 (111–168), autostrada 153 (121–184) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: kia_picanto_ice_petrol
   brand: Kia
@@ -316,8 +323,8 @@ vehicles:
     combined_wh_km: 151
     range_km: 409
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 150
+    highway_mild: 173
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -329,15 +336,19 @@ vehicles:
   notes: 'RDW: 484 auto immatricolate, omologazione e2*2018/858*00093*00, e2*2018/858*00093*01, e2*2018/858*00093*02, e2*2018/858*00093*03,
     e2*2018/858*00093*04, e2*2018/858*00093*05; versione RDW RBE A1BEA1A50000: indicare il nome commerciale italiano; valori
     WLTP individuali 150–155 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa
-    kWh alla batteria || batteria netta da OpenEV (renault/5_e_tech/2025/5_e_tech_110kw.json, WLTP 400 km contro RDW 409 km)'
+    kWh alla batteria || batteria netta da OpenEV (renault/5_e_tech/2025/5_e_tech_110kw.json, WLTP 400 km contro RDW 409 km)
+    || consumo reale stimato (alla batteria, clima mite): città 150 (126–190), autostrada 173 (137–209) Wh/km; col freddo
+    non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: peugeot_208_bev
   brand: Peugeot
@@ -362,8 +373,8 @@ vehicles:
     combined_wh_km: 141
     range_km: 423
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 140
+    highway_mild: 162
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -376,15 +387,18 @@ vehicles:
     e2*2007/46*0639*32, e2*2007/46*0639*33, e2*2007/46*0639*36, e2*2007/46*0639*37, e2*2007/46*0639*39, e2*2007/46*0639*40,
     e2*2007/46*0639*41, e2*2007/46*0639*42; versione RDW H ZKWZ-K0V000: indicare il nome commerciale italiano; valori WLTP
     individuali 140–145 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh
-    alla batteria || batteria netta da OpenEV (peugeot/e_208/2025/e_208.json, WLTP 410 km contro RDW 423 km)'
+    alla batteria || batteria netta da OpenEV (peugeot/e_208/2025/e_208.json, WLTP 410 km contro RDW 423 km) || consumo reale
+    stimato (alla batteria, clima mite): città 140 (118–178), autostrada 162 (128–195) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: dacia_sandero_ice_petrol
   brand: Dacia
@@ -574,8 +588,8 @@ vehicles:
     combined_wh_km: 154
     range_km: 384
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 153
+    highway_mild: 177
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -588,14 +602,17 @@ vehicles:
     e1*2007/46*2033*22; versione RDW ACEDCAL1EX2 BPE1MH00200A: indicare il nome commerciale italiano; valori WLTP individuali
     152–158 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
     || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_3/2025/id_3.json, 428 km WLTP) è lontana
-    dai 384 km RDW: batteria diversa, non usata)'
+    dai 384 km RDW: batteria diversa, non usata) || consumo reale stimato (alla batteria, clima mite): città 153 (128–194),
+    autostrada 177 (140–214) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: mg_mg4_bev
   brand: Mg
@@ -620,8 +637,8 @@ vehicles:
     combined_wh_km: 170
     range_km: 350
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 169
+    highway_mild: 195
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -632,15 +649,19 @@ vehicles:
   image_license: null
   notes: 'RDW: 227 auto immatricolate, omologazione e4*2018/858*00093*04, e4*2018/858*00093*05, e4*2018/858*00093*06; versione
     RDW 1EAB2EI AF5LKEAA: indicare il nome commerciale italiano; consumo WLTP alla presa (include le perdite di ricarica);
-    il modello usa kWh alla batteria || batteria netta da OpenEV (mg/mg4/2025/mg4.json, WLTP 350 km contro RDW 350 km)'
+    il modello usa kWh alla batteria || batteria netta da OpenEV (mg/mg4/2025/mg4.json, WLTP 350 km contro RDW 350 km) ||
+    consumo reale stimato (alla batteria, clima mite): città 169 (142–214), autostrada 195 (155–236) Wh/km; col freddo non
+    stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_golf_ice_petrol
   brand: Volkswagen
@@ -834,8 +855,8 @@ vehicles:
     combined_wh_km: 130
     range_km: 534
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 129
+    highway_mild: 149
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -848,16 +869,19 @@ vehicles:
     HB6MR BFB6S5T1W: indicare il nome commerciale italiano; consumo WLTP alla presa (include le perdite di ricarica); il modello
     usa kWh alla batteria || batteria netta da OpenEV (tesla/model_3/2025/model_3.json, WLTP 554 km contro RDW 534 km) ||
     riferimento NRCan 2026 Tesla Model 3 Premium-I: città 14.6, autostrada 16.1 kWh/100 km alla presa (ciclo canadese a 5
-    prove, non WLTP: non usato nel calcolo)'
+    prove, non WLTP: non usato nel calcolo) || consumo reale stimato (alla batteria, clima mite): città 129 (108–164), autostrada
+    149 (118–180) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_id_7_bev
   brand: Volkswagen
@@ -882,8 +906,8 @@ vehicles:
     combined_wh_km: 144
     range_km: 607
   real_world_wh_km:
-    city_mild: null
-    highway_mild: null
+    city_mild: 143
+    highway_mild: 165
     combined_mild: null
     city_cold: null
     highway_cold: null
@@ -896,14 +920,17 @@ vehicles:
     e1*2018/858*00306*08; versione RDW ABEDFAD7PX2 PPE1MP001NA: indicare il nome commerciale italiano; valori WLTP individuali
     140–150 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
     || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_7/2025/id_7.json, 700 km WLTP) è lontana
-    dai 607 km RDW: batteria diversa, non usata)'
+    dai 607 km RDW: batteria diversa, non usata) || consumo reale stimato (alla batteria, clima mite): città 143 (120–181),
+    autostrada 165 (131–200) Wh/km; col freddo non stimato'
   kinds:
     price: null
     tech: dichiarato
-    consumption: dichiarato
+    consumption: stimato
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'consumo reale città/autostrada: STIMA del gruppo dal WLTP RDW con i rapporti tra ciclo canadese NRCan e WLTP UK VCA e
+    con η_home di data/parameters.yaml; metodo in docs/stima_consumi_ev.md (2026-12-15)'
   data_quality: dichiarato
 - id: skoda_superb_ice_petrol
   brand: Skoda
