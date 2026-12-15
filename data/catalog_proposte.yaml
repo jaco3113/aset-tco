@@ -26,6 +26,12 @@
 #   volkswagen_passat.json  9ce804de961d698be235a8b62ab3131c2151c5df363522ce3f5710edf698c0fc  scaricato 2026-12-14T12:55:31+00:00
 #   toyota_camry.json  5521d477e6459488712fdc2b24ade28776c0f706289e32447a3023c30faf156b  scaricato 2026-12-14T12:55:34+00:00
 #   toyota_rav4.json  1a1d1d24b9285923e74a3cd09f2fbcb73c968e36f1b6804e24643c4bdd39c1b9  scaricato 2026-12-14T12:56:20+00:00
+# Altre fonti aperte, aggiunte da scripts/arricchisci_catalogo.py (abbinamenti da verificare):
+#   [altre] data/raw/vca/Euro_6_latest.csv  95415f3a5080ff23d7d8ab718f8ce9fe7114c96a701605a0406e4343ef3a0281
+#   [altre] data/raw/openev/src.tar.gz  5385545ab680fe4abc31d0496c8089af83cb81c5665be408107755abbf4447f4
+#   [altre] data/raw/nrcan/bev.csv  d37f52ee8049e93b37f66ac233b037e6abe0218ef3635ef6cbddf8fb8c675f51
+#   [altre] data/raw/nrcan/fc2026.csv  88144b951172df0251b4049ea560ed30c765f418298ed459484f3b906f661991
+#   [altre] data/raw/nrcan/fc2025.csv  46088cd4853987ef7a684f0b0af86e93e83dfaa378607a4750958c996248639c
 vehicles:
 - id: fiat_500_bev
   brand: Fiat
@@ -41,8 +47,8 @@ vehicles:
     caveat: null
   power_kw: 87
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 37.3
+  battery_chemistry: li-ion
   mass_kg: 1365
   cd: null
   frontal_area_m2: null
@@ -62,7 +68,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 111 auto immatricolate, omologazione e3*2018/858*00001*09; versione RDW 0AEA0000A0 1D2B0: indicare il nome
     commerciale italiano; valori WLTP individuali 136–145 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite
-    di ricarica); il modello usa kWh alla batteria'
+    di ricarica); il modello usa kWh alla batteria || batteria netta da OpenEV (fiat/500e/2025/500e.json, WLTP 320 km contro
+    RDW 326 km) || riferimento NRCan 2026 FIAT 500e: città 17.4, autostrada 20.9 kWh/100 km alla presa (ciclo canadese a 5
+    prove, non WLTP: non usato nel calcolo)'
   kinds:
     price: null
     tech: dichiarato
@@ -70,6 +78,8 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato
 - id: dacia_spring_bev
   brand: Dacia
@@ -85,8 +95,8 @@ vehicles:
     caveat: null
   power_kw: 48
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 26.8
+  battery_chemistry: li-ion
   mass_kg: 1049
   cd: null
   frontal_area_m2: null
@@ -106,7 +116,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 731 auto immatricolate, omologazione e9*2018/858*11001*11, e9*2018/858*11001*12, e9*2018/858*11001*13, e9*2018/858*11001*14,
     e9*2018/858*11001*15; versione RDW BV2 M20EB02100B0: indicare il nome commerciale italiano; valori WLTP individuali 131–133
-    Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria'
+    Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria || batteria
+    netta da OpenEV (dacia/spring/2024/spring_extreme.json, WLTP 230 km contro RDW 228 km)'
   kinds:
     price: null
     tech: dichiarato
@@ -114,6 +125,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   data_quality: dichiarato
 - id: kia_picanto_ice_petrol
   brand: Kia
@@ -135,17 +147,18 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 6.4
+    medium: 5.0
+    high: 4.65
+    extra_high: 5.7
     combined: 4.9
   verified_by: null
   image_file: null
   image_credit: null
   image_license: null
   notes: 'RDW: 799 auto immatricolate, omologazione e5*2007/46*1078*07, e5*2007/46*1078*08, e5*2007/46*1078*09, e5*2007/46*1078*10;
-    versione RDW F4P81 M53DZ1: indicare il nome commerciale italiano; valori WLTP individuali 4.8–5.1 l/100 km, qui la mediana'
+    versione RDW F4P81 M53DZ1: indicare il nome commerciale italiano; valori WLTP individuali 4.8–5.1 l/100 km, qui la mediana
+    || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 5.4 contro RDW 4.9 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -153,6 +166,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: hyundai_i10_ice_petrol
   brand: Hyundai
@@ -174,17 +188,18 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 6.3
+    medium: 4.9
+    high: 4.6
+    extra_high: 5.85
     combined: 4.8
   verified_by: null
   image_file: null
   image_credit: null
   image_license: null
   notes: 'RDW: 1192 auto immatricolate, omologazione e5*2007/46*0090*08, e5*2007/46*0090*09, e5*2007/46*0090*10; versione
-    RDW B4P11 M51A11: indicare il nome commerciale italiano; valori WLTP individuali 4.8–4.9 l/100 km, qui la mediana'
+    RDW B4P11 M51A11: indicare il nome commerciale italiano; valori WLTP individuali 4.8–4.9 l/100 km, qui la mediana || fasi
+    WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 5.3 contro RDW 4.8 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -192,6 +207,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: fiat_panda_ice_hybrid_mild
   brand: Fiat
@@ -213,10 +229,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 4.95
+    medium: 4.4
+    high: 4.55
+    extra_high: 6.2
     combined: 5.1
   verified_by: null
   image_file: null
@@ -224,7 +240,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 491 auto immatricolate, omologazione e2*2018/858*00035*08, e2*2018/858*00035*09, e2*2018/858*00035*10, e2*2018/858*00035*11,
     e2*2018/858*00035*12, e2*2018/858*00035*13; versione RDW T HPX7-G1AN00: indicare il nome commerciale italiano; ibrida
-    mild: classificazione dell''agente, da verificare'
+    mild: classificazione dell''agente, da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato
+    UK 5.15 contro RDW 5.1 l/100 km || la versione RDW da 74 kW è la Grande Panda Hybrid'
   kinds:
     price: null
     tech: dichiarato
@@ -232,6 +249,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: toyota_aygo_x_ice_hybrid_full
   brand: Toyota
@@ -253,10 +271,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 2.9
+    medium: 2.9
+    high: 3.4
+    extra_high: 5.1
     combined: 3.8
   verified_by: null
   image_file: null
@@ -264,7 +282,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 171 auto immatricolate, omologazione e6*2018/858*00060*05; versione RDW MABH10(H) MABH10L-AHXKBW(1F): indicare
     il nome commerciale italiano; valori WLTP individuali 3.8–3.9 l/100 km, qui la mediana; ibrida full: classificazione dell''agente,
-    da verificare'
+    da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 3.8 contro RDW 3.8 l/100 km
+    || VCA indica 59 kW, RDW 68 kW (potenze misurate in modo diverso)'
   kinds:
     price: null
     tech: dichiarato
@@ -272,6 +291,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: renault_5_e_tech_electric_bev
   brand: Renault
@@ -287,8 +307,8 @@ vehicles:
     caveat: null
   power_kw: 110
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 50.0
+  battery_chemistry: li-ion
   mass_kg: 1524
   cd: null
   frontal_area_m2: null
@@ -309,7 +329,7 @@ vehicles:
   notes: 'RDW: 484 auto immatricolate, omologazione e2*2018/858*00093*00, e2*2018/858*00093*01, e2*2018/858*00093*02, e2*2018/858*00093*03,
     e2*2018/858*00093*04, e2*2018/858*00093*05; versione RDW RBE A1BEA1A50000: indicare il nome commerciale italiano; valori
     WLTP individuali 150–155 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa
-    kWh alla batteria'
+    kWh alla batteria || batteria netta da OpenEV (renault/5_e_tech/2025/5_e_tech_110kw.json, WLTP 400 km contro RDW 409 km)'
   kinds:
     price: null
     tech: dichiarato
@@ -317,6 +337,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   data_quality: dichiarato
 - id: peugeot_208_bev
   brand: Peugeot
@@ -332,8 +353,8 @@ vehicles:
     caveat: null
   power_kw: 115
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 50.0
+  battery_chemistry: li-ion
   mass_kg: 1530
   cd: null
   frontal_area_m2: null
@@ -355,7 +376,7 @@ vehicles:
     e2*2007/46*0639*32, e2*2007/46*0639*33, e2*2007/46*0639*36, e2*2007/46*0639*37, e2*2007/46*0639*39, e2*2007/46*0639*40,
     e2*2007/46*0639*41, e2*2007/46*0639*42; versione RDW H ZKWZ-K0V000: indicare il nome commerciale italiano; valori WLTP
     individuali 140–145 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh
-    alla batteria'
+    alla batteria || batteria netta da OpenEV (peugeot/e_208/2025/e_208.json, WLTP 410 km contro RDW 423 km)'
   kinds:
     price: null
     tech: dichiarato
@@ -363,6 +384,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   data_quality: dichiarato
 - id: dacia_sandero_ice_petrol
   brand: Dacia
@@ -384,10 +406,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 6.7
+    medium: 5.0
+    high: 4.7
+    extra_high: 6.2
     combined: 5.3
   verified_by: null
   image_file: null
@@ -395,7 +417,7 @@ vehicles:
   image_license: null
   notes: 'RDW: 134 auto immatricolate, omologazione e19*2007/46*0026*23, e19*2007/46*0026*24, e19*2007/46*0026*25, e19*2007/46*0026*26,
     e19*2007/46*0026*27, e19*2007/46*0026*28, e19*2007/46*0026*29; versione RDW BES M65WA4KM520B: indicare il nome commerciale
-    italiano'
+    italiano || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 5.6 contro RDW 5.3 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -403,6 +425,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_polo_ice_petrol
   brand: Volkswagen
@@ -424,17 +447,18 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 6.5
+    medium: 5.0
+    high: 4.4
+    extra_high: 5.3
     combined: 5.2
   verified_by: null
   image_file: null
   image_credit: null
   image_license: null
   notes: 'RDW: 275 auto immatricolate, omologazione e1*2007/46*1783*39, e1*2007/46*1783*40; versione RDW ABDUSB FM5FM5DF007N2VR24WE1AA00:
-    indicare il nome commerciale italiano; valori WLTP individuali 5.2–5.3 l/100 km, qui la mediana'
+    indicare il nome commerciale italiano; valori WLTP individuali 5.2–5.3 l/100 km, qui la mediana || fasi WLTP dal file
+    UK VCA, mediana delle versioni abbinate; combinato UK 5.1 contro RDW 5.2 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -442,6 +466,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: toyota_yaris_ice_hybrid_full
   brand: Toyota
@@ -463,10 +488,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 3.5
+    medium: 3.4
+    high: 3.8
+    extra_high: 5.5
     combined: 3.8
   verified_by: null
   image_file: null
@@ -474,7 +499,7 @@ vehicles:
   image_license: null
   notes: 'RDW: 71 auto immatricolate, omologazione e6*2007/46*0437*08; versione RDW MXPH11(H) MXPH11L-CHXNBW(1J): indicare
     il nome commerciale italiano; valori WLTP individuali 3.8–3.9 l/100 km, qui la mediana; ibrida full: classificazione dell''agente,
-    da verificare'
+    da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 4.3 contro RDW 3.8 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -482,6 +507,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: renault_clio_ice_hybrid_full
   brand: Renault
@@ -503,10 +529,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 4.0
+    medium: 3.9
+    high: 3.8
+    extra_high: 5.05
     combined: 4.3
   verified_by: null
   image_file: null
@@ -514,7 +540,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 391 auto immatricolate, omologazione e2*2007/46*0676*25, e2*2007/46*0676*27, e2*2007/46*0676*28, e2*2007/46*0676*29,
     e2*2007/46*0676*30, e2*2007/46*0676*31; versione RDW BH2 N84WA3VA530B: indicare il nome commerciale italiano; valori WLTP
-    individuali 4.2–4.4 l/100 km, qui la mediana; ibrida full: classificazione dell''agente, da verificare'
+    individuali 4.2–4.4 l/100 km, qui la mediana; ibrida full: classificazione dell''agente, da verificare || fasi WLTP dal
+    file UK VCA, mediana delle versioni abbinate; combinato UK 4.3 contro RDW 4.3 l/100 km'
   kinds:
     price: null
     tech: dichiarato
@@ -522,6 +549,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_id_3_bev
   brand: Volkswagen
@@ -558,7 +586,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 464 auto immatricolate, omologazione e1*2007/46*2033*18, e1*2007/46*2033*19, e1*2007/46*2033*20, e1*2007/46*2033*21,
     e1*2007/46*2033*22; versione RDW ACEDCAL1EX2 BPE1MH00200A: indicare il nome commerciale italiano; valori WLTP individuali
-    152–158 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria'
+    152–158 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
+    || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_3/2025/id_3.json, 428 km WLTP) è lontana
+    dai 384 km RDW: batteria diversa, non usata)'
   kinds:
     price: null
     tech: dichiarato
@@ -581,8 +611,8 @@ vehicles:
     caveat: null
   power_kw: 125
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 49
+  battery_chemistry: li-ion
   mass_kg: 1710
   cd: null
   frontal_area_m2: null
@@ -602,7 +632,7 @@ vehicles:
   image_license: null
   notes: 'RDW: 227 auto immatricolate, omologazione e4*2018/858*00093*04, e4*2018/858*00093*05, e4*2018/858*00093*06; versione
     RDW 1EAB2EI AF5LKEAA: indicare il nome commerciale italiano; consumo WLTP alla presa (include le perdite di ricarica);
-    il modello usa kWh alla batteria'
+    il modello usa kWh alla batteria || batteria netta da OpenEV (mg/mg4/2025/mg4.json, WLTP 350 km contro RDW 350 km)'
   kinds:
     price: null
     tech: dichiarato
@@ -610,6 +640,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_golf_ice_petrol
   brand: Volkswagen
@@ -642,7 +673,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 72 auto immatricolate, omologazione e1*2007/46*2014*24, e1*2007/46*2014*25, e1*2007/46*2014*26, e1*2007/46*2014*27,
     e1*2007/46*2180*16, e1*2007/46*2180*17; versione RDW ACDXDEX0 FM6FM6C9013N4WESON1VLA: indicare il nome commerciale italiano;
-    valori WLTP individuali 5.4–5.6 l/100 km, qui la mediana'
+    valori WLTP individuali 5.4–5.6 l/100 km, qui la mediana || fasi WLTP non trovate nelle fonti aperte (nessuna versione
+    con le fasi WLTP nel file VCA)'
   kinds:
     price: null
     tech: dichiarato
@@ -682,7 +714,7 @@ vehicles:
   image_license: null
   notes: 'RDW: 60 auto immatricolate, omologazione e2*2007/46*0628*26, e2*2007/46*0628*28, e2*2007/46*0628*29, e2*2007/46*0628*30,
     e2*2007/46*0628*31; versione RDW R HNST-D11G01: indicare il nome commerciale italiano; valori WLTP individuali 5.8–5.9
-    l/100 km, qui la mediana'
+    l/100 km, qui la mediana || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel file VCA)'
   kinds:
     price: null
     tech: dichiarato
@@ -711,10 +743,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 3.9
+    medium: 3.6
+    high: 4.1
+    extra_high: 6.0
     combined: 5
   verified_by: null
   image_file: null
@@ -722,7 +754,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 284 auto immatricolate, omologazione e6*2018/858*00186*02; versione RDW ZVG13(H) ZVG13L-KHXGBW(2C): indicare
     il nome commerciale italiano; valori WLTP individuali 5–5.1 l/100 km, qui la mediana; ibrida full: classificazione dell''agente,
-    da verificare'
+    da verificare || fasi WLTP dal file UK VCA, mediana delle versioni abbinate; combinato UK 4.7 contro RDW 5 l/100 km ||
+    riferimento NRCan 2026 Toyota Corolla Hybrid: città 4.4, autostrada 5.1 l/100 km (ciclo canadese a 5 prove, non WLTP:
+    non usato nel calcolo) || VCA indica la potenza di sistema (103 kW), RDW quella del motore termico (72 kW)'
   kinds:
     price: null
     tech: dichiarato
@@ -730,6 +764,8 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato
 - id: kia_niro_ice_hybrid_full
   brand: Kia
@@ -751,10 +787,10 @@ vehicles:
   cd: null
   frontal_area_m2: null
   wltp_l_100km:
-    low: null
-    medium: null
-    high: null
-    extra_high: null
+    low: 4.1
+    medium: 4.15
+    high: 4.2
+    extra_high: 5.6
     combined: 4.4
   verified_by: null
   image_file: null
@@ -762,7 +798,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 1001 auto immatricolate, omologazione e9*2018/858*11241*00, e9*2018/858*11241*02, e9*2018/858*11241*03, e9*2018/858*11241*04,
     e9*2018/858*11241*05; versione RDW C5P11 D61AY1: indicare il nome commerciale italiano; valori WLTP individuali 4.4–5.1
-    l/100 km, qui la mediana; ibrida full: classificazione dell''agente, da verificare'
+    l/100 km, qui la mediana; ibrida full: classificazione dell''agente, da verificare || fasi WLTP dal file UK VCA, mediana
+    delle versioni abbinate; combinato UK 4.6 contro RDW 4.4 l/100 km || riferimento NRCan 2026 Kia Niro: città 4.5, autostrada
+    5.2 l/100 km (ciclo canadese a 5 prove, non WLTP: non usato nel calcolo) || VCA indica 95–101 kW di sistema, RDW 68 kW'
   kinds:
     price: null
     tech: dichiarato
@@ -770,6 +808,8 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'fasi WLTP: UK Vehicle Certification Agency, Car Fuel Data (Crown copyright, Open Government Licence) (2026-12-15)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato
 - id: tesla_model_3_bev
   brand: Tesla
@@ -785,8 +825,8 @@ vehicles:
     caveat: null
   power_kw: 208
   fuel_tank_l: null
-  battery_usable_kwh: null
-  battery_chemistry: null
+  battery_usable_kwh: 57
+  battery_chemistry: lfp
   mass_kg: 1847
   cd: null
   frontal_area_m2: null
@@ -806,7 +846,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 234 auto immatricolate, omologazione e4*2007/46*1293*51, e4*2007/46*1293*52, e4*2007/46*1293*53; versione RDW
     HB6MR BFB6S5T1W: indicare il nome commerciale italiano; consumo WLTP alla presa (include le perdite di ricarica); il modello
-    usa kWh alla batteria'
+    usa kWh alla batteria || batteria netta da OpenEV (tesla/model_3/2025/model_3.json, WLTP 554 km contro RDW 534 km) ||
+    riferimento NRCan 2026 Tesla Model 3 Premium-I: città 14.6, autostrada 16.1 kWh/100 km alla presa (ciclo canadese a 5
+    prove, non WLTP: non usato nel calcolo)'
   kinds:
     price: null
     tech: dichiarato
@@ -814,6 +856,8 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'batteria: OpenEV Data, open-ev-data-dataset commit 8edb266 (CDLA-Permissive-2.0; dati presi dai costruttori) (2026-12-15)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato
 - id: volkswagen_id_7_bev
   brand: Volkswagen
@@ -850,7 +894,9 @@ vehicles:
   image_license: null
   notes: 'RDW: 81 auto immatricolate, omologazione e1*2018/858*00306*04, e1*2018/858*00306*05, e1*2018/858*00306*06, e1*2018/858*00306*07,
     e1*2018/858*00306*08; versione RDW ABEDFAD7PX2 PPE1MP001NA: indicare il nome commerciale italiano; valori WLTP individuali
-    140–150 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria'
+    140–150 Wh/km, qui la mediana; consumo WLTP alla presa (include le perdite di ricarica); il modello usa kWh alla batteria
+    || batteria non trovata nelle fonti aperte (la variante più vicina (volkswagen/id_7/2025/id_7.json, 700 km WLTP) è lontana
+    dai 607 km RDW: batteria diversa, non usata)'
   kinds:
     price: null
     tech: dichiarato
@@ -890,7 +936,7 @@ vehicles:
   image_license: null
   notes: 'RDW: 90 auto immatricolate, omologazione e8*2007/46*0317*23, e8*2007/46*0317*24, e8*2007/46*0317*25; versione RDW
     ACDPCAX01 NFD7FD7CW0024BISTN1A1A: indicare il nome commerciale italiano; valori WLTP individuali 6.4–6.6 l/100 km, qui
-    la mediana'
+    la mediana || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel file VCA)'
   kinds:
     price: null
     tech: dichiarato
@@ -929,7 +975,8 @@ vehicles:
   image_credit: null
   image_license: null
   notes: 'RDW: 4 auto immatricolate, omologazione e1*2018/858*00366*00, e1*2018/858*00366*01; versione RDW ACDXPAX0 FD7FD7GC004RSSS4WEA:
-    indicare il nome commerciale italiano'
+    indicare il nome commerciale italiano || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel
+    file VCA)'
   kinds:
     price: null
     tech: dichiarato
@@ -969,7 +1016,8 @@ vehicles:
   image_license: null
   notes: 'RDW: 7 auto immatricolate, omologazione e6*2007/46*0322*05; versione RDW AXVH71(E) AXVH71L-AEXDBW(1F): indicare
     il nome commerciale italiano; valori WLTP individuali 5.3–5.5 l/100 km, qui la mediana; ibrida full: classificazione dell''agente,
-    da verificare'
+    da verificare || fasi WLTP non trovate nelle fonti aperte (nessuna versione con le fasi WLTP nel file VCA) || riferimento
+    NRCan 2026 Toyota Camry: città 5.0, autostrada 5.0 l/100 km (ciclo canadese a 5 prove, non WLTP: non usato nel calcolo)'
   kinds:
     price: null
     tech: dichiarato
@@ -977,6 +1025,7 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato
 - id: toyota_rav4_ice_hybrid_full
   brand: Toyota
@@ -1008,7 +1057,9 @@ vehicles:
   image_credit: null
   image_license: null
   notes: 'RDW: 31 auto immatricolate, omologazione e6*2007/46*0289*08; versione RDW AXAL54(N) AXAL54L-ANXPBW(1J): indicare
-    il nome commerciale italiano; ibrida full: classificazione dell''agente, da verificare'
+    il nome commerciale italiano; ibrida full: classificazione dell''agente, da verificare || fasi WLTP non trovate nelle
+    fonti aperte (nessuna versione con le fasi WLTP nel file VCA) || riferimento NRCan 2026 Toyota RAV4 AWD LE: città 5.1,
+    autostrada 6.0 l/100 km (ciclo canadese a 5 prove, non WLTP: non usato nel calcolo)'
   kinds:
     price: null
     tech: dichiarato
@@ -1016,4 +1067,5 @@ vehicles:
   sources:
   - 'dati tecnici: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
   - 'consumi: RDW Open Data, Gekentekende voertuigen e brandstof (pubblico dominio) (2026-12-14)'
+  - 'riferimento: Natural Resources Canada, Fuel consumption ratings (Open Government Licence – Canada) (2026-12-15)'
   data_quality: dichiarato

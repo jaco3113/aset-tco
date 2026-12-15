@@ -2,7 +2,7 @@
 
 Consultazione: 14 e 15 dicembre 2026. La licenza è quella letta sulla pagina ufficiale, non dedotta.
 Una fonte con licenza non verificata non si usa finché il gruppo non decide. Elenco delle fonti da guardare: lista del
-gruppo del 15/12/2026 (11 voci); qui le prime quattro guardate, più la pagina JRC dei dati OBFCM.
+gruppo del 15/12/2026 (11 voci); tutte e undici guardate il 15/12, più la pagina JRC dei dati OBFCM. I dati presi sono scritti in `data/catalog_proposte.yaml` da `scripts/arricchisci_catalogo.py`.
 
 ## Riepilogo: le quattro cose da registrare per ogni fonte
 
@@ -12,8 +12,13 @@ gruppo del 15/12/2026 (11 voci); qui le prime quattro guardate, più la pagina J
 | EEA OBFCM, versione JRC (dati per veicolo 2021–2023) | Consumo reale da centralina per veicolo (colonne da leggere nel file di descrizione, non ancora scaricato) | Misurato a bordo (OBFCM) | Termiche e ibride; per le plug-in anche energia elettrica (da confermare sulle colonne) | CC BY 4.0, letta sulla pagina JRC, 15/12/2026 |
 | RDW Open Data (Paesi Bassi) | Solo combinato: `brandstof_verbruik_gecombineerd_wltp` (l/100 km), `elektrisch_verbruik_enkel_elektrisch_wltp` (Wh/km), autonomia WLTP, NEDC combinato. **Nessun consumo urbano o extraurbano**, nessuna fase WLTP | Valori di omologazione al banco («gemeten … op een rollenbank»), riportati per targa | Non scritto nella descrizione del campo: **da confermare** | Pubblico dominio (`PUBLIC_DOMAIN` nei metadati), 15/12/2026 |
 | UK VCA, Car Fuel Data | Termiche: WLTP **Low, Medium, High, Extra High** e combinato (l/100 km). Elettriche: Wh/km combinato, autonomia combinata e **autonomia in città** (km). Ibride mild e full distinte | Valori di omologazione (WLTP), dichiarati | Non scritto nel file: **da confermare** | «© Crown copyright» con rimando alla pagina dei National Archives sul riuso; la Open Government Licence non è scritta nella pagina dei download: **da confermare**, 15/12/2026 |
-| OpenEV Data | — | — | — | Non verificata (vedi sotto) |
-| FuelEconomy.gov (EPA) | — | — | — | Non verificata (vedi sotto) |
+| OpenEV Data | Nessun consumo per strada: solo autonomia per ciclo (WLTP, EPA), batteria lorda e netta, chimica, potenza, massa | Dichiarato dal costruttore (ogni file cita la pagina ufficiale) | Non applicabile (la batteria netta è un dato tecnico) | CDLA-Permissive-2.0, letta nel file `LICENCE` della repository, 15/12/2026 |
+| NRCan, Fuel consumption ratings (Canada) | Città, autostrada e combinato in l/100 km; per le elettriche kWh/100 km città, autostrada, combinato e autonomia | Misurato al banco con il ciclo canadese a 5 prove (non WLTP) | Elettriche alla presa (kWh/100 km «from the outlet») | Open Government Licence – Canada, letta sulla pagina del dataset, 15/12/2026 |
+| FuelEconomy.gov (EPA) | — | — | — | Non letta: il sito risponde «Site Down for Maintenance» (503) il 15/12/2026 |
+| Spritmonitor.de | — | — | — | Non letta: richiesta rifiutata (403, protezione Cloudflare) il 15/12/2026; non riprovata |
+| opendata.swiss, etichetta energetica | — | — | — | Non letta: richiesta rifiutata (403) il 15/12/2026; non riprovata |
+| MASE/MIMIT, Guida al risparmio di carburante | Atteso solo il combinato (CO₂ e consumo) | Omologazione | — | La pagina MIMIT si apre ma è un elenco di notizie senza file scaricabile; nessun dato preso, 15/12/2026 |
+| IEEE DataPort, BMW i3 | — | — | — | Non consultata: richiede un account IEEE |
 
 ## EEA, CO₂ delle auto nuove (WLTP, Reg. UE 2019/631)
 
@@ -32,12 +37,14 @@ gruppo del 15/12/2026 (11 voci); qui le prime quattro guardate, più la pagina J
 
 | Voce | Valore |
 |---|---|
-| URL ufficiale | https://github.com/open-ev-data (indicato nel documento del 13/12: open-ev-data.github.io, file `vehicles.json`/`.csv`/`.db` nelle Releases) |
-| Licenza | Attesa CDLA-Permissive-2.0 secondo il documento del 13/12. **Non confermata**: la richiesta alla pagina GitHub dell'organizzazione è stata rifiutata («sessions are bound to their configured repositories») |
-| Data | 14/12/2026, tentativo non riuscito |
-| Formato | JSON, CSV, SQLite (da confermare) |
-| Campi utili attesi | Solo elettriche: batteria utile, massa, consumi per ciclo (WLTP, EPA), prezzo come obiettivo |
-| Limiti attesi | Cd e superficie frontale assenti; numero di veicoli e prezzi da verificare sullo schema reale. Il vecchio dataset chargeprice (MIT) non è più aggiornato: non va usato |
+| URL ufficiale | https://github.com/open-ev-data/open-ev-data-dataset (sito: open-ev-data.github.io) |
+| Licenza | **CDLA-Permissive-2.0**: «Community Data License Agreement - Permissive - Version 2.0», testo nel file `LICENCE` della repository. Permette uso e ridistribuzione; chiede di conservare il testo della licenza se si ridistribuiscono i dati |
+| Data | 15/12/2026, commit 8edb266 (30/12/2025) |
+| Formato | Un JSON per variante: `src/<marca>/<modello>/base.json`, `<anno>/<modello>.json`, `<anno>/<variante>.json`, da unire in quest'ordine |
+| Campi usati | `battery.pack_capacity_kwh_net` (batteria netta) e `battery.chemistry`, scegliendo la variante con la stessa potenza RDW e l'autonomia WLTP più vicina (scarto massimo 10 %) |
+| Fonte dei dati | Ogni file cita la pagina del costruttore (`sources`, tipo `oem`): sono valori dichiarati |
+| Limiti | Nessun consumo per strada né a freddo; pochi prezzi (solo Tesla); varianti non sempre allineate alle versioni europee (ID.3 da 125 kW e ID.7 da 607 km mancano) |
+| Stato | Usata in `scripts/arricchisci_catalogo.py` per `battery_usable_kwh` di 6 elettriche su 8 |
 
 ## EEA, consumi reali (OBFCM)
 
@@ -58,11 +65,32 @@ gruppo del 15/12/2026 (11 voci); qui le prime quattro guardate, più la pagina J
 | Voce | Valore |
 |---|---|
 | URL ufficiale | https://www.fueleconomy.gov/feg/download.shtml |
-| Licenza | **Non verificata**: l'host è rifiutato dalla rete della sessione. Il documento del 13/12 indica la licenza EPA secondo data.gov |
-| Data | 14/12/2026, tentativo non riuscito |
-| Formato | CSV, XML |
-| Campi utili | Consumo città/autostrada/combinato; per le elettriche kWh/100 miglia |
-| Limiti | Solo modelli venduti negli USA; ciclo EPA, non WLTP; i consumi delle elettriche includono le perdite di ricarica (alla presa), il modello usa kWh alla batteria. Solo riferimento in colonna separata `kind: epa`, mai valore del catalogo |
+| Licenza | **Non verificata**: il 15/12/2026 l'host è consentito ma il sito risponde 503 «Site Down for Maintenance». Non riprovato |
+| Campi utili attesi | Consumo città/autostrada/combinato; per le elettriche kWh/100 miglia |
+| Limiti | Solo modelli venduti negli USA; ciclo EPA, non WLTP; consumi delle elettriche alla presa. Solo riferimento, mai valore del catalogo |
+
+## Natural Resources Canada: Fuel consumption ratings
+
+| Voce | Valore |
+|---|---|
+| URL ufficiale | https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64 (file CSV su `natural-resources.canada.ca` e `opencanada.blob.core.windows.net`) |
+| Licenza | **Open Government Licence – Canada**, indicata sulla pagina del dataset. Chiede di citare la fonte |
+| Data | 15/12/2026; file salvati fuori dalla repository in `data/raw/nrcan/` (`bev.csv`, `fc2026.csv`, `fc2025.csv`) con sha256 nell'intestazione di `data/catalog_proposte.yaml` |
+| Campi di consumo | Termiche e ibride: `City`, `Highway`, `Combined (L/100 km)`. Elettriche: `City`, `Highway`, `Combined (kWh/100 km)`, `Range (km)` |
+| Misurato o stimato | Misurato al banco con il ciclo canadese a 5 prove (include freddo, aria condizionata e velocità alta), diverso dal WLTP |
+| Alla presa o alla batteria | Elettriche alla presa |
+| Abbinamenti trovati | Fiat 500e, Tesla Model 3 (Premium RWD 208 kW), Toyota Corolla Hybrid, Camry, RAV4 Hybrid, Kia Niro. Mancano ID.3, ID.7, MG4, Renault 5, Spring, e-208 |
+| Uso nel progetto | Solo **riferimento nelle note** delle proposte: il ciclo non è WLTP, quindi non entra nei campi di consumo né in `real_world_wh_km` |
+
+## Fonti non raggiungibili il 15/12/2026
+
+| Fonte | Esito | Cosa avrebbe dato |
+|---|---|---|
+| Spritmonitor.de | 403 (protezione Cloudflare). Non riprovata | Consumi reali dichiarati dagli utenti; anche se raggiungibile, i termini d'uso vanno letti prima: è un database di terzi |
+| opendata.swiss, etichetta energetica | 403 dal server. Non riprovata | Consumi di omologazione per il mercato svizzero |
+| MASE/MIMIT, Guida al risparmio di carburante | Pagina raggiungibile, nessun file scaricabile trovato | Solo combinato e CO₂ delle auto in vendita in Italia |
+| IEEE DataPort, BMW i3 | Non consultata: serve un account | Consumi misurati di una sola auto (BMW i3), utile solo come verifica |
+| EEA, file CO₂ e tabella delle colonne | 503 su `sdi` e `discodata` | Combinato e consumo elettrico di tutte le auto immatricolate nell'UE |
 
 ## RDW Open Data (Paesi Bassi)
 
@@ -82,10 +110,11 @@ gruppo del 15/12/2026 (11 voci); qui le prime quattro guardate, più la pagina J
 | Voce | Valore |
 |---|---|
 | URL ufficiale | https://carfueldata.vehicle-certification-agency.gov.uk/downloads/default.aspx («Download latest data», file `Euro_6_latest.csv` dentro uno ZIP; archivi annuali da settembre 2021 a settembre 2026) |
-| Licenza | La pagina riporta «© Crown copyright» e rimanda alla pagina dei National Archives sul riuso dell'informazione pubblica. La Open Government Licence non è nominata nella pagina; i termini della VCA sono su `www.vehicle-certification-agency.gov.uk`, host non consentito. **Da confermare** prima dell'uso |
+| Licenza | La pagina riporta «© Crown copyright» e rimanda alla pagina dei National Archives sul riuso dell'informazione pubblica, che scrive che la licenza predefinita per la maggior parte delle informazioni in Crown copyright è la **Open Government Licence** (uso libero citando la fonte). La pagina dei termini della VCA risponde con un errore (403) il 15/12/2026. **Da confermare dal gruppo**: i dati VCA sono usati solo nelle proposte, con la fonte scritta |
 | Avvertenza | «Whilst every effort is made to ensure that the information … is accurate, the Vehicle Certification Agency cannot accept liability for its accuracy» |
-| Data | 15/12/2026; file scaricato solo per leggere le colonne, non salvato nella repository |
+| Data | 15/12/2026; file salvato fuori dalla repository in `data/raw/vca/Euro_6_latest.csv` (sha256 nell'intestazione di `data/catalog_proposte.yaml`). Lo scaricamento richiede i cookie della pagina: prima `/`, poi `/downloads/download.aspx?rg=latest`, poi `/downloads/create_latest_data_csv.asp?id=6` (ZIP) |
 | Contenuto | 5.773 versioni: 1.821 termiche, 1.416 elettriche, 1.117 mild hybrid, 649 full hybrid, 716 plug-in. Date di modifica soprattutto 2025 e 2026 |
 | Campi di consumo | Termiche: `WLTP Metric Low/Medium/High/Extra High/Combined` in l/100 km, presenti in 1.425 termiche su 1.771 (alcune, per esempio Golf 1.5 TSI, hanno solo il combinato). Elettriche: `wh/km` combinato (1.416 su 1.416), `Maximum range (Km)` e `Electric Range City Km` (1.317 su 1.416) |
 | Cosa aggiunge al catalogo | Le fasi WLTP delle termiche, che il modello usa già (`road_class_consumption`), e per le elettriche il rapporto tra autonomia in città e combinata, da cui stimare il consumo urbano. Distingue ibride mild e full, che RDW non distingue |
 | Limiti | Versioni del mercato britannico (guida a destra, allestimenti diversi); niente prezzi; alla presa o alla batteria non è scritto |
+| Uso nel progetto | `scripts/arricchisci_catalogo.py` copia le fasi Low, Medium, High ed Extra High (mediana delle versioni abbinate a mano) in 12 termiche su 16, solo se il combinato UK dista al più 0,6 l/100 km da quello RDW. Il combinato resta quello RDW. Mancano Golf (solo combinato nel file), 308 benzina, Superb benzina, Passat diesel, Camry e RAV4 ibride (non nel file) |

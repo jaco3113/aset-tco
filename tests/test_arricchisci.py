@@ -1,0 +1,83 @@
+"""Arricchimento delle proposte con VCA, OpenEV e NRCan. Righe e numeri inventati per il test, dichiarati tali."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from arricchisci_catalogo import (deep_merge, median_phases, nrcan_note, nrcan_rows,  # noqa: E402
+                                  openev_variants, phases_decision, pick_variant, vca_rows)
+
+
+def _vca(model, kw, fuel, pt, phases, comb, desc="Base"):
+    keys = ("WLTP Metric Low", "WLTP Metric Medium", "WLTP Metric High", "WLTP Metric Extra High")
+    row = {"Manufacturer": "PROVA ", "Model": model, "Description": desc, "Engine Power (Kw)": str(kw),
+           "Fuel Type": fuel, "Powertrain": pt, "WLTP Metric Combined": str(comb)}
+    row.update(dict(zip(keys, map(str, phases))))
+    return row
+
+
+ICE = "Internal Combustion Engine (ICE)"
+HEV = "Hybrid Electric Vehicle (HEV)"
+PHEV = "Plug-in Hybrid Electric Vehicle (PHEV)"
+ROWS = [
+    _vca("City", 50, "Petrol", ICE, (6, 5, 4, 6), 5.0),
+    _vca("City", 50, "Petrol", ICE, (7, 5, 5, 6), 5.4),
+    _vca("City", 50, "Petrol", ICE, (0, 0, 0, 0), 5.2),           # solo combinato: scartata
+    _vca("City", 60, "Petrol", ICE, (9, 9, 9, 9), 9.0),           # altra potenza
+    _vca("City Cross", 50, "Petrol", ICE, (9, 9, 9, 9), 9.0),     # altro modello
+    _vca("City", 50, "Petrol Electric", HEV, (3, 3, 3, 3), 3.0),
+    _vca("City", 50, "Electricity / Petrol", PHEV, (2, 2, 2, 2), 2.0),
+]
+
+
+def test_vca_rows_filtra_modello_potenza_e_alimentazione():
+    got = vca_rows(ROWS, "prova", r"^City$", [50], r"^Petrol \| Internal Combustion", "")
+    assert [r["combined"] for r in got] == [5.0, 5.4]
+    hev = vca_rows(ROWS, "PROVA", r"^City$", None, r"\(HEV\)$", "")
+    assert [r["combined"] for r in hev] == [3.0]                  # la plug-in non entra
+
+
+def test_median_phases_e_decisione():
+    match = median_phases(vca_rows(ROWS, "PROVA", r"^City$", [50], r"^Petrol \| Internal", ""))
+    assert match == ({"low": 6.5, "medium": 5.0, "high": 4.5, "extra_high": 6.0}, 5.2)
+    phases, why = phases_decision(match, 5.0, 0.6)
+    assert phases["low"] == 6.5 and "5.2" in why
+    assert phases_decision(match, 4.0, 0.6)[0] is None             # 1.2 l/100 km di scarto: altra versione
+    assert phases_decision(None, 5.0, 0.6) == (None, "nessuna versione con le fasi WLTP nel file VCA")
+    assert median_phases([]) is None
+
+
+def test_deep_merge():
+    assert deep_merge({"a": {"x": 1, "y": 2}, "l": [1]}, {"a": {"y": 3}, "l": [2]}) == {"a": {"x": 1, "y": 3}, "l": [2]}
+
+
+FILES = {
+    "m/e/base.json": {"battery": {"chemistry": "li-ion"}},
+    "m/e/2024/e.json": {"powertrain": {"system_power_kw": 80}, "battery": {"pack_capacity_kwh_net": 40},
+                        "range": {"rated": [{"cycle": "wltp", "range_km": 300}]}},
+    "m/e/2024/e_long.json": {"powertrain": {"system_power_kw": 100}, "battery": {"pack_capacity_kwh_net": 60},
+                             "range": {"rated": [{"cycle": "epa", "range_km": 380}, {"cycle": "wltp", "range_km": 420}]}},
+}
+
+
+def test_openev_variants_e_scelta():
+    vs = openev_variants(FILES, "m/e")
+    assert [(v["power_kw"], v["net_kwh"], v["range_km"], v["chemistry"]) for v in vs] == \
+        [(80, 40, 300, "li-ion"), (100, 60, 420, "li-ion")]
+    best, _ = pick_variant(vs, 100, 410, 0.10)
+    assert best["net_kwh"] == 60
+    best, _ = pick_variant(vs, None, 310, 0.10)
+    assert best["net_kwh"] == 40
+    none, why = pick_variant(vs, 80, 360, 0.10)                    # 60 km su 360: oltre il 10 %
+    assert none is None and "non usata" in why
+
+
+def test_nrcan():
+    rows = [{"Model year": "2025", "Make": "PROVA", "Model": "City", "City (L/100 km)": "6.0", "Highway (L/100 km)": "5.0"},
+            {"Model year": "2026", "Make": "PROVA", "Model": "City", "City (L/100 km)": "5.8", "Highway (L/100 km)": "4.9"},
+            {"Model year": "2026", "Make": "PROVA", "Model": "City AWD", "City (L/100 km)": "9", "Highway (L/100 km)": "9"}]
+    got = nrcan_rows(rows, "prova", r"^City$", (2025, 2026))
+    assert len(got) == 2
+    note = nrcan_note(got)
+    assert "2026" in note and "città 5.8" in note and "non usato nel calcolo" in note
+    assert nrcan_note([]) is None
