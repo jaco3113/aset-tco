@@ -9,6 +9,7 @@ import json
 import re
 import sys
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -183,7 +184,7 @@ def build_inputs(body: ComputeIn, presets: dict) -> SiteInputs:
 def load_vehicle_catalog():
     """Catalogo vero se compilato, altrimenti quello di prova (segnalato)."""
     real = load_catalog(ROOT / "data" / "catalog.yaml")
-    if len(real):
+    if len(real) and os.environ.get("P5_CATALOG_DEMO") != "1":
         return real, False
     return load_catalog(ROOT / "data" / "demo" / "catalog_demo.yaml"), True
 

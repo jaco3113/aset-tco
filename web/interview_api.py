@@ -1,6 +1,7 @@
 """API dell'intervista con Volta (specifica v3, §9). Tutti i numeri vengono dal modello."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Optional
 
@@ -55,11 +56,16 @@ DATA = ROOT / "data"
 router = APIRouter(prefix="/api/interview")
 
 
+def use_demo_catalog() -> bool:
+    """Auto di prova forzate: solo per i test e gli script sulla coppia d'esempio (variabile P5_CATALOG_DEMO=1)."""
+    return os.environ.get("P5_CATALOG_DEMO") == "1"
+
+
 def _data():
     real = load_parameters(DATA / "parameters.yaml")
     params, borrowed = merge_parameters(real, load_parameters(DATA / "demo" / "parameters_demo.yaml"))
     catalog = load_catalog(DATA / "catalog.yaml")
-    is_demo = len(catalog) == 0
+    is_demo = len(catalog) == 0 or use_demo_catalog()
     if is_demo:
         catalog = load_catalog(DATA / "demo" / "catalog_demo.yaml")
     return params, borrowed, catalog, is_demo, load_profiles(DATA / "profiles.yaml")

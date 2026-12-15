@@ -43,8 +43,32 @@ Totale: 28 parametri.
 
 ## Catalogo delle auto
 
-Il catalogo è vuoto: il sito usa auto di prova. Si compila con `scripts/importa_catalogo.py`
-a partire da un CSV (modello: `data/catalogo_modello.csv`), con fonte, data e tipo per ogni gruppo di valori.
+| Auto | Da verificare |
+|---|---|
+| `fiat_500_bev` | price.list_eur, price.date, price.source, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `dacia_spring_bev` | cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `kia_picanto_ice_petrol` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `hyundai_i10_ice_petrol` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `fiat_panda_ice_hybrid_mild` | price.list_eur, price.date, price.source, fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `toyota_aygo_x_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `renault_5_e_tech_electric_bev` | cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `peugeot_208_bev` | price.list_eur, price.date, price.source, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `dacia_sandero_ice_petrol` | price.list_eur, price.date, price.source, fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `volkswagen_polo_ice_petrol` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `toyota_yaris_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `renault_clio_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `volkswagen_id_3_bev` | battery_chemistry, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `mg_mg4_bev` | price.list_eur, price.date, price.source, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `volkswagen_golf_ice_petrol` | fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
+| `peugeot_308_ice_petrol` | price.list_eur, price.date, price.source, fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
+| `toyota_corolla_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `kia_niro_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, image_file, image_credit, image_license |
+| `tesla_model_3_bev` | price.list_eur, price.date, price.source, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `volkswagen_id_7_bev` | battery_chemistry, cd, frontal_area_m2, real_world_wh_km.combined_mild, real_world_wh_km.city_cold, real_world_wh_km.highway_cold, real_world_wh_km.combined_cold, image_file, image_credit, image_license |
+| `skoda_superb_ice_petrol` | fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
+| `volkswagen_passat_ice_diesel` | fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
+| `toyota_camry_ice_hybrid_full` | price.list_eur, price.date, price.source, fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
+| `toyota_rav4_ice_hybrid_full` | fuel_tank_l, cd, frontal_area_m2, wltp_l_100km.low, wltp_l_100km.medium, wltp_l_100km.high, wltp_l_100km.extra_high, image_file, image_credit, image_license |
 
 ## Proposte di catalogo (da approvare)
 

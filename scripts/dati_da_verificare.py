@@ -9,11 +9,13 @@ Uso:
     python scripts/dati_da_verificare.py          # riscrive docs/dati_da_verificare.md
     python scripts/dati_da_verificare.py --check  # esce con 1 se il file non è aggiornato
 """
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("P5_CATALOG_DEMO", "1")   # coppia d'esempio sulle auto di prova
 
 from p5.experience import breakeven  # noqa: E402
 from p5.interview import build_interview_state  # noqa: E402

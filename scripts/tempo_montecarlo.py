@@ -3,12 +3,14 @@
 Uso: python scripts/tempo_montecarlo.py  → stampa una tabella Markdown con la mediana di 5 ripetizioni.
 """
 import statistics
+import os
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+os.environ.setdefault("P5_CATALOG_DEMO", "1")   # coppia d'esempio sulle auto di prova
 
 from fastapi.testclient import TestClient  # noqa: E402
 

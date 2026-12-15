@@ -140,3 +140,18 @@ def test_apply_prezzo_batteria_e_mancante():
     m = {"id": "b", "kinds": {"price": "dichiarato"}, "sources": []}
     apply(m, {}, {"b": "nessun listino"})
     assert m["price"]["list_eur"] is None and m["kinds"]["price"] is None and "nessun listino" in m["price"]["caveat"]
+
+
+# ---- pubblicazione nel catalogo del sito (dati inventati per il test, dichiarati tali)
+from pubblica_catalogo import publish  # noqa: E402
+
+
+def test_publish_versione_e_firma():
+    e = {"id": "a", "version": "XYZ123", "power_kw": 50, "notes": "versione RDW XYZ123: indicare il nome commerciale italiano",
+         "verified_by": None}
+    out = publish(e, {"a": ROW}, "firma di prova")
+    assert out["version"] == "Prova 1.0 (50 kW)" and out["verified_by"] == "firma di prova"
+    assert "codice di versione RDW XYZ123" in out["notes"]
+    assert e["version"] == "XYZ123" and e["verified_by"] is None          # l'originale non cambia
+    senza = publish({"id": "b", "version": "Q1", "power_kw": 46.0, "notes": "", "verified_by": None}, {}, "f")
+    assert senza["version"] == "46 kW"

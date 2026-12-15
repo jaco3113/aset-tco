@@ -100,13 +100,10 @@ def test_project_catalog_is_valid(params):
     if not len(catalog):
         pytest.skip("data/catalog.yaml è ancora vuoto: copiare le voci di P5_catalogo_veicoli_v0.2.yaml")
     for entry in catalog.entries:
-        try:
-            road_class_consumption(entry, params)
-        except MissingDataError:
-            pass   # ammesso: l'interfaccia mostrerà «dato mancante»
-    models = {e.data["model"].lower(): e for e in catalog.entries}
-    if "sandero" in models:
-        with pytest.raises(MissingDataError, match="consumo WLTP mancante"):
-            road_class_consumption(models["sandero"], params)
-    if "yaris" in models:
-        assert NOTE_COMBINED_ONLY in road_class_consumption(models["yaris"], params).notes
+        if entry.get("price.list_eur") is None:
+            # senza prezzo l'auto resta nel catalogo ma l'interfaccia non la rende selezionabile
+            assert "price.list_eur" in entry.missing
+            continue
+        cons = road_class_consumption(entry, params)          # un'auto selezionabile deve avere i consumi
+        assert all(v > 0 for v in cons.mild.values())
+        assert entry.get("price.source") and entry.get("price.date")
