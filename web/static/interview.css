@@ -23,6 +23,9 @@
 .interview { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 36px; padding-block: 36px 80px; align-items: start; }
 .ask { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .volta-row { display: flex; align-items: flex-end; gap: 16px; }
+.volta-fig { margin: 0; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.volta-name { padding: 3px 12px; border-radius: 999px; background: #1E3A5F; border: 1px solid #3B82F6;
+  color: #DBEAFE; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .volta { width: 130px; height: 170px; object-fit: contain; object-position: bottom; flex: none; transition: transform .25s; }
 .volta.bounce { animation: bounce .45s ease; }
 @keyframes bounce { 40% { transform: translateY(-10px); } }

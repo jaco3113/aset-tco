@@ -383,3 +383,8 @@ h1 .accent, h2 .accent { color: var(--sage); }
   color: var(--sage); font: 700 16px var(--font-body); }
 .stat-num { font-weight: 800; letter-spacing: -0.5px; }
 .stat-num, .kpi-value, .sum-value, .slider-value, .km-value, .num { font-variant-numeric: tabular-nums; }
+
+/* Presentazione di Volta nella home: il personaggio ha un nome visibile */
+.hero-volta { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; color: var(--muted); font-size: 15px; }
+.hero-volta img { width: 44px; height: 58px; object-fit: contain; flex: none; }
+.hero-volta strong { color: var(--text); }

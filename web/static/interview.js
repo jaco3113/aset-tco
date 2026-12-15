@@ -372,7 +372,7 @@ function bindChoices(onPick) {
 }
 
 const BUBBLE = {
-  bet: () => "Ciao, sono <strong>Volta</strong>. Prima dei numeri facciamo una scommessa: alla fine vediamo chi aveva ragione.",
+  bet: () => "Ciao, sono <strong>Volta</strong>, il personaggio che ti accompagna in questa intervista. Prima dei numeri facciamo una scommessa: alla fine vediamo chi aveva ragione.",
   auto: () => (S.suggested
     ? "Ti propongo due auto di prova con un pareggio vicino ai km di chi guida in media: puoi cambiarle."
     : "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica."),
