@@ -241,7 +241,11 @@ async function init() {
   const res = await fetch("/api/interview", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ thermal_id: saved.thermal, electric_id: saved.electric, answers: saved.answers || {}, bet: saved.bet || {},
                            current_stage: 7, story: true }) });
-  if (!res.ok) { $("story-error").hidden = false; $("story-error").textContent = "Non riesco a calcolare il racconto."; return; }
+  if (!res.ok) {   // per esempio auto di una sessione vecchia, non più nel catalogo
+    $("story-error").hidden = false;
+    $("story-error").innerHTML = 'Non riesco a calcolare il racconto con le auto scelte. Rifai l\'<a href="/intervista">intervista con Volta</a>.';
+    return;
+  }
   const data = await res.json();
   story = data.story; ranges = data.ranges || {};
   try { F = await (await fetch("/api/interview/formulas")).json(); } catch (_) { F = null; }

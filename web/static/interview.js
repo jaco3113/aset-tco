@@ -52,9 +52,17 @@ function save() {
     }));
   } catch (_) { /* storage non disponibile */ }
 }
+// Auto salvate in una sessione precedente e non più selezionabili (catalogo cambiato, prezzo tolto):
+// si riparte da capo invece di chiedere al server un'auto che non c'è (15/12).
+function savedCarsValid(d, catalog) {
+  const ok = new Set((catalog?.vehicles || []).filter((v) => !v.error).map((v) => v.id));
+  const ids = [d.thermal, d.electric, d.arrival?.thermal, d.arrival?.electric, ...(d.history || []).flatMap((h) => (h && typeof h === "object" ? [h.thermal, h.electric] : []))];
+  return ids.every((id) => !id || ok.has(id));
+}
 function restore() {
   try {
     const d = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (d && !savedCarsValid(d, S.catalog)) { sessionStorage.removeItem(SESSION_KEY); return; }
     if (d) { delete d.bet; Object.assign(S, d); }
     // pila nel formato vecchio (solo nomi dei passi): si riparte da capo invece di ripristinare stati incompleti
     if (S.history.some((h) => typeof h !== "object")) { S.history = []; S.arrival = null; }
