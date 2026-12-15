@@ -20,7 +20,7 @@ def body(**changes):
 
 
 def test_index_and_presets():
-    assert "Termico vs Elettrico" in client.get("/").text
+    assert "Volta" in client.get("/").text
     p = client.get("/api/presets").json()
     assert len(p["car_types"]) == 5 and len(p["routes"]) == 4
     assert {i["key"] for i in p["items"]} >= {"energy", "resale", "financing"}

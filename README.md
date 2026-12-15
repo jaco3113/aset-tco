@@ -1,6 +1,6 @@
 # P5 – Termico o elettrico
 
-Sito «Termico vs Elettrico» per il corso di Automazione dei sistemi elettrici di trasporto. Confronta il costo
+Sito «Volta» (termica o elettrica: il costo vero) per il corso di Automazione dei sistemi elettrici di trasporto. Confronta il costo
 totale di possesso (TCO) di un'auto termica e di una elettrica in base a come la si usa. Dà quattro risultati:
 il costo annuo di ciascuna auto, il verdetto, una confidenza e il punto di pareggio D* in km/anno.
 

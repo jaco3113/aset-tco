@@ -38,7 +38,7 @@ IMAGES = ROOT / "data" / "images"
 from web.interview_api import router as interview_router  # noqa: E402
 from web.contrib import router as contrib_router  # noqa: E402
 
-app = FastAPI(title="Termico vs Elettrico – calcolatore TCO", version="1.1.0")
+app = FastAPI(title="Volta – termica o elettrica: il costo vero", version="1.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/images", StaticFiles(directory=IMAGES), name="images")
 app.include_router(interview_router)

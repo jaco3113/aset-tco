@@ -877,7 +877,7 @@ function renderVerdict(q) {
 function shareText() {
   const r = S.result, s = r.summary;
   return [
-    "Termico vs Elettrico – il mio confronto",
+    "Volta – il mio confronto termica/elettrica",
     `${r.names.thermal} vs ${r.names.electric}`,
     `${km(s.km)} km/anno per ${s.years} anni`,
     `Costo annuo: termica ${eur(s.annual_thermal)}, elettrica ${eur(s.annual_electric)}`,
