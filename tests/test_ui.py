@@ -132,10 +132,14 @@ def test_story_formulas_rendered_locally(ui):
 
 
 def test_landing_only_volta_and_start(ui):
-    """16/12, fase 1: landing con Volta e un solo pulsante «Inizia», senza testo, elenchi o menu."""
-    assert ui["landing"]["buttons"] == [["Inizia", "/intervista"]]
-    assert ui["landing"]["nav"] == 0 and ui["landing"]["paragraphs"] == 0
-    assert ui["landing"]["volta"] is True
+    """16/12, fase 1: la prima schermata ha Volta e un solo pulsante «Inizia», senza testo, elenchi o menu.
+    Sotto (richiesta del gruppo del 16/12) ci sono il menu e la spiegazione del modello."""
+    land = ui["landing"]
+    assert land["buttons"] == [["Inizia", "/intervista"]]
+    assert land["nav"] == 0 and land["paragraphs"] == 0
+    assert land["volta"] is True and land["fills_screen"] is True
+    assert land["sections"] and all(land["sections"])
+    assert "elettrica" in land["play_high"] and "termica" in land["play_low"]
 
 
 def test_no_level_question_and_tyre_first(ui):
@@ -156,7 +160,7 @@ def test_guess_game_session_only_and_back(ui):
     g = ui["guess"]
     assert g["titles"][0].startswith("Indovina: su 10 dei tuoi viaggi") and "km di autonomia" in g["titles"][0]
     assert g["titles"][1].startswith("Indovina il conto") and len(g["titles"]) == 3
-    assert g["side_hidden"] is True and g["blocked"] is True
+    assert g["side_hidden"] is True and g["game_card"] is True and g["blocked"] is True
     assert g["saved"]["range_guess"] == 5 and g["saved"]["bill_thermal"] == 1 and g["saved"]["bill_electric"] == 0
     assert g["saved"]["range_guess_km"] > 0
     assert not {"range_guess", "bill_thermal", "bill_electric"} & set(g["after_back"])

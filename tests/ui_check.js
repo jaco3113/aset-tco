@@ -78,7 +78,8 @@ async function clickChoice(page, label) {
   await page.click("#next"); await page.waitForTimeout(700);
   const bias = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("p5_interview") || "{}").bias || {});
   out.guess = { titles: await page.$$eval("#question h2", (els) => els.map((e) => e.textContent)),
-    side_hidden: await page.isHidden("aside.side") };
+    side_hidden: await page.isHidden("#summary") && await page.isHidden(".chart-card"),
+    game_card: await page.isVisible("#game-card") };
   await page.click("#next"); await page.waitForTimeout(300);
   out.guess.blocked = await page.isVisible("#error");
   await page.click('#question button.choice[data-name="range_guess"][data-value="5"]');
@@ -155,12 +156,21 @@ async function clickChoice(page, label) {
   out.expert_link = await page.getAttribute("#expert-calc", "href");
   // 16/12, fase 1: la landing ha solo Volta e un pulsante
   await page.goto(`${BASE}/`); await page.waitForTimeout(600);
-  out.landing = await page.evaluate(() => ({
-    buttons: [...document.querySelectorAll("a, button")].map((e) => [e.textContent.trim(), e.getAttribute("href")]),
-    nav: document.querySelectorAll("nav, ul, ol").length,
-    paragraphs: document.querySelectorAll("p").length,
-    volta: !!document.querySelector('img[src*="volta"]'),
-  }));
+  out.landing = await page.evaluate(() => {
+    const first = document.querySelector(".landing");   // la prima schermata
+    return {
+      buttons: [...first.querySelectorAll("a, button")].map((e) => [e.textContent.trim(), e.getAttribute("href")]),
+      nav: first.querySelectorAll("nav, ul, ol").length,
+      paragraphs: first.querySelectorAll("p").length,
+      volta: !!first.querySelector('img[src*="volta"]'),
+      fills_screen: first.getBoundingClientRect().height >= window.innerHeight - 1,
+      sections: [...document.querySelectorAll(".land-nav a[href^='#']")].map((a) => !!document.querySelector(a.getAttribute("href"))),
+    };
+  });
+  await page.fill("#play-km", "90"); await page.dispatchEvent("#play-km", "input");
+  out.landing.play_high = await page.textContent("#play-say");
+  await page.fill("#play-km", "5"); await page.dispatchEvent("#play-km", "input");
+  out.landing.play_low = await page.textContent("#play-say");
   await page.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_landing.png") });
   for (const path of ["/", "/esperto", "/metodologia", "/come-e-calcolato", "/motore"]) {
     await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);

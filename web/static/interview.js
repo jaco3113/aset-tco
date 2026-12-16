@@ -406,7 +406,7 @@ function renderQuestion() {
   renderProgressBubble();
   $("back").hidden = S.step === "bet";
   // 16/12, fase 2: durante il gioco «Indovina» i numeri restano nascosti, per non suggerire la risposta
-  document.querySelector(".side").hidden = S.step === "guess";
+  document.querySelector(".side").classList.toggle("guessing", S.step === "guess");
   $("next").hidden = S.step === "final";
   $("next").textContent = S.step === "verdict" ? "Vai al finale" : "Avanti";
   const setup = S.setup;

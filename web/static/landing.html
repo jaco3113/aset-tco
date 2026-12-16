@@ -8,25 +8,241 @@
   <link rel="icon" href="/images/volta/volta_sicuro.png">
   <link rel="stylesheet" href="/static/vendor/inter/inter.css">
   <link rel="stylesheet" href="/static/style.css">
-  <!-- 16/12, fase 1: la landing è solo Volta e un pulsante. Niente testo esplicativo, elenchi o menu. -->
+  <!-- 16/12, fase 1: la prima schermata è solo Volta e un pulsante. Sotto (richiesta del gruppo del 16/12):
+       menu e spiegazione del modello, con le sezioni della vecchia home riscritte in modo più semplice. -->
   <style>
-    .landing { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 20px; padding: 24px 16px;
+    html { scroll-behavior: smooth; }
+    .landing { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 20px; padding: 24px 16px 72px;
       background: radial-gradient(circle at 50% 42%, #1E3A5F 0%, var(--bg) 62%); }
     .landing-volta { width: min(320px, 62vw); height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45));
       animation: landing-idle 3.2s ease-in-out infinite; }
     .landing-name { padding: 4px 16px; border-radius: 999px; background: #1E3A5F; border: 1px solid var(--sage);
       color: #DBEAFE; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
     .landing .btn { margin-top: 12px; font-size: 18px; padding: 16px 48px; }
+    .scroll-hint { position: absolute; bottom: 22px; left: 50%; width: 22px; height: 22px; margin-left: -11px;
+      border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+      opacity: .7; animation: hint 2s ease-in-out infinite; }
     @keyframes landing-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    @media (prefers-reduced-motion: reduce) { .landing-volta { animation: none; } }
+    @keyframes hint { 0%, 100% { translate: 0 0; } 50% { translate: 0 6px; } }
+
+    /* Menu sotto la prima schermata */
+    .land-nav { position: sticky; top: 0; z-index: 10; background: rgba(11, 18, 32, .92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line); }
+    .land-nav .wrap { display: flex; gap: 6px; overflow-x: auto; padding-block: 12px; scrollbar-width: none; }
+    .land-nav a { flex: none; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 14.5px;
+      text-decoration: none; border: 1px solid transparent; }
+    .land-nav a:hover, .land-nav a:focus-visible { color: var(--ink); border-color: var(--line); }
+    .land-nav a.go { margin-left: auto; color: var(--on-primary); background: var(--sage-hover); }
+
+    /* Il modello in parole semplici: due rette e un selettore dei km */
+    .model-play { padding: 20px; }
+    .model-play svg { display: block; width: 100%; height: auto; }
+    .model-play .axis { font: 500 12px var(--font-body); fill: var(--muted); }
+    .model-play .lbl { font: 700 14px var(--font-body); }
+    .play-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+    .play-row input { flex: 1; accent-color: var(--sage); }
+    .play-row label { font-weight: 600; color: var(--muted); font-size: 14px; }
+    .play-say { margin-top: 12px; font-weight: 700; font-size: 17px; min-height: 1.5em; }
+    .play-say .t { color: #CBD5E1; } .play-say .e { color: #93C5FD; } .play-say .p { color: #FBBF24; }
+    .plain { display: grid; gap: 12px; margin-top: 22px; }
+    .plain div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
+    .plain b { display: block; color: var(--ink); font-size: 16px; }
+    .plain span { color: var(--muted); font-size: 14.5px; }
+
+    /* Confidenza: dieci scenari */
+    .scenarios { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin-top: 18px; max-width: 420px; }
+    .scenarios i { aspect-ratio: 1; border-radius: 50%; background: #3B82F6; }
+    .scenarios i.other { background: #475569; }
+    .scen-note { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
+    .more-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .land-foot { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+    @media (prefers-reduced-motion: reduce) { .landing-volta, .scroll-hint { animation: none; } html { scroll-behavior: auto; } }
   </style>
 </head>
 <body>
-  <main class="landing">
-    <img class="landing-volta" src="/images/volta/volta_sicuro.png" alt="Volta, il personaggio che ti guida" width="533" height="703">
-    <span class="landing-name">Volta</span>
-    <a class="btn btn-sage btn-lg" href="/intervista">Inizia</a>
+  <main>
+    <section class="landing" aria-label="Inizio">
+      <img class="landing-volta" src="/images/volta/volta_sicuro.png" alt="Volta, il personaggio che ti guida" width="533" height="703">
+      <span class="landing-name">Volta</span>
+      <a class="btn btn-sage btn-lg" href="/intervista">Inizia</a>
+      <span class="scroll-hint" aria-hidden="true"></span>
+    </section>
+
+    <nav class="land-nav" aria-label="Sezioni">
+      <div class="wrap">
+        <a href="#come-funziona">Come funziona</a>
+        <a href="#modello">Il modello</a>
+        <a href="#voci">Cosa entra nel conto</a>
+        <a href="#fiducia">Quanto fidarsi</a>
+        <a href="#domande">Domande</a>
+        <a href="/metodologia">Metodologia e fonti</a>
+        <a class="go" href="/intervista">Inizia</a>
+      </div>
+    </nav>
+
+    <section class="section" id="come-funziona">
+      <div class="wrap">
+        <p class="eyebrow">Come funziona</p>
+        <h2>Tre passi, una domanda alla volta.</h2>
+        <ol class="home-steps">
+          <li class="home-step"><span class="home-step-num">1</span>
+            <h3>Scegli le due auto</h3>
+            <p>Una termica o ibrida e un'elettrica. Volta propone già una coppia in cui il verdetto non è scontato.</p></li>
+          <li class="home-step"><span class="home-step-num">2</span>
+            <h3>Racconta come la useresti</h3>
+            <p>Quanti km fai, su che strade, dove dorme l'auto, per quanti anni la terrai. «Non so» è una risposta valida.</p></li>
+          <li class="home-step"><span class="home-step-num">3</span>
+            <h3>Scopri chi conviene</h3>
+            <p>Il costo di un anno per ciascuna auto, da quanti km conviene l'elettrica e quanto è sicuro il verdetto.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="modello">
+      <div class="wrap method">
+        <div>
+          <p class="eyebrow">Il modello in parole semplici</p>
+          <h2>Ogni auto è una retta.</h2>
+          <p class="section-lead">Un'auto costa qualcosa anche ferma in garage, e poi qualcosa per ogni km. Disegnando il costo
+            di un anno al crescere dei km, ogni auto diventa una retta. Dove le due rette si incrociano c'è il pareggio.</p>
+          <div class="plain">
+            <div><b>Parte fissa</b><span>Quello che paghi anche senza muoverti: l'auto che perde valore, assicurazione, bollo.
+              Di solito l'elettrica parte più in alto, perché costa di più comprarla.</span></div>
+            <div><b>Costo per km</b><span>Energia e manutenzione. Qui l'elettrica di solito costa meno, soprattutto se ricarichi a casa:
+              la sua retta sale più piano.</span></div>
+            <div><b>Pareggio</b><span>I km all'anno in cui le due auto costano uguale. Sotto conviene la termica, sopra l'elettrica.
+              Se ricarichi solo alle colonnine, il pareggio si allontana o sparisce.</span></div>
+          </div>
+        </div>
+        <div class="card model-play">
+          <svg viewBox="0 0 400 290" role="img" aria-label="Due rette di costo che si incrociano al pareggio; il punto segue i km scelti">
+            <line x1="40" y1="250" x2="384" y2="250" stroke="#2C3F60" stroke-width="1.5"/>
+            <line x1="40" y1="250" x2="40" y2="24" stroke="#2C3F60" stroke-width="1.5"/>
+            <text x="384" y="276" text-anchor="end" class="axis">km all'anno</text>
+            <text x="48" y="30" class="axis">costo di un anno</text>
+            <line x1="40" y1="220" x2="380" y2="60" stroke="#A3B1C6" stroke-width="4" stroke-linecap="round"/>
+            <line x1="40" y1="170" x2="380" y2="110" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"/>
+            <line x1="210" y1="140" x2="210" y2="250" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="4 5"/>
+            <text x="210" y="268" text-anchor="middle" class="lbl" fill="#FBBF24">pareggio</text>
+            <text x="366" y="50" text-anchor="end" class="lbl" fill="#CBD5E1">Termica</text>
+            <text x="376" y="132" text-anchor="end" class="lbl" fill="#93C5FD">Elettrica</text>
+            <line id="km-line" x1="120" y1="250" x2="120" y2="24" stroke="#E6EDF7" stroke-width="1" stroke-opacity=".35"/>
+            <circle id="dot-t" cx="120" cy="182" r="7" fill="#A3B1C6"/>
+            <circle id="dot-e" cx="120" cy="156" r="7" fill="#3B82F6"/>
+          </svg>
+          <div class="play-row">
+            <label for="play-km">Pochi km</label>
+            <input type="range" id="play-km" min="0" max="100" value="24" aria-label="Sposta i km all'anno">
+            <label for="play-km">Tanti km</label>
+          </div>
+          <p class="play-say" id="play-say" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="voci">
+      <div class="wrap method">
+        <div>
+          <p class="eyebrow">Cosa entra nel conto</p>
+          <h2>Tutto quello che paghi, una volta sola.</h2>
+          <p class="section-lead">Ogni voce finisce nella parte fissa o nel costo per km. La rivendita si sottrae una volta sola:
+            non si conta due volte.</p>
+        </div>
+        <div class="home-items">
+          <article class="home-item"><span class="phase">fisso</span><h3>Acquisto e rivendita</h3>
+            <p>Il prezzo pagato meno quanto vale l'auto quando la vendi, diviso sugli anni. Per l'elettrica c'è anche la wallbox, se serve.</p></article>
+          <article class="home-item"><span class="phase">fisso</span><h3>Incentivo</h3>
+            <p>Si sottrae, diviso sugli anni come l'acquisto.</p></article>
+          <article class="home-item"><span class="phase">fisso</span><h3>Assicurazione e bollo</h3>
+            <p>Quello che paghi ogni anno.</p></article>
+          <article class="home-item"><span class="phase">per km</span><h3>Energia</h3>
+            <p>Carburante o elettricità, con i consumi in città, fuori città e in autostrada. Per l'elettrica conta dove ricarichi: a casa costa molto meno che alla colonnina.</p></article>
+          <article class="home-item"><span class="phase">fisso e per km</span><h3>Manutenzione</h3>
+            <p>Una parte ogni anno e una parte che cresce con i km.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="fiducia">
+      <div class="wrap method">
+        <div>
+          <p class="eyebrow">Quanto fidarsi</p>
+          <h2>Il verdetto regge?</h2>
+          <p class="section-lead">Molti dati non si conoscono con precisione: quanto costerà l'energia, quanto varrà l'auto usata,
+            se arriverà un incentivo. Volta prova <span data-home="samples">1.000</span> scenari, ognuno con valori diversi per
+            i dati che non hai ancora fissato, e conta in quanti vince la stessa auto.</p>
+          <ul class="checks">
+            <li><span>Ogni tua risposta fissa un dato: negli scenari quel dato non cambia più.</span></li>
+            <li><span>Sopra il <span data-home="robust">90%</span> il verdetto è solido e puoi chiudere l'intervista.</span></li>
+            <li><span>Non è una probabilità statistica: dice quanto il verdetto resiste a ciò che non sappiamo.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="card-eyebrow">Come leggerla</p>
+          <div class="scenarios" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="other"></i></div>
+          <p class="scen-note">Se in 9 scenari su 10 vince la stessa auto, la confidenza è del 90%.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="domande">
+      <div class="wrap faq-wrap">
+        <p class="eyebrow">Domande</p>
+        <h2>Domande frequenti.</h2>
+        <details class="faq" open>
+          <summary>Perché a volte vince la termica?</summary>
+          <p>Perché l'elettrica costa di più da comprare e recupera solo con i km. Se fai pochi km, o ricarichi solo alle
+            colonnine, il risparmio per km è piccolo e non basta. Con molti km e la ricarica a casa, spesso vince l'elettrica.</p>
+        </details>
+        <details class="faq">
+          <summary>E se non so rispondere a una domanda?</summary>
+          <p>Rispondi «non so». Volta usa un valore tipico con il suo intervallo: il risultato c'è lo stesso, ma la confidenza
+            resta più bassa finché quel dato è incerto.</p>
+        </details>
+        <details class="faq">
+          <summary>Posso vedere e cambiare i numeri?</summary>
+          <p>Sì. Nell'intervista puoi accendere «formule e fonti» e vedere ogni parametro. C'è anche il
+            <a href="/esperto">calcolatore con tutti i dati</a>.</p>
+        </details>
+        <details class="faq">
+          <summary>I risultati sono preventivi? Le mie risposte vengono salvate?</summary>
+          <p>No, sono stime basate su ipotesi dichiarate. Le risposte restano nel tuo browser; si inviano solo se alla fine
+            scegli di aiutarci con il progetto.</p>
+        </details>
+        <div class="more-links">
+          <a class="btn btn-sage" href="/intervista">Inizia con Volta</a>
+          <a class="btn btn-outline" href="/metodologia">Metodologia e fonti</a>
+          <a class="btn btn-outline" href="/esperto">Calcolatore dettagliato</a>
+        </div>
+      </div>
+    </section>
   </main>
+  <footer class="land-foot"><div class="wrap">Progetto P5 · Automazione dei sistemi elettrici di trasporto. Le stime non sono preventivi.</div></footer>
+
+  <script>
+    // Selettore dei km sulle due rette: solo un disegno, nessun numero del modello.
+    (function () {
+      const r = document.getElementById("play-km"), say = document.getElementById("play-say");
+      const yT = (x) => 220 - (x - 40) * 160 / 340, yE = (x) => 170 - (x - 40) * 60 / 340;
+      function draw() {
+        const x = 40 + Number(r.value) * 3.4;
+        document.getElementById("km-line").setAttribute("x1", x); document.getElementById("km-line").setAttribute("x2", x);
+        document.getElementById("dot-t").setAttribute("cx", x); document.getElementById("dot-t").setAttribute("cy", yT(x));
+        document.getElementById("dot-e").setAttribute("cx", x); document.getElementById("dot-e").setAttribute("cy", yE(x));
+        const gap = yT(x) - yE(x);
+        say.innerHTML = Math.abs(gap) < 6 ? '<span class="p">Qui costano uguale: è il pareggio.</span>'
+          : gap > 0 ? 'Con questi km costa meno la <span class="t">termica</span>.'
+          : 'Con questi km costa meno l’<span class="e">elettrica</span>.';
+      }
+      r.addEventListener("input", draw); draw();
+    })();
+    // Numeri della confidenza presi dalla configurazione, non scritti a mano
+    fetch("/api/interview/setup").then((r) => r.json()).then((s) => {
+      const set = (sel, text) => document.querySelectorAll(sel).forEach((el) => { el.textContent = text; });
+      set("[data-home=samples]", String(s.monte_carlo.samples).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+      set("[data-home=robust]", `${Math.round(s.thresholds.robust_threshold * 100)}%`);
+    }).catch(() => {});
+  </script>
 </body>
 </html>

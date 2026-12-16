@@ -194,7 +194,7 @@
 @media (prefers-reduced-motion: reduce) {
   .volta, .volta.tilt, .volta.surprise, .ready-bubble { animation: none !important; transition: none !important; }
 }
-.ready-bubble[hidden], .progress-bubble[hidden], .more[hidden], .side[hidden] { display: none; }
+.ready-bubble[hidden], .progress-bubble[hidden], .more[hidden] { display: none; }
 
 /* Selettore dei km (richiesta dell'8/12): è un input, si distingue dalle barre di avanzamento e di confidenza */
 .km-input { margin-top: 18px; padding: 18px 18px 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
@@ -301,3 +301,22 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 
 .longest { margin-top: 18px; }
 .longest .episode-row input { width: 96px; }
+
+/* 16/12: gioco «Indovina» – a destra un disegno al posto dei numeri */
+.game-card { display: none; }
+.side.guessing > :not(.game-card) { display: none !important; }
+.side.guessing > .game-card { display: block; }
+.game-trips { display: block; width: 100%; max-height: 230px; margin: 12px auto 0; }
+.game-trips .bars rect { fill: #3B82F6; transform-box: fill-box; transform-origin: bottom; animation: grow .7s ease-out both; }
+.game-trips .bars rect.long { fill: #93C5FD; }
+.game-trips .bars rect:nth-child(2n) { animation-delay: .08s; } .game-trips .bars rect:nth-child(3n) { animation-delay: .16s; }
+.game-lbl { font: 700 13px var(--font-body); fill: #FBBF24; }
+.game-cap { margin-top: 8px; font-weight: 600; color: var(--ink); }
+.game-bills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+.game-bills div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: center; }
+.game-bills b { display: block; margin-top: 4px; }
+.game-ico { font-size: 22px; }
+.game-q { display: block; margin-top: 2px; font: 800 22px var(--font-display); color: #FBBF24; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .game-trips .bars rect, .game-q { animation: none; } }
