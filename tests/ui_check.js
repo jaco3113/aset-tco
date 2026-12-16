@@ -47,7 +47,10 @@ async function clickChoice(page, label) {
   page.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost"].includes(u.hostname)) out.external.push(r.url()); });
   // 16/12, fase 1: la risposta sulla gomma non deve mai uscire dalla pagina
   out.tyre_in_requests = 0;
-  page.on("request", (r) => { if ((r.postData() || "").includes("tyre")) out.tyre_in_requests++; });
+  out.bias_in_requests = 0;   // 16/12, fase 2: anche le risposte dei giochi, del viaggio più lungo e della batteria
+  page.on("request", (r) => { const d = r.postData() || "";
+    if (d.includes("tyre")) out.tyre_in_requests++;
+    if (/range_guess|bill_thermal|bill_electric|longest_|"reserve"|"bias"/.test(d)) out.bias_in_requests++; });
   await page.goto(`${BASE}/intervista`);
   await page.waitForTimeout(800);
   out.normal_running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
@@ -71,8 +74,32 @@ async function clickChoice(page, label) {
   out.suggested_bubble = await page.textContent("#bubble");
   await texts(page, "auto");
 
+  // 16/12, fase 2: gioco «Indovina» dopo le auto, con i numeri nascosti; Indietro toglie le risposte date lì
+  await page.click("#next"); await page.waitForTimeout(700);
+  const bias = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("p5_interview") || "{}").bias || {});
+  out.guess = { titles: await page.$$eval("#question h2", (els) => els.map((e) => e.textContent)),
+    side_hidden: await page.isHidden("aside.side") };
+  await page.click("#next"); await page.waitForTimeout(300);
+  out.guess.blocked = await page.isVisible("#error");
+  await page.click('#question button.choice[data-name="range_guess"][data-value="5"]');
+  await page.click('#question button.choice[data-name="bill_thermal"][data-value="1"]');
+  await page.click('#question button.choice[data-name="bill_electric"][data-value="0"]');
+  out.guess.saved = await bias();
+  await texts(page, "indovina");
+  await page.click("#next"); await page.waitForTimeout(700);
+  await page.click("#back"); await page.waitForTimeout(700);
+  out.guess.after_back = await bias();
+  out.guess.step_after_back = await page.$eval("#question h2", (e) => e.textContent);
+  await page.click('#question button.choice[data-name="range_guess"][data-value="5"]');
+  await page.click('#question button.choice[data-name="bill_thermal"][data-value="1"]');
+  await page.click('#question button.choice[data-name="bill_electric"][data-value="0"]');
+
   // 3. Settimana guidata (B8)
   await page.click("#next"); await page.waitForTimeout(900);
+  // 16/12, fase 2: viaggio più lungo dentro la domanda dei km, solo km e volte l'anno
+  await page.fill("#longest-km", "450"); await page.dispatchEvent("#longest-km", "change");
+  await page.fill("#longest-times", "2"); await page.dispatchEvent("#longest-times", "change");
+  out.longest = await bias();
   out.progress_bubble = await page.textContent("#progress-bubble");
   out.km_conf = await page.textContent("#volta-conf-pct");
   out.ready_hidden_at_km = await page.isHidden("#ready");
@@ -105,10 +132,18 @@ async function clickChoice(page, label) {
   await page.click('#question button.choice.unknown'); await page.click("#next"); await page.waitForTimeout(700);
   await clickChoice(page, "5 anni"); await texts(page, "anni");
   await page.click("#next"); await page.waitForTimeout(1200);
+  // 16/12, fase 2: la domanda sulla batteria arriva sempre dopo gli anni
+  out.battery_h2 = await page.textContent("#question h2");
+  await clickChoice(page, "Al 20%"); await texts(page, "batteria");
+  out.battery = (await bias()).reserve;
+  out.longest_kept = await bias();
+  await page.click("#next"); await page.waitForTimeout(1200);
+  out.adaptive_screens = 0;
   for (let i = 0; i < 4 && !(await page.textContent("#question h2")).includes("Ribalta"); i++) {
     const unknown = await page.$("#question button.choice.unknown");
     if (unknown) await unknown.click();
     await texts(page, `dettagli ${i + 1}`);
+    out.adaptive_screens++;
     if (!(await page.isHidden("#ready"))) { out.ready_seen = true; await page.click("#ready-go"); await page.waitForTimeout(1200); break; }
     await page.click("#next"); await page.waitForTimeout(1200);
   }
@@ -142,6 +177,9 @@ async function clickChoice(page, label) {
   await phone.goto(`${BASE}/intervista`); await phone.waitForTimeout(700);
   await phone.click('#question button.choice[data-name="ev_wins"]');
   await phone.click("#next"); await phone.waitForTimeout(700);
+  await phone.click("#next"); await phone.waitForTimeout(700);
+  for (const b of await phone.$$("#question button.choice.unknown")) await b.click();   // gioco «Indovina»
+  await phone.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_guess_phone.png"), fullPage: true });
   await phone.click("#next"); await phone.waitForTimeout(900);
   out.phone = await phone.evaluate(() => ({ overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     value_px: parseFloat(getComputedStyle(document.getElementById("km-out")).fontSize),

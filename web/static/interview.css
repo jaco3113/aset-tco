@@ -194,7 +194,7 @@
 @media (prefers-reduced-motion: reduce) {
   .volta, .volta.tilt, .volta.surprise, .ready-bubble { animation: none !important; transition: none !important; }
 }
-.ready-bubble[hidden], .progress-bubble[hidden], .more[hidden] { display: none; }
+.ready-bubble[hidden], .progress-bubble[hidden], .more[hidden], .side[hidden] { display: none; }
 
 /* Selettore dei km (richiesta dell'8/12): è un input, si distingue dalle barre di avanzamento e di confidenza */
 .km-input { margin-top: 18px; padding: 18px 18px 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
@@ -298,3 +298,6 @@ input[type=range].km-slider:focus-visible { outline: 3px solid var(--warn); outl
 /* Schede termica/elettrica con la linea colorata in alto (14/12, punto 8) */
 .sum-grid > div:first-child { border-top: 2px solid #A3B1C6; padding-top: 8px; }
 .sum-grid > div:last-child { border-top: 2px solid var(--sage); padding-top: 8px; }
+
+.longest { margin-top: 18px; }
+.longest .episode-row input { width: 96px; }

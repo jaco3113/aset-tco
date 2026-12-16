@@ -359,3 +359,27 @@ def test_no_level_question_in_interview():
     assert "Sai cambiare una gomma?" in js
     payload = js[js.index("function payload"):js.index("async function evaluate")]
     assert "tyre" not in payload
+
+
+def test_question_budget():
+    """16/12, fase 2: 5 domande di base + la batteria + le adattive restano entro il budget (8)."""
+    setup = client.get("/api/interview/setup").json()
+    assert len(setup["spine"]) == 5
+    assert len(setup["spine"]) + 1 + setup["max_adaptive"] <= setup["question_budget"] == 8
+
+
+def test_bias_bands_from_parameters():
+    """16/12, fase 2: le fasce di «Indovina il conto» vengono da parameters.yaml, contigue e con il centro dentro."""
+    bias = client.get("/api/interview/setup").json()["bias"]
+    for bands in (bias["fuel_bill"], bias["power_bill"]):
+        assert len(bands) == 5
+        for a, b in zip(bands, bands[1:]):
+            assert a["max"] == b["min"]
+        assert all(b["min"] < b["base"] < b["max"] for b in bands)
+
+
+def test_real_range_for_guess():
+    """16/12, fase 2: autonomia reale = batteria / consumo in autostrada (numeri inventati, dichiarati tali)."""
+    from p5.bias import real_range_km
+    assert real_range_km(50, 20) == pytest.approx(250)
+    assert real_range_km(None, 20) is None and real_range_km(50, None) is None and real_range_km(0, 20) is None

@@ -29,15 +29,18 @@ function countTo(id, value, fmt) {
   requestAnimationFrame(step);
 }
 
-const STEPS = ["bet", "auto", "km", "roads", "parking", "place", "years", "details", "verdict", "final"];
-const STAGE_OF = { bet: 0, auto: 0, km: 1, roads: 2, parking: 3, place: 4, years: 5, details: 6, verdict: 7, final: 7 };
-const MAX_ADAPTIVE = 3;
+// 16/12, fase 2: «guess» (i giochi «Indovina», fuori budget come la scommessa) e «battery» (prende un posto adattivo).
+const STEPS = ["bet", "auto", "guess", "km", "roads", "parking", "place", "years", "battery", "details", "verdict", "final"];
+const STAGE_OF = { bet: 0, auto: 0, guess: 0, km: 1, roads: 2, parking: 3, place: 4, years: 5, battery: 6, details: 6, verdict: 7, final: 7 };
+const maxAdaptive = () => S.setup.max_adaptive;   // da parameters.yaml (bias.max_adaptive)
 
 const S = {
   setup: null, catalog: null, step: "bet", history: [], answers: {}, bet: { ev_wins: null, km: 15000 },
   tyre_self_efficacy: null, formulas: null, thermal: null, electric: null, pickKind: "ice", progressMax: 0,
   result: null, adaptiveAsked: [], currentAdaptive: null, jumped: false, chart: null, seq: 0,
   episodes: {}, extra: {}, arms: null, session: null, started: null,
+  // 16/12, fase 2: risposte per i due divari. Restano solo nella sessione: mai nella richiesta al server né nel calcolo.
+  bias: {},
 };
 
 // ── Persistenza solo di sessione (§3.6: la scommessa non esce dalla sessione) ──
@@ -48,7 +51,7 @@ function save() {
       answers: S.answers, tyre_self_efficacy: S.tyre_self_efficacy, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, arrival: S.arrival, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
-      episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started,
+      episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started, bias: S.bias,
     }));
   } catch (_) { /* storage non disponibile */ }
 }
@@ -253,7 +256,7 @@ function updateReady(conf) {
 }
 
 function renderProgressBubble() {
-  const n = VoltaLogic.remainingQuestions(S.step, { maxAdaptive: MAX_ADAPTIVE, adaptiveAsked: S.adaptiveAsked.length,
+  const n = VoltaLogic.remainingQuestions(S.step, { maxAdaptive: maxAdaptive(), adaptiveAsked: S.adaptiveAsked.length,
                                                     skipRoads: S.kmMode === "guided" && !!S.answers.week });
   const text = ["verdict", "final"].includes(S.step) ? "" : VoltaLogic.progressSentence(n);
   $("progress-bubble").hidden = !text;
@@ -377,6 +380,8 @@ const BUBBLE = {
   auto: () => (S.suggested
     ? "Ti propongo due auto di prova con un pareggio vicino ai km di chi guida in media: puoi cambiarle."
     : "Scegli le due auto da confrontare: una termica o ibrida e un'elettrica."),
+  guess: () => "Un gioco, come la scommessa: indovina. Il risultato te lo dico alla fine.",
+  battery: () => "Una domanda di guida: non cambia il costo, solo quando ti fermeresti a ricaricare.",
   km: () => (S.kmMode === "guided" ? weekBubble() : "Quanti chilometri fai in un anno? È la risposta che pesa di più."),
   roads: () => "Città, statali o autostrada? L'elettrica consuma poco in città e di più in autostrada.",
   parking: () => "Dove dorme l'auto la notte? Ricaricare a casa costa molto meno che alla colonnina.",
@@ -400,6 +405,8 @@ function renderQuestion() {
   $("bubble").innerHTML = BUBBLE[S.step]();
   renderProgressBubble();
   $("back").hidden = S.step === "bet";
+  // 16/12, fase 2: durante il gioco «Indovina» i numeri restano nascosti, per non suggerire la risposta
+  document.querySelector(".side").hidden = S.step === "guess";
   $("next").hidden = S.step === "final";
   $("next").textContent = S.step === "verdict" ? "Vai al finale" : "Avanti";
   const setup = S.setup;
@@ -444,8 +451,14 @@ function renderQuestion() {
       if (kind === "ice") { S.thermal = b.dataset.id; S.pickKind = "bev"; } else { S.electric = b.dataset.id; if (!S.thermal) S.pickKind = "ice"; }
       save(); renderQuestion(); evaluate();
     }));
+  } else if (S.step === "guess") {
+    renderGuess(q);
+  } else if (S.step === "battery") {
+    renderBattery(q);
   } else if (S.step === "km" && S.kmMode === "guided") {
     renderWeek(q);
+    q.insertAdjacentHTML("beforeend", longestTripBox());
+    bindLongestTrip();
   } else if (S.step === "km") {
     const bands = Object.entries(setup.km_bands).map(([k, v]) => [v.adt_km, v.label]);
     const value = typeof a.km === "number" ? a.km : null;
@@ -462,8 +475,10 @@ function renderQuestion() {
       </div>
       ${choices("km", bands, a.km)}
       ${kmSlider(value ?? anchorKm())}
-      <p class="help">«Non so» usa un profilo tipo e allarga l'incertezza.</p>`;
+      <p class="help">«Non so» usa un profilo tipo e allarga l'incertezza.</p>
+      ${longestTripBox()}`;
     bindModeSwitch();
+    bindLongestTrip();
     const r = $("km-exact");
     const showKm = (v) => {
       $("km-out").innerHTML = v != null ? `${km(v)} <small>km/anno</small>` : "—";
@@ -523,6 +538,57 @@ function renderQuestion() {
     renderFinal(q);
   }
   renderFormulas();
+}
+
+// ── 16/12, fase 2: giochi «Indovina», viaggio più lungo e batteria ─────────
+// Le risposte vanno solo in S.bias (sessione). Il verdetto non le vede mai.
+function electricRangeKm() {
+  const v = (S.catalog?.vehicles || []).find((x) => x.id === S.electric);
+  return v && v.range_real_km ? Math.round(v.range_real_km / 10) * 10 : null;
+}
+function bandLabel(b, i, n) {
+  if (i === 0) return `fino a ${eur(b.max)}`;
+  if (i === n - 1) return `oltre ${eur(b.min)}`;
+  return `${eur(b.min)} – ${eur(b.max)}`;
+}
+function bandChoices(name, bands, current) {
+  return choices(name, bands.map((b, i) => [i, bandLabel(b, i, bands.length)]), current);
+}
+function renderGuess(q) {
+  const b = S.bias, X = electricRangeKm();
+  const bands = S.setup.bias;
+  q.innerHTML = `<h2>Indovina: su 10 dei tuoi viaggi, quanti farebbe ${X ? `un'auto con ${km(X)} km di autonomia` : "l'elettrica che hai scelto"} senza fermarsi?</h2>
+      ${choices("range_guess", Array.from({ length: 11 }, (_, i) => [i, String(i)]), b.range_guess)}
+      <h2>Indovina il conto: quanto spendi di carburante in un anno?</h2>
+      ${bandChoices("bill_thermal", bands.fuel_bill, b.bill_thermal)}
+      <h2>E quanto spenderesti con l'elettrica?</h2>
+      ${bandChoices("bill_electric", bands.power_bill, b.bill_electric)}`;
+  bindChoices((name, v) => {
+    S.bias = { ...S.bias, [name]: v };
+    if (name === "range_guess") S.bias.range_guess_km = X;   // l'autonomia mostrata nella domanda
+    save();
+  });
+}
+function longestTripBox() {
+  const b = S.bias;
+  return `<div class="episode longest">
+      <p class="episode-q">Il viaggio più lungo che hai fatto in auto l'anno scorso: quanti km? <span class="help">(facoltativo)</span></p>
+      <div class="episode-row"><input type="number" id="longest-km" min="0" max="3000" step="10" inputmode="numeric" value="${b.longest_km ?? ""}" aria-label="km del viaggio più lungo"> <span>km</span>
+        <input type="number" id="longest-times" min="0" max="52" step="1" inputmode="numeric" value="${b.longest_times ?? ""}" aria-label="quante volte l'anno"> <span>volte l'anno</span></div>
+    </div>`;
+}
+function bindLongestTrip() {
+  const set = (id, key) => $(id).addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    S.bias = { ...S.bias, [key]: e.target.value !== "" && v >= 0 ? v : undefined };
+    save();
+  });
+  set("longest-km", "longest_km"); set("longest-times", "longest_times");
+}
+function renderBattery(q) {
+  q.innerHTML = `<h2>Sei in autostrada e la batteria scende: a che punto cerchi una colonnina?</h2>
+      ${choices("reserve", [[0.4, "Al 40%"], [0.3, "Al 30%"], [0.2, "Al 20%"], [0.1, "Al 10%"]], S.bias.reserve)}`;
+  bindChoices((_, v) => { S.bias = { ...S.bias, reserve: v }; save(); });
 }
 
 function renderAdaptive(q) {
@@ -964,6 +1030,8 @@ const TITLES = {
   place: ["Inverno e autonomia", "Autonomia d'inverno in autostrada, con il consumo a −10 °C del catalogo."],
   years: ["Costo cumulato nel tempo", "Esborso mese per mese, senza valore residuo né attualizzazione."],
   details: ["Le due rette", "Costo annuo in funzione dei km: F + c · km."],
+  guess: ["Un gioco", "I numeri arrivano dopo."],
+  battery: ["Inverno e autonomia", "Autonomia d'inverno in autostrada, con il consumo a −10 °C del catalogo."],
   verdict: ["Il verdetto", "Le due rette, il pareggio D* e i tuoi km."],
   final: ["Costo cumulato nel tempo", "La stessa gara, come grafico."],
 };
@@ -1013,7 +1081,7 @@ function chartConfigRaw() {
       options: euroY(base), example: c.charging.example,
       extra: `Ricarica a casa: ${pct(c.charging.beta)}. Differenza casa–colonnina: <strong>${eur(c.charging.monthly_public - c.charging.monthly_home)}/mese</strong>.` +
         (c.charging.wallbox_cost ? ` Wallbox considerata: ${eur(c.charging.wallbox_cost)}.` : "") };
-    case "place": {
+    case "place": case "battery": {
       const w = c.place.winter;
       if (w.error) return { none: `Autonomia non calcolabile: ${w.error}.` };
       const o = base; o.indexAxis = "y"; o.scales.x.ticks.callback = (v) => `${km(v)} km`; o.plugins.legend.display = false;
@@ -1050,7 +1118,7 @@ function chartConfigRaw() {
 const AXES = {
   auto: [null, "valore (€)"], km: ["chilometri all'anno (km/anno)", "costo per km (€/km)"], week: [null, "km al giorno"],
   roads: [null, "costo dell'energia (€/100 km)"], parking: [null, "energia dell'elettrica (€/mese)"],
-  place: ["distanza (km)", null], years: ["mese di possesso", "spesa cumulata (€)"], final: ["mese di possesso", "spesa cumulata (€)"],
+  place: ["distanza (km)", null], battery: ["distanza (km)", null], years: ["mese di possesso", "spesa cumulata (€)"], final: ["mese di possesso", "spesa cumulata (€)"],
   details: ["chilometri all'anno (km/anno)", "costo annuo (€/anno)"], verdict: ["chilometri all'anno (km/anno)", "costo annuo (€/anno)"],
 };
 function chartConfig() {
@@ -1109,13 +1177,13 @@ function changed() { save(); clearTimeout(timer); timer = setTimeout(evaluate, 1
 // domanda successiva si ricalcolano sullo stato ridotto (i parametri senza risposta tornano all'intervallo
 // triangolare, con lo stesso seme). La barra delle tappe invece non torna indietro (§9.5: progressMax resta).
 const SNAP_FIELDS = ["step", "answers", "thermal", "electric", "suggested", "pickKind", "kmMode", "episodes",
-                     "adaptiveAsked", "currentAdaptive", "extra"];
+                     "adaptiveAsked", "currentAdaptive", "extra", "bias"];
 function snapshot() {
   const o = {};
   for (const k of SNAP_FIELDS) o[k] = S[k] === undefined ? null : JSON.parse(JSON.stringify(S[k]));
   return o;
 }
-const SNAP_DEFAULTS = { answers: {}, episodes: {}, adaptiveAsked: [], extra: {}, pickKind: "ice" };
+const SNAP_DEFAULTS = { answers: {}, episodes: {}, adaptiveAsked: [], extra: {}, pickKind: "ice", bias: {} };
 function applySnapshot(o) {
   for (const k of SNAP_FIELDS) {
     const v = o[k] == null && k in SNAP_DEFAULTS ? SNAP_DEFAULTS[k] : o[k];
@@ -1148,6 +1216,9 @@ function requireAnswer() {
     return null;
   }
   if (need && !(need in a)) return "Rispondi oppure scegli «Non so».";
+  if (S.step === "guess" && ["range_guess", "bill_thermal", "bill_electric"].some((k) => !(k in S.bias)))
+    return "Rispondi alle tre domande del gioco, anche con «Non so».";
+  if (S.step === "battery" && !("reserve" in S.bias)) return "Rispondi oppure scegli «Non so».";
   if (S.step === "details" && S.currentAdaptive && !(S.currentAdaptive in a)) return "Rispondi oppure scegli «Non so».";
   return null;
 }
@@ -1156,18 +1227,19 @@ async function next() {
   const msg = requireAnswer();
   if (msg) { $("error").hidden = false; $("error").textContent = msg; return; }
   $("error").hidden = true;
-  const order = ["bet", "auto", "km", "roads", "parking", "place", "years"];
-  if (order.includes(S.step) && S.step !== "years") {
+  const order = ["bet", "auto", "guess", "km", "roads", "parking", "place", "years", "battery"];
+  if (S.step === "battery" && S.jumped) { S.currentAdaptive = null; go("verdict"); return; }   // arrivati dal «Vedi il verdetto»
+  if (order.includes(S.step) && S.step !== "battery") {
     let target = order[order.indexOf(S.step) + 1];
     if (target === "roads" && S.kmMode === "guided" && S.answers.week) target = "parking";   // la settimana dice già le strade
     go(target); return;
   }
-  if (S.step === "years" || S.step === "details") {
+  if (S.step === "battery" || S.step === "details") {
     if (S.step === "details" && S.currentAdaptive) S.adaptiveAsked.push(S.currentAdaptive);
     const r = await evaluate();
     if (!r) return;
     // B2: a confidenza robusta decide l'utente con il fumetto; qui si va al verdetto solo se le domande sono finite
-    if (!r.next_question || S.adaptiveAsked.length >= MAX_ADAPTIVE) {
+    if (!r.next_question || S.adaptiveAsked.length >= maxAdaptive()) {
       S.jumped = r.robust; S.currentAdaptive = null; go("verdict"); return;
     }
     S.currentAdaptive = r.next_question;
@@ -1225,7 +1297,7 @@ async function init() {
   $("more").addEventListener("click", () => { S.formulas = true; S.level = initialLevel(); save(); renderFormulas(); evaluate(); });
   $("expert-reset").addEventListener("click", () => { S.overrides = {}; save(); evaluate(); });
   $("ready-go").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); S.jumped = true;
-    S.currentAdaptive = null; $("ready").hidden = true; go("verdict"); });
+    S.currentAdaptive = null; $("ready").hidden = true; go("reserve" in S.bias ? "verdict" : "battery"); });
   $("ready-stay").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); $("ready").hidden = true; save(); });
   if (!S.arrival) S.arrival = snapshot();
   $("next").addEventListener("click", next);

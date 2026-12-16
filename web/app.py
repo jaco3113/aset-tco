@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from p5.catalog import load_catalog, road_class_consumption  # noqa: E402
+from p5.bias import real_range_km  # noqa: E402
 from p5.configurator import POWERTRAIN_LABELS  # noqa: E402
 from p5.model import MissingDataError  # noqa: E402
 from p5.parameters import load_parameters  # noqa: E402
@@ -274,7 +275,7 @@ def catalog() -> dict:
             "body_type": e.data["body_type"], "price": e.get("price.list_eur"),
             "price_date": e.get("price.date"), "price_source": e.get("price.source"),
             "power_kw": e.get("power_kw"), "battery_kwh": e.get("battery_usable_kwh"),
-            "missing": list(e.missing), "consumption": None, "notes": [], "error": None,
+            "missing": list(e.missing), "consumption": None, "range_real_km": None, "notes": [], "error": None,
             "image": f"/images/{e.get('image_file')}" if e.get("image_file") and (IMAGES / e.get("image_file")).exists() else None,
             "image_credit": e.get("image_credit"),
         }
@@ -282,6 +283,8 @@ def catalog() -> dict:
             cons = road_class_consumption(e, params)
             item["consumption"] = {r: sum(v["alphas"][k] * cons.mild[k] for k in v["alphas"]) for r, v in routes.items()}
             item["notes"] = list(cons.notes)
+            if e.is_electric:   # file del 16/12: autonomia reale per il gioco «Indovina», mai nel calcolo
+                item["range_real_km"] = real_range_km(item["battery_kwh"], cons.mild["highway"])
         except MissingDataError as exc:
             item["error"] = str(exc)
         if item["price"] is None and not item["error"]:

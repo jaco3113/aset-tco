@@ -32,6 +32,7 @@ from p5.experience import (
     winner,
 )
 from p5.weekly import LongTrip, Trip, long_trips_from_dicts, trips_from_dicts
+from p5.bias import bill_bands
 from p5.interview import SPINE, build_interview_state, next_adaptive_question
 from p5.model import (
     ROAD_CLASSES,
@@ -233,6 +234,10 @@ def setup() -> dict:
         "km_reference": params.spec("experience.km_reference_it").base,
         "monte_carlo": {"samples": int(params.value("experience.mc_samples")), "seed": int(params.value("experience.mc_seed"))},
         "suggested_pair": suggested_pair(catalog, params, profiles, set(borrowed)),
+        # File del 16/12: budget delle domande e fasce dei giochi «Indovina» (solo per le domande, mai nel calcolo)
+        "max_adaptive": int(params.value("bias.max_adaptive")),
+        "question_budget": int(params.value("bias.question_budget")),
+        "bias": {"fuel_bill": bill_bands(params, "fuel_bill"), "power_bill": bill_bands(params, "power_bill")},
     }
 
 

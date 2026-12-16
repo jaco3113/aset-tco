@@ -21,12 +21,13 @@
   }
 
   // B4: domande rimaste, stimate: passi fissi che mancano più le domande adattive ancora possibili.
-  const SPINE = ["auto", "km", "roads", "parking", "place", "years"];
+  // 16/12, fase 2: dopo gli anni c'è sempre la domanda sulla batteria; il gioco «Indovina» non conta (come la scommessa)
+  const SPINE = ["auto", "km", "roads", "parking", "place", "years", "battery"];
   function remainingQuestions(step, opts) {
     const o = opts || {};
     const adaptiveLeft = Math.max(0, (o.maxAdaptive || 0) - (o.adaptiveAsked || 0));
     if (step === "bet") return SPINE.length + adaptiveLeft;
-    const i = SPINE.indexOf(step);
+    const i = SPINE.indexOf(step === "guess" ? "auto" : step);
     if (i >= 0) {
       let left = SPINE.length - 1 - i;
       if (o.skipRoads && i < SPINE.indexOf("roads")) left -= 1;

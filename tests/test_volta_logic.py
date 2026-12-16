@@ -46,9 +46,12 @@ def test_ready_without_confidence():
 
 
 def test_remaining_questions():
-    assert run('L.remainingQuestions("km", {maxAdaptive: 3, adaptiveAsked: 0})') == 4 + 3
-    assert run('L.remainingQuestions("km", {maxAdaptive: 3, adaptiveAsked: 0, skipRoads: true})') == 3 + 3
-    assert run('L.remainingQuestions("years", {maxAdaptive: 3, adaptiveAsked: 1})') == 2
-    assert run('L.remainingQuestions("details", {maxAdaptive: 3, adaptiveAsked: 2})') == 0
+    # 16/12, fase 2: 2 adattive e la batteria sempre dopo gli anni; il gioco «Indovina» non conta
+    assert run('L.remainingQuestions("km", {maxAdaptive: 2, adaptiveAsked: 0})') == 5 + 2
+    assert run('L.remainingQuestions("km", {maxAdaptive: 2, adaptiveAsked: 0, skipRoads: true})') == 4 + 2
+    assert run('L.remainingQuestions("guess", {maxAdaptive: 2, adaptiveAsked: 0})') == 6 + 2
+    assert run('L.remainingQuestions("years", {maxAdaptive: 2, adaptiveAsked: 0})') == 1 + 2
+    assert run('L.remainingQuestions("battery", {maxAdaptive: 2, adaptiveAsked: 0})') == 2
+    assert run('L.remainingQuestions("details", {maxAdaptive: 2, adaptiveAsked: 1})') == 0
     assert run('L.progressSentence(1)') == "Ci sono quasi: ancora una domanda."
     assert run('L.progressSentence(5)') == "Ancora circa 5 domande."

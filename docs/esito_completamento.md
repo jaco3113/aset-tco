@@ -338,7 +338,34 @@ Altre modifiche della fase:
 
 Prove: `pytest` 351 test passati (5 nuovi).
 
-## Da decidere prima della fase 2
+## Fase 2 – Nuove domande (tono leggero)
+
+Decisioni del gruppo del 16/12 sul budget (le 4 domande non ci stavano nelle 8 già occupate):
+i due «Indovina» contano come la scommessa, fuori budget, in una sola schermata; il viaggio più lungo entra nella
+domanda dei km; la batteria prende un posto adattivo (le adattive passano da 3 a 2). Del viaggio più lungo si
+chiedono solo km e volte l'anno, **senza il luogo**.
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Viaggio più lungo (km e volte l'anno) | Fatto, dentro la domanda dei km (veloce e guidata), facoltativo | `docs/prove/viaggio_lungo_telefono.png`; test `test_longest_trip_and_battery_session_only` |
+| «Indovina» autonomia, come gioco, risultato non mostrato | Fatto, subito dopo la scelta delle auto. X = autonomia reale dell'elettrica scelta (batteria / consumo in autostrada con clima mite, arrotondata a 10 km), funzione pura `p5/bias.py::real_range_km` | `docs/prove/indovina_telefono.png`; test `test_guess_game_session_only_and_back`, `test_real_range_for_guess` |
+| «Indovina il conto», due numeri a fasce | Fatto, nella stessa schermata; 5 fasce per la termica e 5 per l'elettrica in `parameters.yaml` (`bias.fuel_bill_*`, `bias.power_bill_*`, `kind: ipotesi`) | test `test_bias_bands_from_parameters` |
+| Batteria 40/30/20/10 % | Fatto, dopo gli anni; se si salta al verdetto con «Vedi il verdetto», la batteria viene chiesta prima | `docs/prove/batteria_telefono.png` |
+| Dove parcheggia: non duplicato | Fatto | resta la domanda della ricarica |
+| Ogni risposta solo in sessione | Fatto: le risposte stanno in `bias` nella memoria di sessione; nessuna richiesta al server le contiene | test `test_longest_trip_and_battery_session_only` (`bias_in_requests == 0`) |
+| «Indietro» toglie l'ultima risposta | Fatto: `bias` è nella pila delle risposte | test `test_guess_game_session_only_and_back` (dopo Indietro le tre risposte del gioco non ci sono più) |
+| Totale domande ≤ 8 | Fatto: 5 di base + batteria + al massimo 2 adattive = 8 (`bias.max_adaptive`, `bias.question_budget` in `parameters.yaml`) | test `test_question_budget` e `test_question_budget_in_browser` |
+
+Note:
+- durante il gioco i grafici e il riepilogo sono nascosti, per non suggerire la risposta. Resta visibile la
+  confidenza sotto Volta, che dice quale auto conviene ma non i costi dell'energia;
+- `reserve` è salvata ma non usata: la fase 3 la userà per la quota usabile della batteria (copertura dei viaggi);
+- `kind: ipotesi` è un tipo di dato nuovo, accettato da `p5/parameters.py`;
+- le risposte «Non so» sono ammesse anche nei giochi: in quel caso il profilo non si calcolerà (fase 3).
+
+Prove: `pytest` 357 test passati.
+
+## Da decidere prima della fase 2 (scritto dopo la fase 1)
 
 1. **Regola 5 e catalogo**: il file chiede di non toccare `data/catalog.yaml` in questo giro. Il catalogo era già
    stato pubblicato il 15/12 (24 auto, 16 selezionabili) su richiesta: non l'ho più toccato.

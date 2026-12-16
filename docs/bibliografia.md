@@ -4,10 +4,16 @@ Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei
 non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
 manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 
-## Fonti esterne (34)
+## Fonti esterne (40)
 
 - ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
 - ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
+- Decisione del gruppo del 16/12/2026: le adattive passano da 3 a 2 per far posto alla domanda sulla batteria (budget di 8: 5 di base + batteria + 2 adattive) (consultata: 2026-12-16). Usata per: `bias.max_adaptive`.
+- Fascia suggerita per «Indovina il conto», carburante della termica; base = centro della fascia (ipotesi) (consultata: 2026-12-16). Usata per: `bias.fuel_bill_1`, `bias.fuel_bill_2`, `bias.fuel_bill_3`, `bias.fuel_bill_4`.
+- Fascia suggerita per «Indovina il conto», carburante della termica; ultima fascia aperta, chiusa a 4.500 per avere un centro (ipotesi) (consultata: 2026-12-16). Usata per: `bias.fuel_bill_5`.
+- Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi) (consultata: 2026-12-16). Usata per: `bias.power_bill_1`, `bias.power_bill_2`, `bias.power_bill_3`, `bias.power_bill_4`.
+- Fascia suggerita per «Indovina il conto», energia dell'elettrica; ultima fascia aperta, chiusa a 2.500 per avere un centro (ipotesi) (consultata: 2026-12-16). Usata per: `bias.power_bill_5`.
+- File del 16/12/2026, fase 2: al massimo 5 domande di base + 3 come oggi; i giochi «Indovina» contano come la scommessa, fuori budget (decisione del gruppo del 16/12) (consultata: 2026-12-16). Usata per: `bias.question_budget`.
 - ISPRA, Rapporti 430/2026 «Settore elettrico: emissioni di CO2 e altri impatti», Tabella 1.7, fattore di emissione per i consumi elettrici (incluse perdite di rete e quota importata): 2025 preliminare 199,6 g/kWh (base), 2024 192,6 (min), 2023 234,7 (max) (consultata: 2026-12-13). Usata per: `emissions.ef_grid`.
 - ISPRA, Rapporti 430/2026, Tabella 1.4: benzina, valore di default IPCC 2006 (69,3 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_petrol`.
 - ISPRA, Rapporti 430/2026, Tabella 1.4: gasolio, valore di default IPCC 2006 (74,1 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_diesel`.

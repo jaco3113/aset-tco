@@ -286,3 +286,19 @@ emissions:
   ef_diesel:      {kind: dichiarato, territory: "generale", base: 3.186, unit: "t CO2/t", date: "2026-12-13", source: "ISPRA, Rapporti 430/2026, Tabella 1.4: gasolio, valore di default IPCC 2006 (74,1 t CO2/TJ)"}
   density_petrol: {kind: stimato, territory: "generale", min: 0.720, base: 0.7475, max: 0.775, unit: "kg/l", source: "Norma EN 228, densità a 15 °C tra 720 e 775 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma"}
   density_diesel: {kind: stimato, territory: "generale", min: 0.820, base: 0.8325, max: 0.845, unit: "kg/l", source: "Norma EN 590, densità a 15 °C tra 820 e 845 kg/m³; base = punto medio (ipotesi), da verificare sul testo della norma"}
+
+# File del 16/12/2026 («i due bias»): servono solo a fare le domande e a misurare i divari, mai al verdetto.
+# Nessun valore da fonte: tutte ipotesi del gruppo (proposta dell'agente), da rivedere.
+bias:
+  max_adaptive:    {kind: ipotesi, territory: "generale", base: 2, unit: "domande", date: "2026-12-16", source: "Decisione del gruppo del 16/12/2026: le adattive passano da 3 a 2 per far posto alla domanda sulla batteria (budget di 8: 5 di base + batteria + 2 adattive)"}
+  question_budget: {kind: ipotesi, territory: "generale", base: 8, unit: "domande", date: "2026-12-16", source: "File del 16/12/2026, fase 2: al massimo 5 domande di base + 3 come oggi; i giochi «Indovina» contano come la scommessa, fuori budget (decisione del gruppo del 16/12)"}
+  fuel_bill_1:     {kind: ipotesi, territory: "Italia", min: 0,    base: 400,  max: 800,  unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», carburante della termica; base = centro della fascia (ipotesi)"}
+  fuel_bill_2:     {kind: ipotesi, territory: "Italia", min: 800,  base: 1150, max: 1500, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», carburante della termica; base = centro della fascia (ipotesi)"}
+  fuel_bill_3:     {kind: ipotesi, territory: "Italia", min: 1500, base: 1850, max: 2200, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», carburante della termica; base = centro della fascia (ipotesi)"}
+  fuel_bill_4:     {kind: ipotesi, territory: "Italia", min: 2200, base: 2600, max: 3000, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», carburante della termica; base = centro della fascia (ipotesi)"}
+  fuel_bill_5:     {kind: ipotesi, territory: "Italia", min: 3000, base: 3750, max: 4500, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», carburante della termica; ultima fascia aperta, chiusa a 4.500 per avere un centro (ipotesi)"}
+  power_bill_1:    {kind: ipotesi, territory: "Italia", min: 0,    base: 150,  max: 300,  unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi)"}
+  power_bill_2:    {kind: ipotesi, territory: "Italia", min: 300,  base: 450,  max: 600,  unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi)"}
+  power_bill_3:    {kind: ipotesi, territory: "Italia", min: 600,  base: 800,  max: 1000, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi)"}
+  power_bill_4:    {kind: ipotesi, territory: "Italia", min: 1000, base: 1250, max: 1500, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi)"}
+  power_bill_5:    {kind: ipotesi, territory: "Italia", min: 1500, base: 2000, max: 2500, unit: "€/anno", date: "2026-12-16", source: "Fascia suggerita per «Indovina il conto», energia dell'elettrica; ultima fascia aperta, chiusa a 2.500 per avere un centro (ipotesi)"}

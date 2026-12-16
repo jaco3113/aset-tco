@@ -149,3 +149,29 @@ def test_no_level_question_and_tyre_first(ui):
 def test_tyre_answer_never_sent(ui):
     """16/12, fase 1: la risposta sulla gomma resta nella sessione, nessuna richiesta al server la contiene."""
     assert ui["tyre_in_requests"] == 0
+
+
+def test_guess_game_session_only_and_back(ui):
+    """16/12, fase 2: il gioco «Indovina» chiede tre risposte, nasconde i numeri, resta in sessione e Indietro lo toglie."""
+    g = ui["guess"]
+    assert g["titles"][0].startswith("Indovina: su 10 dei tuoi viaggi") and "km di autonomia" in g["titles"][0]
+    assert g["titles"][1].startswith("Indovina il conto") and len(g["titles"]) == 3
+    assert g["side_hidden"] is True and g["blocked"] is True
+    assert g["saved"]["range_guess"] == 5 and g["saved"]["bill_thermal"] == 1 and g["saved"]["bill_electric"] == 0
+    assert g["saved"]["range_guess_km"] > 0
+    assert not {"range_guess", "bill_thermal", "bill_electric"} & set(g["after_back"])
+    assert g["step_after_back"] == g["titles"][0]
+
+
+def test_longest_trip_and_battery_session_only(ui):
+    """16/12, fase 2: viaggio più lungo (km e volte, nessun luogo) e batteria salvati solo in sessione."""
+    assert ui["longest"]["longest_km"] == 450 and ui["longest"]["longest_times"] == 2
+    assert ui["longest_kept"]["longest_km"] == 450
+    assert ui["battery_h2"].startswith("Sei in autostrada e la batteria scende")
+    assert ui["battery"] == 0.2
+    assert ui["bias_in_requests"] == 0
+
+
+def test_question_budget_in_browser(ui):
+    """16/12, fase 2: le domande nel budget restano al massimo 8 (5 di base + batteria + al massimo 2 adattive)."""
+    assert ui["adaptive_screens"] <= 2
