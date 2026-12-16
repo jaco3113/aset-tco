@@ -597,6 +597,54 @@ def parameter_panel(state, built) -> list:
     return rows
 
 
+class BiasIn(BaseModel):
+    """File del 16/12, fase 4: risposte dei giochi, lette dalla sessione solo per calcolare i divari dopo il verdetto.
+
+    Non si salvano e non entrano nel verdetto (che si calcola con `POST /api/interview`, senza queste risposte).
+    """
+    thermal_id: str
+    electric_id: str
+    answers: dict[str, Any] = Field(default_factory=dict)
+    bias: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/bias")
+def bias(body: BiasIn) -> dict:
+    from p5.bias import annual_trips, bias_report, real_range_km
+    from p5.catalog import road_class_consumption
+    from p5.model import breakdown
+    from p5.weekly import long_trips_from_dicts, trips_from_dicts
+    params, borrowed, catalog, is_demo, profiles = _data()
+    try:
+        thermal_entry, electric_entry = catalog.by_id(body.thermal_id), catalog.by_id(body.electric_id)
+        built = build_interview_state(thermal_entry, electric_entry, body.answers, params, profiles, set(borrowed))
+        thermal, electric, common = built.state.build()
+    except KeyError as exc:
+        raise HTTPException(status_code=422, detail=f"auto non in catalogo: {exc}") from exc
+    except (ValueError, MissingDataError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    b = body.bias
+    week = body.answers.get("week") if isinstance(body.answers.get("week"), dict) else None
+    trips = annual_trips(trips_from_dicts(week.get("trips") or []), long_trips_from_dicts(week.get("long_trips") or []),
+                         params.value("experience.weeks_per_year"), b.get("longest_km"), b.get("longest_times")) if week else []
+    range_km = b.get("range_guess_km")
+    if not isinstance(range_km, (int, float)) or range_km <= 0:   # autonomia mostrata nel gioco; altrimenti dal catalogo
+        try:
+            cons = road_class_consumption(electric_entry, params)
+            range_km = real_range_km(electric_entry.get("battery_usable_kwh"), cons.mild["highway"])
+        except MissingDataError:
+            range_km = None
+    report = bias_report(
+        trips=trips, range_km=range_km, reserve=b.get("reserve"), default_share=params.value("bias.usable_share"),
+        range_guess=b.get("range_guess"), bill_thermal=b.get("bill_thermal"), bill_electric=b.get("bill_electric"),
+        fuel_bands=bill_bands(params, "fuel_bill"), power_bands=bill_bands(params, "power_bill"),
+        model_thermal=breakdown(thermal, common)["energy"], model_electric=breakdown(electric, common)["energy"],
+        range_threshold=params.value("bias.gap_range_threshold"), saving_threshold=params.value("bias.gap_saving_threshold"))
+    report["names"] = {"thermal": thermal_entry.display_name, "electric": electric_entry.display_name}
+    report["fast_mode"] = week is None
+    return report
+
+
 @router.get("/formulas")
 def formulas() -> dict:
     """Formule della pagina a scroll, con simboli e unità (richiesta dell'8/12, punto 1)."""

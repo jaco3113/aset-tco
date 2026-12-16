@@ -48,7 +48,8 @@ async function clickChoice(page, label) {
   // 16/12, fase 1: la risposta sulla gomma non deve mai uscire dalla pagina
   out.tyre_in_requests = 0;
   out.bias_in_requests = 0;   // 16/12, fase 2: anche le risposte dei giochi, del viaggio più lungo e della batteria
-  page.on("request", (r) => { const d = r.postData() || "";
+  // l'unica richiesta che porta le risposte dei giochi è quella dei divari, dopo il verdetto (fase 4): non conta qui
+  page.on("request", (r) => { const d = r.url().endsWith("/api/interview/bias") ? "" : (r.postData() || "");
     if (d.includes("tyre")) out.tyre_in_requests++;
     if (/range_guess|bill_thermal|bill_electric|longest_|"reserve"|"bias"/.test(d)) out.bias_in_requests++; });
   await page.goto(`${BASE}/intervista`);
@@ -182,6 +183,25 @@ async function clickChoice(page, label) {
       out.symbol_rows = await page.$$eval(".symbols tbody tr", (els) => els.length);
     }
   }
+  // 16/12, fase 4: moduli sulle stime e seconda stima nella pagina «Come è stato calcolato» (stessa sessione)
+  await page.goto(`${BASE}/come-e-calcolato`); await page.waitForTimeout(1800);
+  await page.$eval("#bias-section", (el) => el.scrollIntoView());
+  await page.waitForTimeout(1200);
+  out.bias_page = {
+    visible: await page.isVisible("#bias-section"),
+    range: (await page.isVisible("#bias-range")) ? await page.textContent("#bias-range .bias-say") : null,
+    costs: (await page.isVisible("#bias-costs")) ? await page.textContent("#bias-costs .bias-say") : null,
+    dots: await page.$$eval(".trip-dots i", (els) => els.length),
+    second: await page.$$eval("#bias-second h3", (els) => els.map((e) => e.textContent)),
+  };
+  await page.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_bias_modules.png") });
+  await page.click('#bias-second .choice[data-name="range_guess"][data-value="8"]');
+  await page.click('#bias-second .choice[data-name="bill_thermal"][data-value="2"]');
+  await page.click('#bias-second .choice[data-name="bill_electric"][data-value="1"]');
+  out.bias_page.saved = await page.evaluate(() => (JSON.parse(sessionStorage.getItem("p5_interview")) || {}).bias);
+  out.bias_page.done = await page.isVisible("#second-done");
+  await texts(page, "stime");
+
   // Telefono: il selettore dei km resta leggibile e la pagina non scorre di lato
   const phone = await browser.newPage({ viewport: { width: 375, height: 740 } });
   await phone.goto(`${BASE}/intervista`); await phone.waitForTimeout(700);

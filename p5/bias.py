@@ -120,3 +120,37 @@ def classify_profile(g_range: Optional[float], g_saving: Optional[float], range_
     dalla tabella), il profilo è None e il sito non lo mostra."""
     sr, ss = _state(g_range, range_threshold), _state(g_saving, saving_threshold)
     return {"profile": PROFILES.get((sr, ss)), "range_state": sr, "saving_state": ss}
+
+
+# ── Fase 4: rapporto per la pagina «Come è stato calcolato» ──────────────────
+
+def trip_groups(trips, usable_km: Optional[float]) -> list[dict]:
+    """Tipi di viaggio (km e volte l'anno) ordinati dal più corto, con «fatto senza ricaricare» sì/no."""
+    merged: dict[float, float] = {}
+    for km, n in trips:
+        merged[round(km, 1)] = merged.get(round(km, 1), 0.0) + n
+    return [{"km": km, "times": n, "covered": bool(usable_km) and km <= usable_km} for km, n in sorted(merged.items())]
+
+
+def bias_report(*, trips, range_km, reserve, default_share, range_guess, bill_thermal, bill_electric,
+                fuel_bands, power_bands, model_thermal, model_electric, range_threshold, saving_threshold) -> dict:
+    """Divari, profilo e dati per i due moduli. Ogni parte manca (None) se manca una risposta o un dato."""
+    share = usable_share(reserve, default_share)
+    usable = range_km * share if range_km else None
+    cov = coverage_share(trips, usable) if trips else None
+    g_range = gap_range(range_guess, cov)
+    guess_t, guess_e = band_value(fuel_bands, bill_thermal), band_value(power_bands, bill_electric)
+    g_saving = gap_saving(guess_t, guess_e, model_thermal, model_electric)
+    prof = classify_profile(g_range, g_saving, range_threshold, saving_threshold)
+    return {
+        "range": None if g_range is None else {
+            "guess": range_guess, "covered_of_10": round(cov * 10), "coverage": cov, "gap": g_range,
+            "state": prof["range_state"], "range_km": range_km, "usable_km": usable, "usable_share": share,
+            "trips": trip_groups(trips, usable)},
+        "costs": None if g_saving is None else {
+            "guess": {"thermal": guess_t, "electric": guess_e,
+                      "thermal_band": fuel_bands[bill_thermal], "electric_band": power_bands[bill_electric]},
+            "model": {"thermal": model_thermal, "electric": model_electric},
+            "gap": g_saving, "state": prof["saving_state"]},
+        "profile": prof["profile"],
+    }

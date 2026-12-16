@@ -15,6 +15,7 @@
   <script src="/static/vendor/chart.umd.min.js" defer></script>
   <script src="/static/chart_theme.js" defer></script>
   <script src="/static/story.js" defer></script>
+  <script src="/static/bias_story.js" defer></script>
 </head>
 <body class="interview-page">
   <header class="site-header">
@@ -49,6 +50,17 @@
         </div>
       </aside>
     </div>
+    <!-- File del 16/12, fase 4: le tue stime a confronto con il calcolo, solo se ci sono le risposte dei giochi -->
+    <section class="bias-section" id="bias-section" hidden>
+      <p class="eyebrow">Le tue stime</p>
+      <h2>Avevi indovinato?</h2>
+      <div class="bias-grid">
+        <div class="card bias-card" id="bias-range" hidden></div>
+        <div class="card bias-card" id="bias-costs" hidden></div>
+      </div>
+      <p class="bias-profile" id="bias-profile" hidden></p>
+      <div class="bias-second" id="bias-second"></div>
+    </section>
   </main>
 </body>
 </html>

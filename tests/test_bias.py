@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from p5 import load_parameters
-from p5.bias import (annual_trips, band_value, bill_bands, classify_profile, coverage_share, gap_range, gap_saving,
+from p5.bias import (annual_trips, band_value, bias_report, bill_bands, classify_profile, coverage_share, gap_range, gap_saving,
                      usable_share)
 from p5.weekly import LongTrip, Trip
 from web.app import app
@@ -97,3 +97,50 @@ def test_model_code_never_imports_bias():
     for name in ("model.py", "interview.py", "configurator.py", "experience.py", "analysis.py"):
         text = (ROOT / "p5" / name).read_text(encoding="utf-8")
         assert not re.search(r"\bbias\b", text), name
+
+
+# ── Fase 4: rapporto per i moduli, con profili di prova (numeri inventati, dichiarati tali) ──
+
+def _report(range_guess, bill_t, bill_e, model_t, model_e, trips=None, reserve=None):
+    bands_f, bands_p = bill_bands(PARAMS, "fuel_bill"), bill_bands(PARAMS, "power_bill")
+    trips = [(30, 8), (400, 2)] if trips is None else trips          # 10 viaggi: 8 corti e 2 lunghi
+    return bias_report(trips=trips, range_km=250, reserve=reserve, default_share=0.8, range_guess=range_guess,
+                       bill_thermal=bill_t, bill_electric=bill_e, fuel_bands=bands_f, power_bands=bands_p,
+                       model_thermal=model_t, model_electric=model_e, range_threshold=TH_R, saving_threshold=TH_S)
+
+
+@pytest.mark.parametrize("guess,bill_t,bill_e,model_t,model_e,profile", [
+    (5, 1, 1, 1600, 300, "freno_doppio"),        # 5 su 10 contro 8; risparmio percepito 700, calcolato 1300
+    (5, 1, 1, 1000, 300, "freno_autonomia"),     # costi: percepito 700, calcolato 700
+    (8, 1, 1, 1600, 300, "freno_costi"),
+    (8, 1, 1, 1000, 300, "stime_realistiche"),
+])
+def test_report_profiles(guess, bill_t, bill_e, model_t, model_e, profile):
+    rep = _report(guess, bill_t, bill_e, model_t, model_e)
+    assert rep["profile"] == profile
+    assert rep["range"]["covered_of_10"] == 8 and rep["range"]["usable_km"] == pytest.approx(200)
+    assert [t["covered"] for t in rep["range"]["trips"]] == [True, False]
+    assert rep["costs"]["guess"]["thermal"] == 1150 and rep["costs"]["guess"]["electric"] == 450
+
+
+def test_report_modules_only_with_answers():
+    """Senza viaggi (modalità veloce) non c'è il modulo autonomia; con «Non so» sui conti non c'è quello dei costi."""
+    rep = _report(5, "non_so", 1, 1000, 300, trips=[])
+    assert rep["range"] is None and rep["costs"] is None and rep["profile"] is None
+    rep = _report(5, 1, 1, 1000, 300, reserve=0.4)        # riserva del 40%: autonomia utile 150 km
+    assert rep["range"]["usable_km"] == pytest.approx(150) and rep["costs"] is not None
+
+
+def test_bias_endpoint_and_fast_mode():
+    """L'endpoint calcola i divari con i viaggi della settimana; in modalità veloce solo il modulo dei costi."""
+    client = TestClient(app)
+    setup = client.get("/api/interview/setup").json()
+    pair = setup["suggested_pair"]
+    tpl = next(iter(setup["week_templates"]["templates"].values()))
+    week = {"trips": tpl["trips"], "long_trips": tpl["long_trips"], "forgot": "no"}
+    bias = {"range_guess": 5, "range_guess_km": 180, "bill_thermal": 1, "bill_electric": 1, "reserve": 0.2}
+    body = {"thermal_id": pair["thermal_id"], "electric_id": pair["electric_id"], "answers": {"week": week}, "bias": bias}
+    rep = client.post("/api/interview/bias", json=body).json()
+    assert rep["range"]["range_km"] == 180 and rep["costs"]["model"]["thermal"] > 0 and rep["fast_mode"] is False
+    fast = client.post("/api/interview/bias", json={**body, "answers": {"km": 15000}}).json()
+    assert fast["range"] is None and fast["costs"] is not None and fast["fast_mode"] is True

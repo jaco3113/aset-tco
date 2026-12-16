@@ -43,3 +43,40 @@
 .formula, .formula details, .symbols { font-family: var(--font-body); }
 
 .story-step .param-src { font-size: 12.5px; color: var(--muted); margin: -2px 0 6px; }
+
+/* File del 16/12, fase 4: moduli sulle stime */
+.bias-section { padding: 64px 0 80px; border-top: 1px solid var(--line); margin-top: 48px; }
+.bias-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; margin-top: 26px; }
+.bias-card { padding: 24px; }
+.bias-volta-row { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
+.bias-volta { width: 84px; height: 110px; object-fit: contain; flex: none; animation: bias-hop 2.8s ease-in-out infinite; }
+.bias-say { font-weight: 700; font-size: 17px; line-height: 1.5; color: var(--ink); margin-top: 6px; }
+.trip-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 12px; max-width: 320px; }
+.trip-dots i { aspect-ratio: 1; border-radius: 50%; background: #334155; }
+.trip-dots i.in { animation: bias-fill .5s ease-out var(--d) both; }
+.trip-list { list-style: none; padding: 0; margin: 18px 0 10px; display: grid; gap: 6px; }
+.trip-list li { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 8px; padding: 8px 12px; border-radius: 10px;
+  background: var(--surface-2); color: var(--muted); font-size: 14px; }
+.trip-list li.in { color: var(--ink); box-shadow: inset 3px 0 0 #3B82F6; }
+.bias-bar-group { margin-top: 18px; }
+.bias-bar-title { font-weight: 600; color: var(--ink); font-size: 14.5px; }
+.bias-bar { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.bias-bar-track { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.bias-bar-track i { display: block; height: 100%; border-radius: 6px; animation: bias-grow .8s ease-out both; transform-origin: left; }
+.bias-bar-track i.guess { background: #FBBF24; }
+.bias-bar-track i.model { background: #3B82F6; }
+.bias-bar-val { font-variant-numeric: tabular-nums; color: var(--ink); }
+.bias-profile { margin-top: 22px; max-width: 760px; color: var(--muted); font-size: 16px; }
+.bias-second { margin-top: 48px; }
+.bias-second h3 { margin-top: 24px; margin-bottom: 10px; font-size: 17px; }
+@keyframes bias-fill { from { background: #334155; transform: scale(.6); } to { background: #3B82F6; transform: scale(1); } }
+@keyframes bias-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes bias-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bias-volta, .bias-bar-track i { animation: none; }
+  .trip-dots i.in { animation: none; background: #3B82F6; }
+}
+
+/* Telefono: il riquadro di un passo non supera la colonna (le fonti lunghe, come gli indirizzi web, vanno a capo) */
+.story-step > .card { min-width: 0; max-width: 100%; }
+.step-io dd, .step-io dt, .story-step .text { overflow-wrap: anywhere; }

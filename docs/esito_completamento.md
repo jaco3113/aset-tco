@@ -391,6 +391,29 @@ Approssimazioni dichiarate nel codice (`p5/bias.py`):
 
 Prove: `pytest` 370 test passati (13 nuovi in `tests/test_bias.py`).
 
+Decisione del gruppo del 16/12 sulle tre domande: proposte accettate (niente profilo autonomia in modalità veloce,
+nessun profilo per chi sovrastima, soglie 2 viaggi su 10 e 200 €/anno da rivedere dopo il test con le persone).
+
+## Fase 4 – Scrollytelling finale e seconda stima
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Modulo autonomia: viaggi che si colorano, «Avevi detto X su 10: … sono Y» | Fatto in fondo a «Come è stato calcolato»: Volta, 10 pallini che si colorano uno alla volta, elenco dei viaggi con «senza fermarsi» o «serve una sosta». Se la stima era giusta: «ci sei andato vicino», senza insistere | `docs/prove/moduli_stime_telefono.png`, `docs/prove/moduli_stime_computer.png`; test `test_bias_modules_and_second_estimate` |
+| Modulo costi: spesa stimata accanto a quella calcolata | Fatto: per termica ed elettrica, fascia scelta contro energia annua del modello con i km dell'utente | stesse prove |
+| Moduli solo se previsti | Fatto: ogni modulo compare solo se il suo divario si calcola (modalità veloce: niente modulo autonomia; «Non so» sui conti: niente modulo costi; nessuno dei due: niente sezione) | `test_report_modules_only_with_answers`, `test_bias_endpoint_and_fast_mode` |
+| Seconda stima «E adesso?», `pre` e `post` | Fatto: stesse domande dell'inizio, salvate in sessione come `bias.pre` e `bias.post` | `test_bias_modules_and_second_estimate` |
+| Profilo non come diagnosi | Fatto: una frase neutra su cosa capita spesso, più l'invito a guardare i numeri; mai le soglie, mai etichette sulla persona | `PROFILE_TEXT` in `web/static/bias_story.js` |
+| Test su profili di prova | Fatto: i quattro profili con numeri inventati dichiarati | `test_report_profiles` |
+| Nessun testo interno | Fatto | controllo `texts(page, "stime")` in `tests/ui_check.js` |
+
+Come funziona: la pagina legge le risposte dalla sessione e le manda a `POST /api/interview/bias`, che calcola i
+divari con `p5/bias.py::bias_report` e **non salva nulla**. È l'unica richiesta che contiene le risposte dei giochi
+e parte solo dopo il verdetto; il verdetto resta calcolato da `POST /api/interview`, che non le riceve.
+
+Corretto anche un difetto già presente: sul telefono un riquadro del racconto usciva dallo schermo (fonti lunghe).
+
+Prove: `pytest` 377 test passati.
+
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 
 1. **Regola 5 e catalogo**: il file chiede di non toccare `data/catalog.yaml` in questo giro. Il catalogo era già

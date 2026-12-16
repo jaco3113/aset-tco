@@ -179,3 +179,16 @@ def test_longest_trip_and_battery_session_only(ui):
 def test_question_budget_in_browser(ui):
     """16/12, fase 2: le domande nel budget restano al massimo 8 (5 di base + batteria + al massimo 2 adattive)."""
     assert ui["adaptive_screens"] <= 2
+
+
+def test_bias_modules_and_second_estimate(ui):
+    """16/12, fase 4: dopo il verdetto i moduli autonomia e costi, poi la seconda stima con pre e post in sessione."""
+    b = ui["bias_page"]
+    assert b["visible"] is True
+    assert b["range"].startswith("Avevi detto 5 su 10") and "quasi 10 su 10" in b["range"]
+    assert b["dots"] == 10
+    assert "risparmio" in b["costs"]
+    assert len(b["second"]) == 3
+    assert b["saved"]["pre"] == {"range_guess": 5, "bill_thermal": 1, "bill_electric": 0}
+    assert b["saved"]["post"] == {"range_guess": 8, "bill_thermal": 2, "bill_electric": 1}
+    assert b["done"] is True
