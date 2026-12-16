@@ -35,7 +35,7 @@ const MAX_ADAPTIVE = 3;
 
 const S = {
   setup: null, catalog: null, step: "bet", history: [], answers: {}, bet: { ev_wins: null, km: 15000 },
-  know: null, formulas: null, thermal: null, electric: null, pickKind: "ice", progressMax: 0,
+  tyre_self_efficacy: null, formulas: null, thermal: null, electric: null, pickKind: "ice", progressMax: 0,
   result: null, adaptiveAsked: [], currentAdaptive: null, jumped: false, chart: null, seq: 0,
   episodes: {}, extra: {}, arms: null, session: null, started: null,
 };
@@ -45,7 +45,7 @@ const S = {
 function save() {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-      answers: S.answers, know: S.know, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
+      answers: S.answers, tyre_self_efficacy: S.tyre_self_efficacy, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, arrival: S.arrival, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
       episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started,
@@ -68,8 +68,9 @@ function restore() {
     if (S.history.some((h) => typeof h !== "object")) { S.history = []; S.arrival = null; }
   } catch (_) { /* ignora */ }
 }
-// §9.11: tre livelli. 1 verdetto, 2 «Perché questo numero?», 3 esperto. Il primo dipende dalla scommessa.
-const initialLevel = () => (S.formulas === true ? 3 : S.know === "molto" ? 2 : 1);
+// 16/12, fase 1: niente livelli sulla persona. L'unico interruttore è «formule e fonti»:
+// acceso mostra «Perché questo numero?» e i parametri (dettaglio 3 dell'API), spento solo il verdetto (1).
+const initialLevel = () => (S.formulas === true ? 3 : 1);
 const level = () => ((S.level || 1) >= 3 ? "esperto" : "base");
 
 async function api(path, body) {
@@ -404,17 +405,19 @@ function renderQuestion() {
   const setup = S.setup;
 
   if (S.step === "bet") {
-    q.innerHTML = `<h2>Secondo te, l'elettrica conviene?</h2>
+    q.innerHTML = `<h2>Sai cambiare una gomma?</h2>
+      ${choices("tyre_self_efficacy", [["solo", "Da solo in 10 minuti"], ["youtube", "Con YouTube e un po' di fortuna"], ["aiuto", "Chiamo qualcuno"]], S.tyre_self_efficacy, false)}
+      <h2>Secondo te, l'elettrica conviene?</h2>
       ${choices("ev_wins", [["si", "Sì"], ["no", "No"]], S.bet.ev_wins)}
       <div class="slider-row"><label class="label" for="bet-km">Da quanti km all'anno, secondo te, conviene l'elettrica?</label>
         <input type="range" id="bet-km" min="2000" max="60000" step="1000" value="${S.bet.km}">
         <span class="slider-value" id="bet-km-out">${km(S.bet.km)} km/anno</span></div>
-      <h2>Quanto ne sai di auto e costi?</h2>
-      ${choices("know", [["poco", "Poco"], ["abbastanza", "Abbastanza"], ["molto", "Molto"]], S.know, false)}
       <h2>Vuoi vedere formule e fonti?</h2>
       ${choices("formulas", [[false, "No, solo il verdetto"], [true, "Sì"]], S.formulas, false)}`;
     bindChoices((name, v) => {
       if (name === "ev_wins") S.bet.ev_wins = v;
+      // La risposta sulla gomma resta solo nella sessione: non va nel calcolo né nella richiesta al server.
+      else if (name === "tyre_self_efficacy") S.tyre_self_efficacy = v;
       else { S[name] = v; S.level = initialLevel(); renderLevel(); renderFormulas(); if (S.result) evaluate(); }
       renderChart(); save();
     });
@@ -801,7 +804,7 @@ function renderFormulas() {
 function renderLevel() {
   const r = S.result, lv = S.level || 1;
   $("more").hidden = lv >= 3 || !r;
-  $("more").textContent = lv === 1 ? "Più dettagli: perché questo numero?" : "Più dettagli: modalità esperto";
+  $("more").textContent = "Mostra formule e fonti";
   const why = $("why"), expert = $("expert");
   why.hidden = !(lv >= 2 && r && r.explain);
   expert.hidden = !(lv >= 3 && r && r.parameters);
@@ -1214,12 +1217,12 @@ async function init() {
   document.querySelectorAll(".conf-how-body").forEach((el) => { el.innerHTML = confHowText(setup); });
   document.querySelectorAll(".conf-robust").forEach((el) => { el.style.left = `${setup.thresholds.robust_threshold * 100}%`; });
   restore();
-  if (!S.level) S.level = initialLevel();
+  S.level = initialLevel();   // un livello salvato prima del 16/12 non conta più
   if (!S.started) S.started = Date.now();
   if (!S.session) S.session = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
   if (!S.arms) { try { S.arms = await api("/api/contrib/arms", { session: S.session }); } catch (_) { S.arms = {}; } }
   save();
-  $("more").addEventListener("click", () => { S.level = Math.min(3, (S.level || 1) + 1); save(); evaluate(); });
+  $("more").addEventListener("click", () => { S.formulas = true; S.level = initialLevel(); save(); renderFormulas(); evaluate(); });
   $("expert-reset").addEventListener("click", () => { S.overrides = {}; save(); evaluate(); });
   $("ready-go").addEventListener("click", () => { S.ready = VoltaLogic.readyDismiss(S.ready); S.jumped = true;
     S.currentAdaptive = null; $("ready").hidden = true; go("verdict"); });

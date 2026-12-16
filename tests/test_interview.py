@@ -339,3 +339,23 @@ def test_impact_in_api():
             "long_trips": [{"name": "Vacanze", "km": 300, "times_per_year": 2}]}
     d = c.post("/api/interview/impact", json={**body, "answers": {"week": week}}).json()
     assert d["years"]["p10"] <= d["years"]["p50"] <= d["years"]["p90"] and "stops_mean" in d["years"]
+
+
+def test_tyre_answer_changes_no_number():
+    """16/12, fase 1: la risposta «Sai cambiare una gomma?» non cambia nessun numero, nemmeno se arrivasse al server.
+
+    Il sito non la invia (tests/test_ui.py); qui si controlla che, anche inviata, la risposta sia identica.
+    """
+    base = client.post("/api/interview", json={**BASE, "answers": {"km": 15000}, "level": 3}).json()
+    for v in ("solo", "youtube", "aiuto"):
+        r = client.post("/api/interview", json={**BASE, "answers": {"km": 15000, "tyre_self_efficacy": v}, "level": 3}).json()
+        assert r == base, v
+
+
+def test_no_level_question_in_interview():
+    """16/12, fase 1: la domanda «quanto ne sai di auto e costi» e i livelli che ne derivavano non ci sono più."""
+    js = (Path(__file__).resolve().parents[1] / "web" / "static" / "interview.js").read_text(encoding="utf-8")
+    assert "Quanto ne sai" not in js and "S.know" not in js and '"know"' not in js
+    assert "Sai cambiare una gomma?" in js
+    payload = js[js.index("function payload"):js.index("async function evaluate")]
+    assert "tyre" not in payload

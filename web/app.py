@@ -200,7 +200,8 @@ def catalog_consumption(entry, alphas: dict) -> float:
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+    """Landing (16/12, fase 1): Volta e un solo pulsante «Inizia» verso l'intervista."""
+    return FileResponse(STATIC / "landing.html")
 
 
 HOME_IMAGE_DIR = IMAGES / "home"

@@ -194,7 +194,7 @@
 @media (prefers-reduced-motion: reduce) {
   .volta, .volta.tilt, .volta.surprise, .ready-bubble { animation: none !important; transition: none !important; }
 }
-.ready-bubble[hidden], .progress-bubble[hidden] { display: none; }
+.ready-bubble[hidden], .progress-bubble[hidden], .more[hidden] { display: none; }
 
 /* Selettore dei km (richiesta dell'8/12): è un input, si distingue dalle barre di avanzamento e di confidenza */
 .km-input { margin-top: 18px; padding: 18px 18px 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }

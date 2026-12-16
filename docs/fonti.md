@@ -46,6 +46,28 @@ gruppo del 15/12/2026 (11 voci); tutte e undici guardate il 15/12, più la pagin
 | Limiti | Nessun consumo per strada né a freddo; pochi prezzi (solo Tesla); varianti non sempre allineate alle versioni europee (ID.3 da 125 kW e ID.7 da 607 km mancano) |
 | Stato | Usata in `scripts/arricchisci_catalogo.py` per `battery_usable_kwh` di 6 elettriche su 8 |
 
+### Verifica B1 (16/12/2026, file del 16/12, Blocco B)
+
+Controllo fatto sui file della repository già scaricati il 15/12 (`data/raw/openev/src.tar.gz`, commit 8edb266
+del 30/12/2025, sorgenti JSON; non una release compilata). Nessun nuovo download.
+
+- **Licenza e obblighi**: dati sotto CDLA-Permissive-2.0 (file `LICENCE`). Si possono usare, modificare e
+  ridistribuire; chi ridistribuisce i dati deve allegare il testo della licenza. Il risultato di un'analisi
+  (per esempio un numero nel report) non ha obblighi. La documentazione del sito del progetto è indicata come
+  CC BY 4.0 (attribuzione), non letta sul testo.
+- **Campi presenti** (conteggio delle occorrenze nei file):
+  - autonomia omologata `range.rated[].range_km` con il ciclo `cycle`: WLTP 662, EPA 352, CLTC 309, NEDC 68,
+    altro 27, JC08 3. **Solo combinata**: nessuna autonomia per città o autostrada, nessuna autonomia reale;
+  - batteria `battery.pack_capacity_kwh_net` (975) e `pack_capacity_kwh_gross` (971);
+  - ricarica `charging.dc.max_power_kw` (793) e `charging.ac.max_power_kw` (746), con prese e protocolli;
+  - fonte del singolo file in `sources`: 1095 citazioni del costruttore (`oem`) e 94 di stampa (`press`).
+- **Consumo**: **nessun campo di consumo** (né Wh/km né kWh/100 km), per nessun ciclo e né alla presa né alla
+  batteria. Cercati anche nomi come `efficiency`, `consumption`, `city`, `highway`: nessuno.
+- **Esito**: i valori di città e autostrada **non esistono** in OpenEV Data. Il dataset può dare solo la
+  batteria netta (già usata) e l'autonomia WLTP combinata. La scelta del metodo per i consumi resta al gruppo:
+  oggi il catalogo usa la stima dichiarata `stimato` con i fattori NRCan (`docs/stima_consumi_ev.md`).
+- **Stop**: B2 e B3 non iniziati, in attesa dell'OK del gruppo.
+
 ## EEA, consumi reali (OBFCM)
 
 | Voce | Valore |

@@ -256,7 +256,7 @@ async function init() {
     try {
       const cur = JSON.parse(sessionStorage.getItem("p5_interview") || "{}");
       cur.formulas = $("expert").checked;
-      cur.level = cur.formulas ? 3 : (cur.know === "molto" ? 2 : 1);
+      cur.level = cur.formulas ? 3 : 1;
       sessionStorage.setItem("p5_interview", JSON.stringify(cur));
     } catch (_) { /* senza memoria di sessione la scelta vale solo in questa pagina */ }
     renderSteps();

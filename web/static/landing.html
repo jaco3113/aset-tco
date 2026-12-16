@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volta · Termica o elettrica: il costo vero</title>
+  <meta name="description" content="Volta confronta il costo totale di un'auto termica e di una elettrica, una domanda alla volta.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="stylesheet" href="/static/vendor/inter/inter.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- 16/12, fase 1: la landing è solo Volta e un pulsante. Niente testo esplicativo, elenchi o menu. -->
+  <style>
+    .landing { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 20px; padding: 24px 16px;
+      background: radial-gradient(circle at 50% 42%, #1E3A5F 0%, var(--bg) 62%); }
+    .landing-volta { width: min(320px, 62vw); height: auto; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45));
+      animation: landing-idle 3.2s ease-in-out infinite; }
+    .landing-name { padding: 4px 16px; border-radius: 999px; background: #1E3A5F; border: 1px solid var(--sage);
+      color: #DBEAFE; font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+    .landing .btn { margin-top: 12px; font-size: 18px; padding: 16px 48px; }
+    @keyframes landing-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @media (prefers-reduced-motion: reduce) { .landing-volta { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="landing">
+    <img class="landing-volta" src="/images/volta/volta_sicuro.png" alt="Volta, il personaggio che ti guida" width="533" height="703">
+    <span class="landing-name">Volta</span>
+    <a class="btn btn-sage btn-lg" href="/intervista">Inizia</a>
+  </main>
+</body>
+</html>

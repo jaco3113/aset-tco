@@ -129,3 +129,23 @@ def test_story_formulas_rendered_locally(ui):
     assert ui["katex"] >= 13 and ui["katex_errors"] == 0
     assert ui["symbol_rows"] >= 50
     assert ui["external"] == []
+
+
+def test_landing_only_volta_and_start(ui):
+    """16/12, fase 1: landing con Volta e un solo pulsante «Inizia», senza testo, elenchi o menu."""
+    assert ui["landing"]["buttons"] == [["Inizia", "/intervista"]]
+    assert ui["landing"]["nav"] == 0 and ui["landing"]["paragraphs"] == 0
+    assert ui["landing"]["volta"] is True
+
+
+def test_no_level_question_and_tyre_first(ui):
+    """16/12, fase 1: niente domanda sul livello; la prima domanda è la gomma, con le tre risposte."""
+    titles = ui["bet_titles"]
+    assert titles[0] == "Sai cambiare una gomma?"
+    assert not any("ne sai" in t.lower() for t in titles)
+    assert ui["tyre_options"] == ["Da solo in 10 minuti", "Con YouTube e un po' di fortuna", "Chiamo qualcuno"]
+
+
+def test_tyre_answer_never_sent(ui):
+    """16/12, fase 1: la risposta sulla gomma resta nella sessione, nessuna richiesta al server la contiene."""
+    assert ui["tyre_in_requests"] == 0

@@ -300,3 +300,51 @@ due criteri della domanda successiva.
 per categoria, non per modello; consumi per tipo di strada interpolati; stagione e clima non entrano nel costo; il
 comune non cambia il risultato; CO₂ solo in uso; soste di ricarica con partenza a batteria piena; confidenza come quota
 di scenari, non probabilità.
+
+
+# Aggiunta del 16 dicembre 2026: i due bias, domande leggere e landing
+
+File di riferimento: `P5_pivot_bias_16dic.md`. Una fase alla volta: qui ci sono B1 e la fase 1. Le fasi 2–6 e i
+passi B2–B3 **non sono iniziati**.
+
+## Blocco B, passo B1 – OpenEV Data
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Licenza e obblighi | Fatto | `docs/fonti.md`, sezione «Verifica B1»: CDLA-Permissive-2.0 dal file `LICENCE` |
+| Versione e data | Fatto | commit 8edb266 (30/12/2025), file del 15/12/2026; nessuna release compilata scaricata |
+| Elenco dei campi | Fatto | autonomia omologata combinata per ciclo, batteria lorda e netta, potenza di ricarica, fonte per file |
+| Consumi di città e autostrada | **Non esistono** | nessun campo di consumo nei file; ci si ferma qui come chiede il B1 |
+
+In attesa del gruppo: OK sulla licenza; scelta del metodo per i consumi.
+
+## Fase 1 – Landing e prima domanda
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Landing: Volta al centro e un solo pulsante «Inizia» | Fatto | `web/static/landing.html` servita su `/`; screenshot `docs/prove/landing_telefono.png` e `docs/prove/landing_computer.png`; test `test_landing_only_volta_and_start` (un solo link, nessun menu, elenco o paragrafo) |
+| Tolta la domanda «quanto ne sai di auto e costi» | Fatto | test `test_no_level_question_and_tyre_first` (nel browser) e `test_no_level_question_in_interview` |
+| Tolta la logica dei livelli | Fatto | il dettaglio dipende solo da «formule e fonti»: spento solo il verdetto, acceso «Perché questo numero?» e i parametri. Il pulsante sotto il riepilogo ora dice «Mostra formule e fonti» e accende lo stesso interruttore |
+| Nuova prima domanda «Sai cambiare una gomma?» | Fatto | tre risposte come da testo; salvata in sessione come `tyre_self_efficacy`; screenshot `docs/prove/prima_domanda_telefono.png` |
+| La risposta sulla gomma non cambia nessun numero | Fatto | non è nella richiesta al server (`test_tyre_answer_never_sent`, nessuna richiesta la contiene); anche inviata a mano, la risposta del server è identica per le tre scelte (`test_tyre_answer_changes_no_number`) |
+| Unico interruttore «formule e fonti» | Tenuto | invariato nella prima schermata |
+
+Altre modifiche della fase:
+- il calcolatore dettagliato resta su `/esperto` (link nell'intervista e nel finale); il link dell'intervista
+  puntava a `/#calcolatore`, ora punta a `/esperto`;
+- corretto un difetto già presente: il pulsante sotto il riepilogo restava visibile anche quando era nascosto;
+- le sezioni della vecchia home in `index.html` (come funziona, confidenza, domande frequenti) non sono più
+  raggiungibili da `/`; restano nel file. Il gruppo decide se toglierle o spostarle in `/metodologia`.
+
+Prove: `pytest` 351 test passati (5 nuovi).
+
+## Da decidere prima della fase 2
+
+1. **Regola 5 e catalogo**: il file chiede di non toccare `data/catalog.yaml` in questo giro. Il catalogo era già
+   stato pubblicato il 15/12 (24 auto, 16 selezionabili) su richiesta: non l'ho più toccato.
+2. **B2 «non stimare»**: le proposte delle elettriche hanno già consumi per strada `stimato` (fattori NRCan,
+   dichiarati). Il gruppo decide se tenerli o lasciare i campi vuoti come chiede il B2.
+3. **EV Database**: il gruppo ha chiesto di consultarlo a mano, con citazione, per le 8 elettriche. Il file del
+   16/12 lo vieta ancora: serve la decisione scritta (chi e quando) prima di usare i valori.
+4. **Budget delle domande (fase 2)**: oggi sono 5 di base + 3 adattive. Le quattro domande nuove devono stare
+   dentro questo numero: alla fase 2 dirò quali tagliare.

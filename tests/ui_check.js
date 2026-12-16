@@ -45,17 +45,22 @@ async function clickChoice(page, label) {
   page.on("console", (m) => m.type() === "error" && out.errors.push(m.text()));
   page.on("response", (r) => { if (r.status() >= 400) out.errors.push(`${r.status()} ${r.url()}`); });
   page.on("request", (r) => { const u = new URL(r.url()); if (!["127.0.0.1", "localhost"].includes(u.hostname)) out.external.push(r.url()); });
+  // 16/12, fase 1: la risposta sulla gomma non deve mai uscire dalla pagina
+  out.tyre_in_requests = 0;
+  page.on("request", (r) => { if ((r.postData() || "").includes("tyre")) out.tyre_in_requests++; });
   await page.goto(`${BASE}/intervista`);
   await page.waitForTimeout(800);
   out.normal_running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
   out.volta_conf_visible = await page.isVisible("#volta-conf");
   await texts(page, "scommessa");
+  out.bet_titles = await page.$$eval("#question h2", (els) => els.map((e) => e.textContent));
+  out.tyre_options = await page.$$eval('#question button.choice[data-name="tyre_self_efficacy"]', (els) => els.map((e) => e.textContent));
 
   // 2. Tastiera: scommessa con Tab e Invio (G3)
   await page.focus('#question button.choice[data-name="ev_wins"]');
   await page.keyboard.press("Enter");
   out.keyboard_choice = await page.getAttribute('#question button.choice[data-name="ev_wins"]', "aria-pressed");
-  await page.focus('#question button.choice[data-name="know"]');
+  await page.focus('#question button.choice[data-name="tyre_self_efficacy"]');
   await page.keyboard.press("Enter");
   await page.focus('#question button.choice[data-name="formulas"]');
   await page.keyboard.press("Enter");
@@ -113,6 +118,15 @@ async function clickChoice(page, label) {
   await texts(page, "finale");
 
   out.expert_link = await page.getAttribute("#expert-calc", "href");
+  // 16/12, fase 1: la landing ha solo Volta e un pulsante
+  await page.goto(`${BASE}/`); await page.waitForTimeout(600);
+  out.landing = await page.evaluate(() => ({
+    buttons: [...document.querySelectorAll("a, button")].map((e) => [e.textContent.trim(), e.getAttribute("href")]),
+    nav: document.querySelectorAll("nav, ul, ol").length,
+    paragraphs: document.querySelectorAll("p").length,
+    volta: !!document.querySelector('img[src*="volta"]'),
+  }));
+  await page.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_landing.png") });
   for (const path of ["/", "/esperto", "/metodologia", "/come-e-calcolato", "/motore"]) {
     await page.goto(`${BASE}${path}`); await page.waitForTimeout(1500);
     await texts(page, path);
