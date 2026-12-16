@@ -29,3 +29,94 @@ def bill_bands(params, prefix: str) -> list[dict]:
             return out
         out.append({"key": key, "min": spec.min, "base": spec.base, "max": spec.max})
         i += 1
+
+
+# ── Fase 3 (file del 16/12): copertura, divari e profili ─────────────────────
+# Approssimazioni dichiarate (il gruppo può cambiarle):
+# - un viaggio della settimana tipo è il giro completo: andata e ritorno insieme se è A/R, senza ricaricare a
+#   destinazione (chi va al lavoro di solito non ricarica lì); si ripete `volte a settimana · settimane dell'anno`;
+# - un viaggio lungo (della settimana guidata o il «viaggio più lungo» della domanda) conta come due viaggi,
+#   andata e ritorno, ciascuno della sua lunghezza: si suppone di ricaricare alla meta;
+# - il «viaggio più lungo» si aggiunge ai viaggi lunghi della settimana anche se è già tra quelli (possibile doppio conto);
+# - senza settimana tipo (modalità veloce) i viaggi di tutti i giorni non si conoscono: la copertura non si calcola.
+
+def annual_trips(week_trips, long_trips, weeks_per_year: float, longest_km=None, longest_times=None) -> list[tuple]:
+    """Viaggi annui come coppie (km senza ricaricare, volte l'anno)."""
+    out = []
+    for t in week_trips:
+        dist = t.km * (2 if t.round_trip else 1)
+        n = t.weekly_times * weeks_per_year
+        if dist > 0 and n > 0:
+            out.append((dist, n))
+    for t in long_trips:
+        legs = 2 if t.round_trip else 1
+        if t.km > 0 and t.times_per_year > 0:
+            out.append((t.km, t.times_per_year * legs))
+    if longest_km and longest_times:
+        out.append((float(longest_km), float(longest_times) * 2))
+    return out
+
+
+def usable_share(reserve, default_share: float) -> float:
+    """Quota della batteria usata prima di cercare una colonnina: 1 − riserva dichiarata, o il valore del parametro."""
+    if isinstance(reserve, (int, float)) and not isinstance(reserve, bool) and 0 <= reserve < 1:
+        return 1.0 - float(reserve)
+    return default_share
+
+
+def coverage_share(trips, usable_km: Optional[float]) -> Optional[float]:
+    """Quota dei viaggi annui che l'elettrica fa senza ricaricare: Σ volte con km ≤ autonomia utile / Σ volte."""
+    if not usable_km or usable_km <= 0:
+        return None
+    total = sum(n for _, n in trips)
+    if total <= 0:
+        return None
+    return sum(n for km, n in trips if km <= usable_km) / total
+
+
+def gap_range(guess_out_of_10, coverage: Optional[float]) -> Optional[float]:
+    """Divario autonomia = stima dell'utente − copertura calcolata, come quota (−0,3 = 3 viaggi su 10 in meno)."""
+    if coverage is None or not isinstance(guess_out_of_10, (int, float)) or isinstance(guess_out_of_10, bool):
+        return None
+    return guess_out_of_10 / 10.0 - coverage
+
+
+def gap_saving(guess_thermal, guess_electric, model_thermal, model_electric) -> Optional[float]:
+    """Divario costi = risparmio percepito − risparmio del modello (energia annua, €/anno)."""
+    vals = (guess_thermal, guess_electric, model_thermal, model_electric)
+    if any(v is None or isinstance(v, bool) or not isinstance(v, (int, float)) for v in vals):
+        return None
+    return (guess_thermal - guess_electric) - (model_thermal - model_electric)
+
+
+def band_value(bands: list[dict], index):
+    """Valore di una fascia scelta (il centro, `base`); None per «Non so» o indice fuori elenco."""
+    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(bands):
+        return None
+    return bands[index]["base"]
+
+
+def _state(gap: Optional[float], threshold: float) -> Optional[str]:
+    if gap is None:
+        return None
+    if gap < -threshold:
+        return "sottostima"
+    if gap > threshold:
+        return "sovrastima"
+    return "entro"
+
+
+PROFILES = {
+    ("sottostima", "sottostima"): "freno_doppio",
+    ("sottostima", "entro"): "freno_autonomia",
+    ("entro", "sottostima"): "freno_costi",
+    ("entro", "entro"): "stime_realistiche",
+}
+
+
+def classify_profile(g_range: Optional[float], g_saving: Optional[float], range_threshold: float,
+                     saving_threshold: float) -> dict:
+    """Profilo dalla tabella del 16/12. Senza uno dei due divari, o con una sovrastima oltre soglia (non prevista
+    dalla tabella), il profilo è None e il sito non lo mostra."""
+    sr, ss = _state(g_range, range_threshold), _state(g_saving, saving_threshold)
+    return {"profile": PROFILES.get((sr, ss)), "range_state": sr, "saving_state": ss}

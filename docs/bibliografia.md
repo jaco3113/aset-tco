@@ -4,7 +4,7 @@ Generata da `scripts/bibliografia.py` a partire dalle fonti scritte nei file dei
 non modificare a mano, rilancia lo script. Le fonti sono riportate come sono scritte nei file; dove
 manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 
-## Fonti esterne (40)
+## Fonti esterne (41)
 
 - ACI lautomobile.aci.it, valori di riferimento (regioni possono variare). Usata per: `territorio: road_tax_ice.by_euro_class[0]`, `territorio: road_tax_ice.by_euro_class[1]`, `territorio: road_tax_ice.by_euro_class[2]`, `territorio: road_tax_ice.by_euro_class[3]`, `territorio: road_tax_ice.by_euro_class[4]`.
 - ARERA, prezzo di riferimento vulnerabili tasse incluse (Q3 2026, comunicato 25/06/2026); min Q1 2026; max media famiglie 2025 (informazionefiscale.it su ARERA) (consultata: 2026-07-01). Usata per: `common.price_home`.
@@ -14,6 +14,7 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - Fascia suggerita per «Indovina il conto», energia dell'elettrica; base = centro della fascia (ipotesi) (consultata: 2026-12-16). Usata per: `bias.power_bill_1`, `bias.power_bill_2`, `bias.power_bill_3`, `bias.power_bill_4`.
 - Fascia suggerita per «Indovina il conto», energia dell'elettrica; ultima fascia aperta, chiusa a 2.500 per avere un centro (ipotesi) (consultata: 2026-12-16). Usata per: `bias.power_bill_5`.
 - File del 16/12/2026, fase 2: al massimo 5 domande di base + 3 come oggi; i giochi «Indovina» contano come la scommessa, fuori budget (decisione del gruppo del 16/12) (consultata: 2026-12-16). Usata per: `bias.question_budget`.
+- Franke e Krems 2013: margine di autonomia di circa l'80% (quota della batteria usata prima di ricaricare). Letto solo da abstract; min e max ipotesi dell'agente. Sostituito da 1 − riserva se l'utente risponde alla domanda sulla batteria (consultata: 2026-12-16). Usata per: `bias.usable_share`.
 - ISPRA, Rapporti 430/2026 «Settore elettrico: emissioni di CO2 e altri impatti», Tabella 1.7, fattore di emissione per i consumi elettrici (incluse perdite di rete e quota importata): 2025 preliminare 199,6 g/kWh (base), 2024 192,6 (min), 2023 234,7 (max) (consultata: 2026-12-13). Usata per: `emissions.ef_grid`.
 - ISPRA, Rapporti 430/2026, Tabella 1.4: benzina, valore di default IPCC 2006 (69,3 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_petrol`.
 - ISPRA, Rapporti 430/2026, Tabella 1.4: gasolio, valore di default IPCC 2006 (74,1 t CO2/TJ) (consultata: 2026-12-13). Usata per: `emissions.ef_diesel`.
@@ -47,10 +48,12 @@ manca l'indirizzo o la data, il dato va completato nei file dei dati, non qui.
 - money.it, auto.it. Usata per: `territorio: road_tax_bev.regions[3]`.
 - motorimagazine.it. Usata per: `territorio: road_tax_bev.regions[4]`.
 
-## Scelte di modello, ipotesi e dati da compilare (26)
+## Scelte di modello, ipotesi e dati da compilare (28)
 
 Non sono fonti bibliografiche: sono scritte qui perché si veda quali valori non hanno ancora una fonte.
 
+- Ipotesi del gruppo (proposta dell'agente), file del 16/12: divario autonomia oltre 2 viaggi su 10 = sottostima o sovrastima. Nessuna fonte; non si mostra all'utente (consultata: 2026-12-16). Usata per: `bias.gap_range_threshold`.
+- Ipotesi del gruppo (proposta dell'agente), file del 16/12: divario sul risparmio annuo di energia oltre 200 € = sottostima o sovrastima. Nessuna fonte; non si mostra all'utente (consultata: 2026-12-16). Usata per: `bias.gap_saving_threshold`.
 - Ipotesi del gruppo (proposta dell'agente), richiesta del 13/12/2026 §1.3: quanti viaggi lunghi in più all'anno si considerano ancora possibili come leva. Usata per: `experience.lever_max_long_trips_added`.
 - Lista del 4/12/2026, B2: sotto questa confidenza il fumetto «Ho già la risposta per te» sparisce (isteresi rispetto a robust_threshold). Usata per: `experience.ready_hide_threshold`.
 - Lista del 4/12/2026, C4: durata del possesso come scenario del tornado; il valore base resta la risposta dell'utente. Usata per: `experience.scenario_years`.

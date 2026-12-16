@@ -27,7 +27,7 @@ Poi apri http://localhost:8000.
 
 | Pagina | Contenuto |
 |---|---|
-| `/` | Home e ingresso all'intervista. |
+| `/` | Landing: Volta e il pulsante «Inizia» verso l'intervista. |
 | `/intervista` | Il percorso principale: Volta fa le domande e aggiorna costi, verdetto e confidenza a ogni risposta. |
 | `/come-e-calcolato` | Lo stesso confronto passo per passo, con le formule (KaTeX) e i grafici di sensibilità. |
 | `/metodologia` | Formule, ipotesi, limiti dichiarati e tabella di tutti i parametri con fonte, data e intervallo. |

@@ -365,6 +365,32 @@ Note:
 
 Prove: `pytest` 357 test passati.
 
+## Fase 3 – Calcolo dei divari e dei profili
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Funzioni pure `coverage_share`, `gap_range`, `gap_saving`, `classify_profile` | Fatto in `p5/bias.py`, con `annual_trips`, `usable_share`, `band_value` | `tests/test_bias.py` |
+| Nessun numero a mano | Fatto: `bias.usable_share` (0,8, `kind: da fonte`, Franke e Krems 2013, letto solo da abstract), `bias.gap_range_threshold` (0,2) e `bias.gap_saving_threshold` (200 €/anno), `kind: ipotesi`, in `parameters.yaml` | `test_thresholds_from_parameters` |
+| Prova a mano del file | Fatto: 10 viaggi, 8 entro l'autonomia utile → copertura 0,8; stima 5 su 10 → −0,3; modello 900/300 €, stima 800/500 € → −300 € | `test_hand_example_from_the_file` |
+| Il verdetto non dipende dai divari | Fatto: stessa risposta del server con qualunque risposta sui divari; il codice del verdetto non importa `p5.bias` | `test_verdict_never_depends_on_bias_answers`, `test_model_code_never_imports_bias` |
+
+Approssimazioni dichiarate nel codice (`p5/bias.py`):
+- viaggio della settimana tipo = giro completo (andata e ritorno insieme), senza ricaricare alla meta;
+- viaggio lungo e «viaggio più lungo» = due viaggi (andata e ritorno), con ricarica alla meta;
+- il «viaggio più lungo» si aggiunge ai viaggi lunghi della settimana: se è già tra quelli si conta due volte;
+- autonomia utile = autonomia reale mostrata nel gioco (batteria / consumo in autostrada, clima mite) × quota
+  usabile; la quota usabile è 1 − riserva se l'utente ha risposto alla domanda sulla batteria, altrimenti 0,8.
+
+**Da decidere dal gruppo:**
+1. **Modalità veloce**: senza settimana tipo i viaggi di tutti i giorni non si conoscono, quindi la copertura (e il
+   profilo) non si calcola. Oggi la modalità veloce è quella che parte per prima: molti utenti non avranno il profilo.
+   Possibili scelte: lasciare così; chiedere la settimana a chi gioca; stimare i viaggi dai km (sarebbe un dato inventato).
+2. **Sovrastima**: la tabella dei quattro profili non dice cosa fare se l'utente sovrastima oltre soglia. Oggi il
+   profilo non si calcola (come per una risposta mancante).
+3. **Soglie**: 2 viaggi su 10 e 200 €/anno sono proposte senza fonte.
+
+Prove: `pytest` 370 test passati (13 nuovi in `tests/test_bias.py`).
+
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 
 1. **Regola 5 e catalogo**: il file chiede di non toccare `data/catalog.yaml` in questo giro. Il catalogo era già

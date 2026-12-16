@@ -26,7 +26,7 @@ _ALLOWED_KEYS = {"min", "base", "max", "unit", "source", "date", "note", "kind",
 
 # Tipo del dato (D14): misurato (prova o rilevazione), dichiarato (listino, tariffa, norma,
 # dato del costruttore), stimato (ipotesi o stima del gruppo o di terzi).
-DATA_KINDS = ("misurato", "dichiarato", "stimato", "esempio", "ipotesi")   # ipotesi: file del 16/12, valore senza fonte
+DATA_KINDS = ("misurato", "dichiarato", "stimato", "esempio", "ipotesi", "da fonte")   # ipotesi: file del 16/12, valore senza fonte
 
 # E4: una fonte che è un'ipotesi, una proposta o un valore da compilare, validare o verificare.
 _TO_CHECK = re.compile(r"da compilare|da verificare|da validare|da decidere|ipotesi|proposta|provvisori", re.I)
