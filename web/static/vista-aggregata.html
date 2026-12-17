@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista aggregata (beta) · Volta</title>
+  <meta name="description" content="Prova pilota: come si leggono le stime di molte persone messe insieme. Mock-up, non un prodotto.">
+  <link rel="icon" href="/images/volta/volta_sicuro.png">
+  <link rel="stylesheet" href="/static/vendor/inter/inter.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- File del 16/12, fase 5: vista aggregata di dimostrazione. Solo conteggi e medie di gruppo, mai righe singole;
+       i gruppi con meno di 5 persone non compaiono. Il verdetto non c'entra: qui si guardano solo le stime. -->
+  <style>
+    main.wrap { max-width: 1080px; padding-block: 40px 72px; }
+    .beta { display: inline-flex; gap: 8px; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 12.5px;
+      font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #3B2A0B; color: var(--warn); border: 1px solid #6B4E12; }
+    h1 { margin-top: 14px; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; color: var(--ink); }
+    .example { margin-top: 22px; padding: 14px 18px; border-radius: var(--radius-sm); border: 1.5px dashed var(--warn);
+      background: rgba(251, 191, 36, .07); color: #FDE68A; font-weight: 600; }
+    .pv-section { margin-top: 44px; }
+    .pv-section > h2 { font-size: 24px; color: var(--ink); }
+    .pv-section > .help { margin-top: 6px; color: var(--muted); max-width: 720px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 18px; }
+    .tile { padding: 18px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+    .tile .n { font-size: 30px; font-weight: 800; color: var(--ink); }
+    .tile .n small { font-size: 15px; font-weight: 600; color: var(--muted); }
+    .tile p { margin-top: 6px; color: var(--muted); font-size: 14.5px; }
+    .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+    .dots i.on { background: var(--c, var(--sage)); }
+    .say { margin-top: 18px; display: grid; gap: 12px; }
+    .say p { padding: 16px 18px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); font-size: 16.5px; }
+    .say strong { color: var(--ink); }
+    .table-wrap { margin-top: 18px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 560px; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: 13px; background: var(--surface-2); }
+    tr:last-child td { border-bottom: 0; }
+    .none { margin-top: 14px; color: var(--muted); font-style: italic; }
+    .dealer { margin-top: 18px; padding: 22px; border-radius: var(--radius); border: 1.5px dashed #6B4E12; background: #120F08; }
+    .dealer h3 { font-size: 17px; color: var(--ink); margin-top: 8px; }
+    .dealer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 12px; }
+    .dcard { padding: 16px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+    .dcard .who { font-weight: 700; color: var(--ink); }
+    .dcard .who span { color: var(--muted); font-weight: 500; }
+    .stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; background: var(--line); }
+    .stack i { display: block; height: 100%; }
+    .first { margin-top: 12px; font-size: 14.5px; }
+    .first b { color: #93C5FD; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+    .foot { margin-top: 48px; color: var(--muted); font-size: 14px; max-width: 760px; }
+    .foot li { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/">
+        <span class="logo-name">Volta</span>
+        <span class="logo-sub">Termica o elettrica: il costo vero</span>
+      </a>
+      <nav class="main-nav" aria-label="Sezioni">
+        <a href="/">Home</a>
+        <a class="btn btn-outline" href="/intervista">Inizia</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <span class="beta">Beta · mock-up</span>
+    <h1>Vista aggregata</h1>
+    <p class="section-lead" id="pv-lead">Come si leggono le stime di tante persone messe insieme.</p>
+    <p class="example" id="pv-example" hidden>Dati di esempio, inventati. Le risposte vere sono ancora meno di 5: la pagina mostra solo come si leggerebbero.</p>
+    <p class="none" id="pv-empty" hidden>Ancora troppo poche risposte per mostrare qualcosa.</p>
+
+    <div id="pv" hidden>
+      <section class="pv-section">
+        <h2>Come si distribuiscono le stime</h2>
+        <p class="help">Ogni persona ha stimato quanti viaggi fa un'elettrica senza fermarsi e quanto si risparmia di energia. Qui si conta chi ha stimato meno del calcolo.</p>
+        <div class="tiles" id="pv-profiles"></div>
+      </section>
+
+      <section class="pv-section">
+        <h2>Di quanto, in media</h2>
+        <div class="say" id="pv-means"></div>
+      </section>
+
+      <section class="pv-section">
+        <h2>Dopo i conti</h2>
+        <p class="help">Chi ha rifatto le stime alla fine della pagina «Come è stato calcolato». Si contano le persone, senza giudizi: con pochi casi non si conclude niente.</p>
+        <div class="say" id="pv-moved"></div>
+      </section>
+
+      <section class="pv-section">
+        <h2>Incroci</h2>
+        <p class="help">Compaiono solo i gruppi con almeno 5 persone.</p>
+        <h3 class="pv-h3" style="margin-top:20px">Per la risposta «Sai cambiare una gomma?»</h3>
+        <div id="pv-tyre"></div>
+        <h3 class="pv-h3" style="margin-top:24px">Per fascia d'età</h3>
+        <div id="pv-age"></div>
+      </section>
+
+      <section class="pv-section">
+        <h2>Esempio di vista per un concessionario</h2>
+        <p class="help">Come un concessionario potrebbe leggere gli stessi dati, solo in forma aggregata, per sapere cosa spiegare per primo. È un mock-up per il progetto, non un prodotto: nessun dato su singole persone, stessa regola dei 5.</p>
+        <div class="dealer">
+          <span class="beta">Mock-up · non è un prodotto</span>
+          <h3>Per zona</h3>
+          <div class="dealer-grid" id="pv-zone"></div>
+          <h3 style="margin-top:22px">Per auto elettrica confrontata</h3>
+          <div class="dealer-grid" id="pv-car"></div>
+          <div class="legend" id="pv-legend"></div>
+        </div>
+      </section>
+
+      <ul class="foot">
+        <li>Prova pilota: poche persone, campione non rappresentativo. Nessun test statistico e nessuna conclusione generale.</li>
+        <li>Solo conteggi e medie di gruppo. I gruppi con meno di 5 persone non compaiono; le risposte singole non escono mai da questa pagina.</li>
+        <li>Escluse le risposte con segnali di qualità (intervista troppo breve, km implausibili).</li>
+        <li>Il verdetto di ciascuno non dipende da queste stime: qui si guarda solo quanto le stime si discostano dal calcolo.</li>
+      </ul>
+    </div>
+  </main>
+
+  <script src="/static/vista_aggregata.js" defer></script>
+</body>
+</html>

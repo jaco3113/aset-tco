@@ -129,3 +129,48 @@ def test_aggregate_by_hand():
     assert all_["persone"] == 3 and all_["mediana_gap_range_pre"] == -0.2
     assert x["gruppo"] == "x"
     assert aggregate(rows, 4) == []
+
+
+# ── Vista aggregata di dimostrazione ────────────────────────────────────────
+
+def _flat(**kw):
+    return {**flat_row({}), **kw}
+
+
+def test_pilot_view_by_hand_and_groups_under_five_hidden():
+    from p5.pilot import pilot_view
+    # numeri inventati: 6 persone in città, 2 in paese
+    rows = [_flat(zone="citta", age_band="25-34", profile="freno_autonomia", gap_range_pre=-0.4, gap_saving_pre=-100.0,
+                  gap_range_post=-0.1) for _ in range(6)]
+    rows += [_flat(zone="paese", age_band="65+", profile="stime_realistiche", gap_range_pre=0.0, gap_saving_pre=0.0)
+             for _ in range(2)]
+    v = pilot_view(rows, 5)
+    assert v["persone"] == 8 and v["profili"]["freno_autonomia"] == 6 and v["profili"]["stime_realistiche"] == 2
+    assert v["media_gap_range"] == pytest.approx(-0.3)                      # (6 · −0,4 + 2 · 0) / 8
+    assert v["spostate"]["autonomia"] == {"rifatte": 6, "cambiate": 6, "piu_vicine": 6}
+    assert [g["gruppo"] for g in v["concessionario"]["per_zona"]] == ["citta"]   # «paese» ha 2 persone: non c'è
+    assert [g["gruppo"] for g in v["per_eta"]] == ["25-34"]
+    assert pilot_view(rows[:4], 5) is None                                  # sotto 5 in totale: niente
+
+
+def test_pilot_view_has_no_single_rows():
+    from p5.pilot import pilot_view
+    rows = [_flat(zone="citta", profile="freno_costi", gap_saving_pre=-300.0) for _ in range(5)]
+    text = json.dumps(pilot_view(rows, 5))
+    assert "gap_saving_pre" not in text and "range_guess_pre" not in text   # nessun campo di riga
+    v = pilot_view(rows, 5)
+    for g in v["per_gomma"] + v["per_eta"] + v["concessionario"]["per_zona"] + v["concessionario"]["per_auto"]:
+        assert g["persone"] >= 5
+
+
+def test_pilot_view_page_uses_example_until_five(client):
+    d = client.get("/api/contrib/pilot-view").json()
+    assert d["example"] is True and d["view"]["persone"] == 20               # righe inventate, dichiarate
+    for i in range(5):
+        _send(client, f"{i + 50:032d}")
+    d = client.get("/api/contrib/pilot-view").json()
+    assert d["example"] is False and d["view"]["persone"] == 5
+    assert d["view"]["concessionario"]["per_auto"][0]["gruppo"] != "test_bev_a"   # nome dal catalogo, non l'id
+    page = client.get("/vista-aggregata").text
+    assert "Beta" in page and "Mock-up" in page and "non è un prodotto" in page
+    assert "Dati di esempio, inventati" in page

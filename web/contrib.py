@@ -283,3 +283,36 @@ def stats() -> dict:
     return {"active": True, "bet_km": summary_if_enough([(r.get("bet") or {}).get("km") for r in rows], k),
             "breakeven_gap": summary_if_enough([r.get("breakeven_gap") for r in rows], k),
             "annual_km": summary_if_enough([(r.get("verdict") or {}).get("km") for r in rows], k)}
+
+
+def pilot_rows(store: Optional[Store], p: dict) -> tuple[list[dict], bool]:
+    """Righe della prova pilota senza segnali di qualità; se sono meno di `min_group`, le righe d'esempio inventate."""
+    from p5.pilot import example_rows, flat_row
+    rows = [flat_row(r) for r in store.rows(date.today()) if r.get("pilot") and not r.get("quality")] if store else []
+    if len(rows) >= int(p["min_group"]):
+        return rows, False
+    from web.interview_api import _data
+    params, ex = _data()[0], p["pilot_view"]["example"]
+    opts = _demo_options(p)
+    return example_rows(int(ex["n"]), int(ex["seed"]), ages=opts["age_band"], zones=opts["zone"], cars=ex["cars"],
+                        range_threshold=params.value("bias.gap_range_threshold"),
+                        saving_threshold=params.value("bias.gap_saving_threshold")), True
+
+
+@router.get("/pilot-view")
+def pilot_view_api() -> dict:
+    """Vista aggregata di dimostrazione (fase 5): conteggi e medie, solo gruppi con almeno `min_group` persone."""
+    from p5.pilot import pilot_view
+    p = privacy()
+    rows, example = pilot_rows(get_store(), p)
+    view = pilot_view(rows, int(p["min_group"]))
+    if view and not example:   # nomi delle auto dal catalogo
+        from web.interview_api import _data
+        catalog = _data()[2]
+        for g in view["concessionario"]["per_auto"]:
+            try:
+                g["gruppo"] = catalog.by_id(g["gruppo"]).display_name
+            except KeyError:
+                pass
+    labels = {k: dict((o[0], o[1]) for o in v["options"]) for k, v in p["demographics"].items()}
+    return {"example": example, "min_group": int(p["min_group"]), "view": view, "labels": labels}

@@ -61,6 +61,12 @@ def engine_page() -> FileResponse:
     return FileResponse(STATIC / "motore.html")
 
 
+@app.get("/vista-aggregata", include_in_schema=False)
+def pilot_view_page() -> FileResponse:
+    """Fase 5 del 16/12: vista aggregata di dimostrazione (beta, mock-up)."""
+    return FileResponse(STATIC / "vista-aggregata.html")
+
+
 @app.get("/come-e-calcolato", include_in_schema=False)
 def story_page() -> FileResponse:
     return FileResponse(STATIC / "come-e-calcolato.html")

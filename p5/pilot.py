@@ -76,6 +76,7 @@ def flat_row(rec: Mapping) -> dict:
         "bill_electric_pre": pre.get("bill_electric"), "bill_electric_post": post.get("bill_electric"),
         "gap_range_pre": gpre.get("range"), "gap_range_post": gpost.get("range"),
         "gap_saving_pre": gpre.get("saving"), "gap_saving_post": gpost.get("saving"),
+        "electric": (rec.get("cars") or {}).get("electric"),
         "profile": p.get("profile"), "verdict_winner": p.get("verdict_winner") or (rec.get("verdict") or {}).get("winner"),
         "quality_flags": ";".join(rec.get("quality") or []),
     }
@@ -110,4 +111,72 @@ def aggregate(rows: Sequence[Mapping], min_group: int, group_by: Sequence[str] =
             for m in MEASURES:
                 row[f"mediana_{m}"] = _median(r.get(m) for r in g)
             out.append(row)
+    return out
+
+
+# ── Vista aggregata di dimostrazione (fase 5, ultimo punto) ─────────────────
+
+PROFILE_ORDER = ("freno_doppio", "freno_autonomia", "freno_costi", "stime_realistiche", None)
+
+
+def _mean(vals: Iterable) -> Optional[float]:
+    v = [float(x) for x in vals if x is not None]
+    return sum(v) / len(v) if v else None
+
+
+def _moved(rows: Sequence[Mapping], key: str) -> dict:
+    """Chi ha rifatto la stima: quanti l'hanno cambiata e quanti si sono avvicinati al valore calcolato."""
+    both = [r for r in rows if r.get(f"{key}_pre") is not None and r.get(f"{key}_post") is not None]
+    return {"rifatte": len(both),
+            "cambiate": sum(1 for r in both if r[f"{key}_post"] != r[f"{key}_pre"]),
+            "piu_vicine": sum(1 for r in both if abs(r[f"{key}_post"]) < abs(r[f"{key}_pre"]))}
+
+
+def _summary(rows: Sequence[Mapping]) -> dict:
+    return {"persone": len(rows),
+            "profili": {str(k): sum(1 for r in rows if r.get("profile") == k) for k in PROFILE_ORDER},
+            "media_gap_range": _mean(r.get("gap_range_pre") for r in rows),
+            "media_gap_saving": _mean(r.get("gap_saving_pre") for r in rows),
+            "sottostima_autonomia": sum(1 for r in rows if r.get("profile") in ("freno_doppio", "freno_autonomia")),
+            "sottostima_costi": sum(1 for r in rows if r.get("profile") in ("freno_doppio", "freno_costi"))}
+
+
+def _groups(rows: Sequence[Mapping], key: str, min_group: int) -> list[dict]:
+    groups: dict = {}
+    for r in rows:
+        if r.get(key) is not None:
+            groups.setdefault(r[key], []).append(r)
+    return [{"gruppo": k, **_summary(g)} for k, g in sorted(groups.items(), key=lambda kv: (-len(kv[1]), str(kv[0])))
+            if len(g) >= min_group]
+
+
+def pilot_view(rows: Sequence[Mapping], min_group: int) -> Optional[dict]:
+    """Solo conteggi e medie di gruppo. Sotto `min_group` persone in totale non si mostra niente; negli incroci
+    compaiono solo i gruppi con almeno `min_group` persone. Nessuna riga singola esce da qui."""
+    if len(rows) < min_group:
+        return None
+    return {**_summary(rows),
+            "spostate": {"autonomia": _moved(rows, "gap_range"), "costi": _moved(rows, "gap_saving")},
+            "per_gomma": _groups(rows, "tyre_self_efficacy", min_group),
+            "per_eta": _groups(rows, "age_band", min_group),
+            "concessionario": {"per_zona": _groups(rows, "zone", min_group),
+                               "per_auto": _groups(rows, "electric", min_group)}}
+
+
+def example_rows(n: int, seed: int, *, ages: Sequence[str], zones: Sequence[str], cars: Sequence[str],
+                 range_threshold: float, saving_threshold: float) -> list[dict]:
+    """Righe INVENTATE per mostrare la vista prima che ci siano risposte vere. Non sono dati: la pagina lo dice."""
+    import random
+    from p5.bias import classify_profile
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        g_r = rng.choice([-6, -5, -4, -3, -3, -2, -1, 0, 0, 1]) / 10
+        g_s = float(rng.choice([-600, -450, -300, -300, -150, 0, 0, 100, 250]))
+        moved = rng.random() < 0.7
+        out.append({**flat_row({}), "age_band": rng.choice(ages), "zone": rng.choice(zones), "electric": rng.choice(cars),
+                    "tyre_self_efficacy": rng.choice(TYRE), "gap_range_pre": g_r, "gap_saving_pre": g_s,
+                    "gap_range_post": round(g_r * rng.choice([0, 0.5, 1]), 1) if moved else None,
+                    "gap_saving_post": g_s * rng.choice([0.5, 1]) if moved else None,
+                    "profile": classify_profile(g_r, g_s, range_threshold, saving_threshold)["profile"]})
     return out

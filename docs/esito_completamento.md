@@ -424,6 +424,9 @@ Prove: `pytest` 377 test passati.
 | Seconda stima salvata | Fatto: se la persona ha già dato il consenso, la seconda stima nella pagina «Come è stato calcolato» aggiorna la stessa riga (stesso codice anonimo); senza consenso non parte nessuna richiesta | `test_second_estimate_replaces_same_record` |
 | «Cancella le mie risposte» e durata | Fatto: il pulsante cancella la riga; sotto, una riga dice che le risposte restano un anno | `test_nothing_left_after_delete` |
 | Export aggregato, gruppi di almeno 5 | Fatto: `scripts/export_pilota.py` scrive `docs/pilot/aggregato.csv` con le mediane dei divari per gruppo, solo gruppi con almeno 5 persone, nessuna riga singola | `test_groups_under_five_never_in_public_aggregate` |
+| Vista aggregata di dimostrazione, con «esempio di vista per un concessionario» | Fatto: pagina `/vista-aggregata` (beta, link nel menu della home) e `scripts/pilot_aggregato.py` → `docs/pilot/vista_aggregata.md`. Persone per profilo in numeri interi («7 su 20»), media dei due divari arrotondata, quante persone hanno cambiato la stima e quante si sono avvicinate al calcolo, incroci con la gomma e con la fascia d'età, e un riquadro «Mock-up · non è un prodotto» per zona e per auto elettrica con «da spiegare per primo». Solo gruppi di almeno 5, nessuna riga singola, nessuna percentuale né test statistico | `test_pilot_view_by_hand_and_groups_under_five_hidden`, `test_pilot_view_has_no_single_rows`, `test_pilot_view_page_uses_example_until_five`, `docs/prove/vista_aggregata_computer.png`, `docs/prove/vista_aggregata_telefono.png` |
+| Dati di esempio finché mancano risposte | Finché le risposte vere sono meno di 5 la vista usa 20 righe **inventate** (`pilot_view.example` in `data/privacy.yaml`, `kind: esempio`), con un riquadro «Dati di esempio, inventati» ben visibile. Non sono dati e non vanno nel report | stesso test |
+| Prova a voce con 2-3 persone prima del test | Preparato il modulo `docs/pilot/note_prova.md`: la prova la fate voi | — |
 | «Prova pilota» nel report | Fatto in `docs/pilot/README.md`: poche persone, campione non rappresentativo, nessuna conclusione generale | — |
 
 **Scelta del gruppo (17/12): tenere tutto, anche i gruppi sotto le 5 persone.** Lo stesso script scrive anche
@@ -441,7 +444,7 @@ Corretto anche un difetto già presente: il pulsante di cancellazione si vedeva 
 Da fare da parte vostra: mettere `DATABASE_URL` su Render, altrimenti la raccolta resta spenta. Export:
 `DATABASE_URL=... python scripts/export_pilota.py`. Testo del consenso e fasce sono una proposta: da approvare.
 
-Prove: `pytest` 386 test passati (9 nuovi in `tests/test_pilot.py`).
+Prove: `pytest` 389 test passati (12 nuovi in `tests/test_pilot.py`).
 
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 

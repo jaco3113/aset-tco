@@ -37,3 +37,12 @@ experiments:
 quality:
   min_duration_s: 30         # ipotesi: un'intervista completata in meno di 30 secondi è sospetta
   max_annual_km: 150000      # ipotesi: oltre 150.000 km l'anno la risposta è implausibile per un'auto privata
+
+# Fase 5, vista aggregata di dimostrazione (/vista-aggregata). Finché le risposte vere sono meno di `min_group`, la
+# pagina mostra righe INVENTATE (kind: esempio), con l'etichetta ben visibile. Non sono dati e non vanno nel report.
+pilot_view:
+  example:
+    kind: esempio
+    n: 20
+    seed: 16
+    cars: ["Elettrica A", "Elettrica B", "Elettrica C"]   # nomi generici: l'esempio non parla di auto vere
