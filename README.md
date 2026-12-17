@@ -170,10 +170,13 @@ richiede circa un minuto.
 
 Dopo il verdetto l'utente può inviare le sue risposte in forma anonima, solo spuntando il consenso
 (`data/privacy.yaml`: testo, conservazione di un anno, gruppi minimi di 5 persone). Non si salvano IP, posizioni né
-il comune (solo la regione); il pulsante «Cancella i miei dati» elimina tutto. L'archivio è un database Postgres
+il comune (solo la regione); il pulsante «Cancella le mie risposte» elimina tutto. L'archivio è un database Postgres
 indicato dalla variabile d'ambiente `DATABASE_URL` su Render (per esempio un progetto gratuito Neon); senza la
 variabile la raccolta è spenta. In locale si può usare un file: `CONTRIB_SQLITE=contributi.db`. Analisi degli
-esperimenti: `python scripts/analisi_esperimenti.py`.
+esperimenti: `python scripts/analisi_esperimenti.py`. Prova pilota: `python scripts/export_pilota.py` (aggregato
+pubblico in `docs/pilot/aggregato.csv`, righe e tutti i gruppi in `data/raw/pilot/`, fuori dal repository) e
+`python scripts/pilot_aggregato.py` (vista aggregata in `docs/pilot/vista_aggregata.md`, la stessa della pagina
+`/vista-aggregata`).
 
 ## Documenti
 
@@ -181,19 +184,72 @@ esperimenti: `python scripts/analisi_esperimenti.py`.
 |---|---|
 | [`docs/specifica_v4.md`](docs/specifica_v4.md) | Specifica in vigore. Le versioni v2 e v3 sono conservate per la storia del progetto. |
 | [`docs/verifica/`](docs/verifica/) | Verifica del modello, esito del piano di lavoro del 2 dicembre, tempi di calcolo. |
-| [`docs/esito_completamento.md`](docs/esito_completamento.md) | Cosa è stato fatto per ogni richiesta del gruppo (4 e 8 dicembre) e cosa resta da confermare. |
+| [`docs/esito_completamento.md`](docs/esito_completamento.md) | Cosa è stato fatto per ogni richiesta del gruppo (dal 4 al 16 dicembre) e cosa resta da confermare. |
+| [`docs/pilot/`](docs/pilot/) | Prova pilota: aggregato pubblico, vista aggregata (beta), note della prova a voce. |
 | [`docs/dati_da_verificare.md`](docs/dati_da_verificare.md) | Dati mancanti o provvisori, ordinati per effetto sul pareggio. |
 | [`docs/bibliografia.md`](docs/bibliografia.md) | Fonti dei dati. |
 
 ## Uso dell'agente di programmazione
 
-Il codice è stato scritto con Claude Code, a partire dalle specifiche e dalle richieste del gruppo. Le regole
-seguite sono state queste:
+Il codice è stato scritto con Claude Code, a partire dalle specifiche e dalle richieste del gruppo. Tutti i commit
+del repository sono dell'agente: nessuna persona ha modificato il codice direttamente. Il gruppo ha guidato il
+lavoro con richieste scritte, decisioni e correzioni dopo aver provato il sito.
 
-- nessun dato inventato presentato come reale: un dato mancante resta `null`, oppure usa un valore provvisorio
-  segnato come tale;
-- ogni scelta dichiarata con la sua fonte;
-- test e verifica del modello superati prima di ogni aggiornamento del ramo `main`.
+### Regole seguite
+
+- Nessun dato inventato presentato come reale: un dato mancante resta `null`, oppure usa un valore provvisorio
+  segnato come tale (`kind: stimato`, `esempio` o `ipotesi`, con intervallo ed etichetta visibile).
+- Nessun numero nel codice: ogni parametro sta in `data/parameters.yaml` con `min`, `base`, `max`, `source`, `date`,
+  `kind`.
+- Il verdetto resta calcolato dalle formule; le risposte sulle stime (giochi «Indovina», batteria) non lo cambiano.
+- Ogni funzione nuova è pura e testata, con un esempio a mano (numeri inventati dichiarati tali).
+- Nessun testo interno nell'interfaccia e nessuna etichetta sulla persona.
+- Niente si salva senza consenso; nessuno scraping di database di terzi.
+- Test e verifica del modello superati prima di ogni aggiornamento del ramo `main`; una fase alla volta, con l'esito
+  scritto in `docs/esito_completamento.md`.
+
+### Richieste date all'agente
+
+| Data | Richiesta del gruppo | Dove è registrato l'esito |
+|---|---|---|
+| 26/11 – 2/12 | Specifiche v2, v3 e v4 (modello TCO, pareggio D*, intervista) e piano di lavoro | `docs/specifica_v4.md`, `docs/verifica/esito_piano_di_lavoro.md` |
+| 4/12 | Lista per completare il sito (blocchi A–H) | `docs/esito_completamento.md`, parte 1 |
+| 8/12 | Modifiche: km, solo Volta, confidenza, formule e grafici | `docs/esito_completamento.md`, «8 dicembre» |
+| 13/12 | Idee avanzate: rischio in euro, migliore per te, leve, CO₂, esperimenti e raccolta con consenso, pannello «Motore» | `docs/esito_completamento.md`, «13 dicembre» |
+| 14/12 | Correzioni del sito: scommessa, formule e fonti, «Indietro», caratteri, landing | `docs/esito_completamento.md` |
+| 15/12 | Prompt del catalogo: auto vere da fonti aperte (RDW, VCA, NRCan, listini) | `data/catalog.yaml`, `docs/fonti.md`, `docs/dati_da_verificare.md` |
+| 16/12 | I due bias, domande leggere e landing (fasi 1–6, blocco B OpenEV) | `docs/esito_completamento.md`, «Aggiunta del 16 dicembre» |
+
+### Decisioni del gruppo
+
+- Server: Render, ramo `main`; archivio delle risposte: Neon (Postgres) con `DATABASE_URL`, messa dal gruppo su
+  Render, mai scritta nel repository né in chat.
+- Nome e personaggio: «Volta», con il nome visibile accanto al personaggio.
+- Catalogo: le auto senza prezzo di listino restano non selezionabili finché il prezzo manca.
+- `verified_by` nel catalogo: firmato dall'agente su incarico del gruppo, come controllo automatico di coerenza con
+  le fonti; **non** sostituisce il controllo di una persona.
+- EV Database: non si scarica e non si usa in blocco; l'eventuale consultazione a mano di pochi valori, con citazione,
+  richiede prima una decisione scritta del gruppo in `docs/fonti.md`.
+- Budget delle domande (16/12): 5 di base + batteria + al massimo 2 adattive = 8; i giochi «Indovina» restano fuori
+  dal budget, come la scommessa. Viaggio più lungo: solo km e volte, senza il luogo.
+- Profili (16/12, fase 3): nessun profilo dell'autonomia in modalità veloce; nessun profilo con la sovrastima; soglie
+  0,2 e 200 €/anno, da rivedere dopo la prova pilota.
+- Prova pilota (16/12, fase 5): si tengono tutte le risposte, anche dei gruppi sotto 5 persone, in un export interno
+  fuori dal repository (`data/raw/pilot/`); in pubblico solo gruppi di almeno 5. Il testo del consenso lo dice.
+
+### Correzioni dopo le prove del gruppo
+
+Cose che l'agente aveva fatto e che il gruppo ha fatto correggere dopo aver provato il sito:
+
+- il nome del personaggio non si capiva: aggiunta l'etichetta «Volta» e la presentazione nella prima domanda;
+- un errore con l'auto di prova `test_petrol_a` salvata in una sessione vecchia: ora le auto non più selezionabili
+  fanno ripartire l'intervista da capo;
+- «vince sempre la termica»: analisi sulle 16 auto selezionabili, risposta nella landing («Perché a volte vince la
+  termica?») senza cambiare il modello;
+- landing: prima solo Volta e «Inizia», poi sotto il menu e la spiegazione del modello resa più semplice;
+- moduli sulle stime: completate le animazioni (prima la stima, poi il calcolo; colonne con l'intervallo) e il
+  testo reso neutro («la tua stima è vicina al calcolo»);
+- il pulsante «Cancella le mie risposte» compariva anche senza risposte salvate.
 
 Le decisioni prese durante il lavoro e i punti da confermare sono registrati in `docs/esito_completamento.md` e in
 `docs/verifica/esito_piano_di_lavoro.md`.

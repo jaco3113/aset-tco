@@ -304,8 +304,50 @@ di scenari, non probabilità.
 
 # Aggiunta del 16 dicembre 2026: i due bias, domande leggere e landing
 
-File di riferimento: `P5_pivot_bias_16dic.md`. Una fase alla volta: qui ci sono B1 e la fase 1. Le fasi 2–6 e i
-passi B2–B3 **non sono iniziati**.
+File di riferimento: `P5_pivot_bias_16dic.md`. Fasi 1–6 fatte, una alla volta; i passi B2–B3 aspettano l'OK del
+gruppo sulla licenza di OpenEV. Il riepilogo è qui sotto, il dettaglio di ogni fase nelle sezioni seguenti.
+
+## Riepilogo: una riga per punto
+
+| Punto del file | Stato | Prova |
+|---|---|---|
+| Regola 3: il verdetto non dipende dalle risposte sulle stime | Fatto | `test_verdict_never_depends_on_bias_answers`, `test_model_code_never_imports_bias` |
+| Regola 2: soglie e valori nuovi in `parameters.yaml` con fonte e `kind` | Fatto (gruppo `bias`) | `docs/bibliografia.md`, `docs/dati_da_verificare.md` |
+| Regola 4: nessun testo interno, nessuna etichetta sulla persona | Fatto | `test_no_internal_text_in_ui`, `test_no_internal_text_on_screens` |
+| Regola 5: catalogo, consumi e parametri economici non toccati | Fatto (catalogo fermo al 15/12) | `git log data/catalog.yaml` |
+| B1 OpenEV: licenza, campi, consumi per strada | Fatto: nessun consumo, solo autonomia per ciclo | `docs/fonti.md`, «Verifica B1» |
+| B2–B3 OpenEV: importazione e controlli | Non iniziato: serve l'OK del gruppo sulla licenza | — |
+| F1 Landing con Volta e un pulsante | Fatto (menu e spiegazioni sotto la prima schermata, su richiesta del gruppo) | `test_landing_only_volta_and_start` |
+| F1 Tolta la domanda di livello | Fatto | `test_no_level_question_in_interview`, `test_no_level_question_and_tyre_first` |
+| F1 «Sai cambiare una gomma?» solo in sessione | Fatto | `test_tyre_answer_changes_no_number`, `test_tyre_answer_never_sent` |
+| F2 Viaggio più lungo (km e volte) | Fatto | `test_longest_trip_and_battery_session_only` |
+| F2 «Indovina» l'autonomia, come gioco | Fatto | `test_guess_game_session_only_and_back` |
+| F2 Batteria 40/30/20/10 % → `reserve` | Fatto | `test_longest_trip_and_battery_session_only` |
+| F2 «Indovina il conto» a fasce | Fatto | `test_bias_bands_from_parameters` |
+| F2 Budget ≤ 8 domande | Fatto | `test_question_budget`, `test_question_budget_in_browser` |
+| F3 Funzioni pure `coverage_share`, `gap_range`, `gap_saving`, `classify_profile` | Fatto, con la prova a mano del file | `tests/test_bias.py` |
+| F4 Due moduli in quattro passi, solo se previsti | Fatto | `tests/test_bias_cases.py`, `test_report_modules_only_with_answers` |
+| F4 Animazioni (stima poi calcolo, batteria, colonne con intervallo) e movimento ridotto | Fatto | `test_animations_run_and_reduced_motion_stops_them`, `docs/prove/moduli_stime_*.png` |
+| F4 Seconda stima `pre` e `post`, senza giudizio | Fatto | `test_bias_modules_and_second_estimate` |
+| F4 Profilo come frase neutra, soglie mai mostrate | Fatto | `PROFILE_TEXT` in `web/static/bias_story.js` |
+| F5 Consenso esplicito e separato | Fatto | `test_no_save_without_consent` |
+| F5 Solo i campi elencati, due fasce larghe | Fatto | `test_pilot_fields_saved_with_consent_and_nothing_else` |
+| F5 «Cancella le mie risposte» e durata in una riga | Fatto | `test_nothing_left_after_delete` |
+| F5 Aggregato solo gruppi ≥ 5, nessuna riga singola | Fatto | `test_groups_under_five_never_in_public_aggregate`, `test_pilot_view_has_no_single_rows` |
+| F5 Vista aggregata e vista per un concessionario (mock-up) | Fatto: `/vista-aggregata`, `scripts/pilot_aggregato.py` | `test_pilot_view_page_uses_example_until_five` |
+| F5 Prova a voce con 2-3 persone | Da fare dal gruppo: modulo pronto in `docs/pilot/note_prova.md` | — |
+| F6 README, sezione sull'agente | Fatto | `README.md`, «Uso dell'agente di programmazione» |
+| F6 Fonti dei due bias con livello di lettura | Fatto, con livello «non letta» dove l'agente non ha potuto leggere | `docs/fonti.md`, «Fonti dei due bias» |
+
+**Scelta del gruppo diversa dal file:** il file dice «nessun export di righe singole»; il gruppo ha deciso il 17/12 di
+tenere tutte le righe e tutti i gruppi in un export interno fuori dal repository. Nel repository resta solo
+l'aggregato con la soglia di 5.
+
+**Da fare prima del test con le persone:** `DATABASE_URL` su Render; approvare testo del consenso e fasce; leggere
+le tre fonti dei bias e correggere titolo e DOI; prova a voce con 2-3 persone.
+
+**Caso non coperto (per il report):** chi sa che l'elettrica conviene e non cambia per inerzia o abitudine non rientra
+nei due divari: è un limite e uno sviluppo futuro.
 
 ## Blocco B, passo B1 – OpenEV Data
 
@@ -461,6 +503,14 @@ Da fare da parte vostra: mettere `DATABASE_URL` su Render, altrimenti la raccolt
 `DATABASE_URL=... python scripts/export_pilota.py`. Testo del consenso e fasce sono una proposta: da approvare.
 
 Prove: `pytest` 389 test passati (12 nuovi in `tests/test_pilot.py`).
+
+## Fase 6 – Chiusura
+
+| Punto | Stato | Prova |
+|---|---|---|
+| README: richieste date, decisioni del gruppo, correzioni dopo le prove | Fatto: tre sottosezioni nuove in «Uso dell'agente di programmazione». Tutti i commit sono dell'agente: le «correzioni a mano» sono quelle chieste dal gruppo dopo aver provato il sito | `README.md` |
+| Esito: una riga per punto | Fatto: «Riepilogo: una riga per punto» in cima a questa parte | questo file |
+| Fonti dei due bias con livello di lettura e data | Fatto. L'agente ha provato a leggere gli abstract il 17/12 ma la rete della sessione non raggiunge l'editore né Crossref: per Herberz 2022 e Turrentine e Kurani 2007 il livello è «non letta», per Franke e Krems 2013 «abstract» secondo la nota del gruppo | `docs/fonti.md`, «Fonti dei due bias» |
 
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 

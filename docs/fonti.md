@@ -154,17 +154,22 @@ del 30/12/2025, sorgenti JSON; non una release compilata). Nessun nuovo download
 | Mancanti | Fiat 500e (listino non trovato), Fiat Grande Panda (listino su `media.stellantis.com`, host non consentito), Peugeot e-208 e 308 (`peugeot.it` rifiuta lo scaricamento automatico, 403), MG4 e Tesla Model 3 (solo configuratore, nessun PDF), Dacia Sandero (PDF rimosso, 410), Toyota Camry (non in vendita in Italia) |
 | Avvertenze | Alcuni listini sono del 2025 (i10, Niro, VW ID.3, ID.7, Passat): sono i più recenti pubblicati. Spring, Clio e RAV4 a listino sono di un modello più nuovo della versione RDW; Corolla solo Touring Sports; Superb benzina solo mild hybrid da 118 kW |
 
-## Fonti citate nei moduli sulle stime (file del 16/12, fase 4)
+## Fonti dei due bias (file del 16/12)
 
-Testo mostrato nella pagina «Come è stato calcolato», nel passo «Perché capita». Si scrive solo ciò che la fonte dice
-secondo il file del gruppo; **nessuna delle tre è stata letta per intero dall'agente**: vanno riverificate sul testo
-prima della consegna (regola del file del 16/12).
+Citate nella pagina «Come è stato calcolato», nel passo «Capita a molti», e usate per il parametro
+`bias.usable_share`. Il testo del sito dice solo ciò che la sintesi del gruppo attribuisce alla fonte, senza numeri
+non verificati.
 
-| Fonte | Cosa si cita | Livello di lettura | Consultata |
-|---|---|---|---|
-| Herberz, Hahnel, Brosch 2022, *Nature Energy* (DOI da verificare) | Chi non ha guidato un'elettrica tende a sottostimare quanti dei propri viaggi l'autonomia copre | Non letta dall'agente: sintesi del file del 16/12. Il valore «circa 30%» non è mostrato finché non è verificato | 2026-12-17 |
-| Franke e Krems 2013 | Margine di autonomia di circa l'80% della batteria (`bias.usable_share`) | Solo abstract, come dichiarato in `data/parameters.yaml` | 2026-12-16 |
-| Turrentine e Kurani 2007, *Energy Policy* | Poche famiglie tengono il conto della spesa di carburante e quasi nessuna la confronta tra auto | Non letta dall'agente: sintesi del file del 16/12 | 2026-12-17 |
+**Livello di lettura.** Il 17/12 l'agente ha provato a leggere gli abstract (pagina dell'editore e Crossref): la rete
+della sessione non raggiunge `www.nature.com` né `api.crossref.org`, quindi **nessuna delle tre è stata letta
+dall'agente**. Il livello sotto è quello vero; titolo, rivista e DOI vanno controllati da una persona del gruppo.
 
-Da fare per la fase 6: leggere almeno abstract e risultati di Herberz 2022 e Turrentine e Kurani 2007 e aggiornare
-questa tabella con il livello di lettura vero.
+| Bias | Fonte | Cosa si cita nel sito | Livello di lettura | Data |
+|---|---|---|---|---|
+| Autonomia | Herberz, Hahnel, Brosch 2022, *Nature Energy* (titolo e DOI da verificare) | Chi non ha guidato un'elettrica tende a sottostimare quanti dei propri viaggi l'autonomia copre | Non letta: sintesi del file del gruppo del 16/12. Il «circa 30%» del file **non** compare nel sito finché non è verificato | 17/12/2026 (tentativo non riuscito) |
+| Autonomia | Franke e Krems 2013 (rivista da verificare: *Transport Policy* o *Transportation Research Part A*) | Chi guida un'elettrica usa circa l'80% dell'autonomia prima di ricaricare; base di `bias.usable_share` | Abstract secondo la nota del gruppo in `data/parameters.yaml` (16/12); l'agente non l'ha riletto | 16/12/2026 |
+| Costi | Turrentine e Kurani 2007, «Car buyers and fuel economy?», *Energy Policy* 35 | Poche famiglie tengono il conto della spesa di carburante e quasi nessuna la confronta tra auto | Non letta: sintesi del file del gruppo del 16/12 | 17/12/2026 (tentativo non riuscito) |
+| Seconda stima | Hutchings 2024, tesi di studente | Effetti piccoli della correzione sulle preferenze: motivo per non dare per scontato che la stima cambi | Non letta: citata nel file del 16/12; non compare nel sito | 17/12/2026 |
+
+Da fare prima della consegna (persona del gruppo): leggere almeno abstract e risultati delle tre fonti, correggere
+titolo, rivista e DOI qui sopra e nella pagina, e aggiornare il livello di lettura (abstract / testo completo).
