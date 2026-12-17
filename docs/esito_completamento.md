@@ -414,6 +414,22 @@ Corretto anche un difetto già presente: sul telefono un riquadro del racconto u
 
 Prove: `pytest` 377 test passati.
 
+## Fase 4 – Completamento delle animazioni (17/12)
+
+| Punto del file | Stato | Prova |
+|---|---|---|
+| Quattro passi per modulo che compaiono scorrendo | Fatto: gancio di Volta («Quanti dei tuoi viaggi li fa davvero la …?», «Quanto ti costa davvero l'energia in un anno?»), il tuo numero contro il dato, «Capita a molti» con la fonte, «Una prova semplice» (segnare i viaggi per una settimana; guardare la bolletta o lo scontrino) | `tests/test_bias_cases.py`; `pytest` 394 test passati |
+| Stima vicina: una riga, senza insistere | Fatto: restano solo gancio e confronto, «la tua stima è vicina al calcolo» | `test_right_estimate_one_line_no_insisting` |
+| Autonomia: prima la stima, poi il calcolo | Fatto: due file di 10 puntini, gialli per la stima («La tua stima») e poi blu per il calcolo; la batteria accanto a Volta si riempie fino alla copertura; Volta passa da «incerto» a «sicuro» (copertura non sotto la stima) o a «pensa» | `docs/prove/moduli_stime_animazione.png` |
+| Viaggio lungo detto con onestà | Fatto: «Il tuo viaggio più lungo, 400 km: succede N volte l'anno e lì serve una sosta», N dalla risposta della persona; nessun costo o tempo di sosta | `test_low_estimate` |
+| Costi: stima tratteggiata, poi il modello con l'intervallo | Fatto: la linea tratteggiata arriva prima, poi le colonne del calcolo e la barretta dell'intervallo, minimo e massimo sugli stessi scenari della confidenza più il caso base (`p5/experience.py::energy_range`, nessuna soglia nuova). Nei due sensi, con lo stesso tono | `test_high_estimate_same_tone`, `test_bias_modules_and_second_estimate` |
+| Volta | Volta è fatto di 5 immagini fisse: la versione minima è il cambio di faccia con dissolvenza e una batteria disegnata in SVG accanto | — |
+| `prefers-reduced-motion` | Fatto: nessuna animazione, tutti i passi visibili negli stati finali, testo leggibile | `test_animations_run_and_reduced_motion_stops_them`, `docs/prove/moduli_stime_movimento_ridotto.png` |
+| Fonti con livello di lettura | In `docs/fonti.md`: Herberz 2022 e Turrentine e Kurani 2007 non lette dall'agente, Franke e Krems solo abstract. Da riverificare prima della consegna | — |
+
+Corretto anche: l'elenco dei viaggi conta le tratte (andata e ritorno = 2), ora lo dice; il testo «ci sei andato
+vicino» diventa «la tua stima è vicina al calcolo», che vale per tutti.
+
 ## Fase 5 – Raccolta con consenso per la prova pilota
 
 | Punto | Stato | Prova |

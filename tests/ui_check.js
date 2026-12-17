@@ -189,9 +189,14 @@ async function clickChoice(page, label) {
   await page.waitForTimeout(1200);
   out.bias_page = {
     visible: await page.isVisible("#bias-section"),
-    range: (await page.isVisible("#bias-range")) ? await page.textContent("#bias-range .bias-say") : null,
-    costs: (await page.isVisible("#bias-costs")) ? await page.textContent("#bias-costs .bias-say") : null,
-    dots: await page.$$eval(".trip-dots i", (els) => els.length),
+    range: (await page.isVisible("#bias-range")) ? await page.textContent("#bias-range .play .bias-say") : null,
+    costs: (await page.isVisible("#bias-costs")) ? await page.textContent("#bias-costs .play .bias-say") : null,
+    dots: await page.$$eval(".trip-dots.calc i", (els) => els.length),
+    guess_dots: await page.$$eval(".trip-dots.guess i.in", (els) => els.length),
+    hooks: await page.$$eval("#bias-section .bias-step.hook .bias-say", (els) => els.map((e) => e.textContent)),
+    steps: await page.$$eval("#bias-range .bias-step", (els) => els.map((e) => e.className.replace("bias-step ", "").split(" ")[0])),
+    whiskers: await page.$$eval("#bias-costs .whisker", (els) => els.length),
+    guess_lines: await page.$$eval("#bias-costs .guess-line", (els) => els.length),
     second: await page.$$eval("#bias-second h3", (els) => els.map((e) => e.textContent)),
   };
   await page.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_bias_modules.png") });

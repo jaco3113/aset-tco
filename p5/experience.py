@@ -705,3 +705,18 @@ def cumulative_sentence(cum: dict, months: int) -> str:
         return f"{head} e resta sotto per tutti i {months} mesi."
     over = next(m for m in range(len(e)) if e[m] > t[m])
     return f"{head}, ma dal mese {over} la termica ha speso meno."
+
+
+def energy_range(state: InterviewState, n: int, seed: int) -> dict:
+    """File del 16/12, fase 4: intervallo della spesa annua di energia sugli stessi `n` scenari della confidenza
+    (stesse variabili incerte, stesso seme) più il caso base. Minimo e massimo, senza soglie nuove."""
+    from p5.model import breakdown
+    vals: dict = {"thermal": [], "electric": []}
+    for sample in [{}] + scenario_samples(state, n, seed):   # {} = caso base: l'intervallo lo contiene sempre
+        try:
+            thermal, electric, common = state.build(sample)
+            vals["thermal"].append(breakdown(thermal, common)["energy"])
+            vals["electric"].append(breakdown(electric, common)["energy"])
+        except ValueError:
+            continue
+    return {k: {"min": min(v), "max": max(v)} if v else None for k, v in vals.items()}

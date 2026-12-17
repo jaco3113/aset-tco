@@ -186,7 +186,10 @@ def test_bias_modules_and_second_estimate(ui):
     b = ui["bias_page"]
     assert b["visible"] is True
     assert b["range"].startswith("Avevi detto 5 su 10") and "quasi 10 su 10" in b["range"]
-    assert b["dots"] == 10
+    assert b["dots"] == 10 and b["guess_dots"] == 5                     # prima la stima (5 su 10), poi il calcolo
+    assert b["hooks"][0].startswith("Quanti dei tuoi viaggi") and b["hooks"][1].startswith("Quanto ti costa")
+    assert b["steps"][:2] == ["hook", "play"]
+    assert b["whiskers"] == 2 and b["guess_lines"] == 2                    # intervallo del modello e stima tratteggiata
     assert "risparmio" in b["costs"]
     assert len(b["second"]) == 3
     assert b["saved"]["pre"] == {"range_guess": 5, "bill_thermal": 1, "bill_electric": 0}

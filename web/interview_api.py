@@ -642,6 +642,13 @@ def bias(body: BiasIn) -> dict:
         range_threshold=params.value("bias.gap_range_threshold"), saving_threshold=params.value("bias.gap_saving_threshold"))
     report["names"] = {"thermal": thermal_entry.display_name, "electric": electric_entry.display_name}
     report["fast_mode"] = week is None
+    if report["costs"]:   # intervallo del modello sugli stessi scenari della confidenza
+        from p5.experience import energy_range
+        report["costs"]["model_range"] = energy_range(built.state, int(params.value("experience.mc_samples")),
+                                                      int(params.value("experience.mc_seed")))
+    lk, lt = b.get("longest_km"), b.get("longest_times")
+    if report["range"] and isinstance(lk, (int, float)) and isinstance(lt, (int, float)) and lk > 0 and lt > 0:
+        report["range"]["longest"] = {"km": lk, "times": lt, "covered": lk <= report["range"]["usable_km"]}
     return report
 
 

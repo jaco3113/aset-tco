@@ -153,3 +153,18 @@ del 30/12/2025, sorgenti JSON; non una release compilata). Nessun nuovo download
 | Trovati | 16 auto su 24. Dai listini Volkswagen anche la batteria netta di ID.3 (52 kWh) e ID.7 (77 kWh) |
 | Mancanti | Fiat 500e (listino non trovato), Fiat Grande Panda (listino su `media.stellantis.com`, host non consentito), Peugeot e-208 e 308 (`peugeot.it` rifiuta lo scaricamento automatico, 403), MG4 e Tesla Model 3 (solo configuratore, nessun PDF), Dacia Sandero (PDF rimosso, 410), Toyota Camry (non in vendita in Italia) |
 | Avvertenze | Alcuni listini sono del 2025 (i10, Niro, VW ID.3, ID.7, Passat): sono i più recenti pubblicati. Spring, Clio e RAV4 a listino sono di un modello più nuovo della versione RDW; Corolla solo Touring Sports; Superb benzina solo mild hybrid da 118 kW |
+
+## Fonti citate nei moduli sulle stime (file del 16/12, fase 4)
+
+Testo mostrato nella pagina «Come è stato calcolato», nel passo «Perché capita». Si scrive solo ciò che la fonte dice
+secondo il file del gruppo; **nessuna delle tre è stata letta per intero dall'agente**: vanno riverificate sul testo
+prima della consegna (regola del file del 16/12).
+
+| Fonte | Cosa si cita | Livello di lettura | Consultata |
+|---|---|---|---|
+| Herberz, Hahnel, Brosch 2022, *Nature Energy* (DOI da verificare) | Chi non ha guidato un'elettrica tende a sottostimare quanti dei propri viaggi l'autonomia copre | Non letta dall'agente: sintesi del file del 16/12. Il valore «circa 30%» non è mostrato finché non è verificato | 2026-12-17 |
+| Franke e Krems 2013 | Margine di autonomia di circa l'80% della batteria (`bias.usable_share`) | Solo abstract, come dichiarato in `data/parameters.yaml` | 2026-12-16 |
+| Turrentine e Kurani 2007, *Energy Policy* | Poche famiglie tengono il conto della spesa di carburante e quasi nessuna la confronta tra auto | Non letta dall'agente: sintesi del file del 16/12 | 2026-12-17 |
+
+Da fare per la fase 6: leggere almeno abstract e risultati di Herberz 2022 e Turrentine e Kurani 2007 e aggiornare
+questa tabella con il livello di lettura vero.
