@@ -114,6 +114,17 @@ PROFILES = {
 }
 
 
+# Decisione del gruppo del 17/12: per ora solo il divario sull'autonomia; il divario sui costi è uno sviluppo
+# futuro (con prezzi realistici della ricarica pubblica il risparmio sull'energia è spesso piccolo o negativo).
+RANGE_PROFILES = {"sottostima": "freno_autonomia", "entro": "stime_realistiche"}
+
+
+def classify_range_profile(g_range: Optional[float], range_threshold: float) -> dict:
+    """Profilo dal solo divario sull'autonomia. Sovrastima oltre soglia o divario mancante: None (non si mostra)."""
+    sr = _state(g_range, range_threshold)
+    return {"profile": RANGE_PROFILES.get(sr), "range_state": sr, "saving_state": None}
+
+
 def classify_profile(g_range: Optional[float], g_saving: Optional[float], range_threshold: float,
                      saving_threshold: float) -> dict:
     """Profilo dalla tabella del 16/12. Senza uno dei due divari, o con una sovrastima oltre soglia (non prevista
@@ -141,7 +152,9 @@ def bias_report(*, trips, range_km, reserve, default_share, range_guess, bill_th
     g_range = gap_range(range_guess, cov)
     guess_t, guess_e = band_value(fuel_bands, bill_thermal), band_value(power_bands, bill_electric)
     g_saving = gap_saving(guess_t, guess_e, model_thermal, model_electric)
-    prof = classify_profile(g_range, g_saving, range_threshold, saving_threshold)
+    # senza le risposte sul conto (oggi il sito non le chiede) il profilo viene dal solo divario sull'autonomia
+    prof = (classify_range_profile(g_range, range_threshold) if g_saving is None
+            else classify_profile(g_range, g_saving, range_threshold, saving_threshold))
     return {
         "range": None if g_range is None else {
             "guess": range_guess, "covered_of_10": round(cov * 10), "coverage": cov, "gap": g_range,

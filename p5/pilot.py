@@ -167,16 +167,15 @@ def example_rows(n: int, seed: int, *, ages: Sequence[str], zones: Sequence[str]
                  range_threshold: float, saving_threshold: float) -> list[dict]:
     """Righe INVENTATE per mostrare la vista prima che ci siano risposte vere. Non sono dati: la pagina lo dice."""
     import random
-    from p5.bias import classify_profile
+    from p5.bias import classify_range_profile
     rng = random.Random(seed)
     out = []
     for _ in range(n):
         g_r = rng.choice([-6, -5, -4, -3, -3, -2, -1, 0, 0, 1]) / 10
-        g_s = float(rng.choice([-600, -450, -300, -300, -150, 0, 0, 100, 250]))
         moved = rng.random() < 0.7
         out.append({**flat_row({}), "age_band": rng.choice(ages), "zone": rng.choice(zones), "electric": rng.choice(cars),
-                    "tyre_self_efficacy": rng.choice(TYRE), "gap_range_pre": g_r, "gap_saving_pre": g_s,
+                    "tyre_self_efficacy": rng.choice(TYRE), "gap_range_pre": g_r, "gap_saving_pre": None,
                     "gap_range_post": round(g_r * rng.choice([0, 0.5, 1]), 1) if moved else None,
-                    "gap_saving_post": g_s * rng.choice([0.5, 1]) if moved else None,
-                    "profile": classify_profile(g_r, g_s, range_threshold, saving_threshold)["profile"]})
+                    "gap_saving_post": None,   # 17/12: stima sui costi rinviata (sviluppo futuro)
+                    "profile": classify_range_profile(g_r, range_threshold)["profile"]})
     return out

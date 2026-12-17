@@ -234,6 +234,8 @@ lavoro con richieste scritte, decisioni e correzioni dopo aver provato il sito.
   dal budget, come la scommessa. Viaggio più lungo: solo km e volte, senza il luogo.
 - Profili (16/12, fase 3): nessun profilo dell'autonomia in modalità veloce; nessun profilo con la sovrastima; soglie
   0,2 e 200 €/anno, da rivedere dopo la prova pilota.
+- Stime (17/12): sul sito resta solo il gioco sull'autonomia; il divario sui costi dell'energia è uno sviluppo
+  futuro (risparmio piccolo con il catalogo reale). Le funzioni restano nel codice, la domanda non si fa.
 - Prova pilota (16/12, fase 5): si tengono tutte le risposte, anche dei gruppi sotto 5 persone, in un export interno
   fuori dal repository (`data/raw/pilot/`); in pubblico solo gruppi di almeno 5. Il testo del consenso lo dice.
 

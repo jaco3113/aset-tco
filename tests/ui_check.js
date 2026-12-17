@@ -84,8 +84,6 @@ async function clickChoice(page, label) {
   await page.click("#next"); await page.waitForTimeout(300);
   out.guess.blocked = await page.isVisible("#error");
   await page.click('#question button.choice[data-name="range_guess"][data-value="5"]');
-  await page.click('#question button.choice[data-name="bill_thermal"][data-value="1"]');
-  await page.click('#question button.choice[data-name="bill_electric"][data-value="0"]');
   out.guess.saved = await bias();
   await texts(page, "indovina");
   await page.click("#next"); await page.waitForTimeout(700);
@@ -93,8 +91,6 @@ async function clickChoice(page, label) {
   out.guess.after_back = await bias();
   out.guess.step_after_back = await page.$eval("#question h2", (e) => e.textContent);
   await page.click('#question button.choice[data-name="range_guess"][data-value="5"]');
-  await page.click('#question button.choice[data-name="bill_thermal"][data-value="1"]');
-  await page.click('#question button.choice[data-name="bill_electric"][data-value="0"]');
 
   // 3. Settimana guidata (B8)
   await page.click("#next"); await page.waitForTimeout(900);
@@ -201,8 +197,6 @@ async function clickChoice(page, label) {
   };
   await page.screenshot({ path: require("path").join(require("os").tmpdir(), "p5_bias_modules.png") });
   await page.click('#bias-second .choice[data-name="range_guess"][data-value="8"]');
-  await page.click('#bias-second .choice[data-name="bill_thermal"][data-value="2"]');
-  await page.click('#bias-second .choice[data-name="bill_electric"][data-value="1"]');
   out.bias_page.saved = await page.evaluate(() => (JSON.parse(sessionStorage.getItem("p5_interview")) || {}).bias);
   out.bias_page.done = await page.isVisible("#second-done");
   await texts(page, "stime");

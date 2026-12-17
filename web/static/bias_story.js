@@ -40,20 +40,18 @@
     const qs = [];
     if (rep.range) qs.push(`<h3>Su 10 dei tuoi viaggi, quanti farebbe un'auto con ${nf.format(rep.range.range_km)} km di autonomia senza fermarsi?</h3>
       ${choicesHtml("range_guess", Array.from({ length: 11 }, (_, i) => [i, String(i)]))}`);
-    if (rep.costs) qs.push(`<h3>Quanto spendi di carburante in un anno?</h3>${choicesHtml("bill_thermal", bandLabels(setup.bias.fuel_bill))}
-      <h3>E quanto spenderesti con l'elettrica?</h3>${choicesHtml("bill_electric", bandLabels(setup.bias.power_bill))}`);
     box.innerHTML = `<p class="eyebrow">E adesso?</p><h2>Riproviamo, senza guardare sopra.</h2>
-      <p class="section-lead">Stesse domande dell'inizio. Ci serve per capire se i numeri cambiano l'idea, non per darti un voto.</p>
+      <p class="section-lead">Stessa domanda dell'inizio. Ci serve per capire se i numeri cambiano l'idea, non per darti un voto.</p>
       ${qs.join("")}<p class="note" id="second-done" hidden>Fatto: le due stime restano solo in questa pagina.</p>`;
     const post = { ...((saved.bias || {}).post || {}) };
     box.querySelectorAll(".choice").forEach((b) => b.addEventListener("click", () => {
       box.querySelectorAll(`.choice[data-name="${b.dataset.name}"]`).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       post[b.dataset.name] = Number(b.dataset.value);
       const d = load() || saved;
-      const pre = { range_guess: d.bias.range_guess, bill_thermal: d.bias.bill_thermal, bill_electric: d.bias.bill_electric };
+      const pre = { range_guess: d.bias.range_guess };
       d.bias = { ...d.bias, pre, post };   // pre e post per misurare quanto cambia la stima
       store(d);
-      const need = [rep.range && "range_guess", rep.costs && "bill_thermal", rep.costs && "bill_electric"].filter(Boolean);
+      const need = rep.range ? ["range_guess"] : [];
       const done = need.every((k) => k in post);
       $("second-done").hidden = !done;
       if (done) resend(d.bias);
@@ -195,11 +193,12 @@
       if (!r1.ok || !r2.ok) return;
       rep = await r1.json(); setup = await r2.json();
     } catch (_) { return; }
-    if (!rep.range && !rep.costs) return;   // il profilo non prevede moduli: non si mostra nulla
+    // 17/12: per ora solo l'autonomia. Il modulo sui costi (costsModule) resta nel codice come sviluppo futuro.
+    rep = { ...rep, costs: null };
+    if (!rep.range) return;   // il profilo non prevede moduli: non si mostra nulla
     section.hidden = false;
 
     if (rep.range) { $("bias-range").hidden = false; $("bias-range").innerHTML = rangeModule(rep, saved); }
-    if (rep.costs) { $("bias-costs").hidden = false; $("bias-costs").innerHTML = costsModule(rep); }
     revealSteps(section);
     if (rep.profile && PROFILE_TEXT[rep.profile]) {
       $("bias-profile").hidden = false;

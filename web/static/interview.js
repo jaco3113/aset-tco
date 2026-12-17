@@ -555,15 +555,12 @@ function bandLabel(b, i, n) {
 function bandChoices(name, bands, current) {
   return choices(name, bands.map((b, i) => [i, bandLabel(b, i, bands.length)]), current);
 }
+// 17/12: per ora solo il gioco sull'autonomia. «Indovina il conto» (divario sui costi) è uno sviluppo futuro:
+// le funzioni restano in p5/bias.py e bandChoices qui sotto, ma la domanda non si fa.
 function renderGuess(q) {
   const b = S.bias, X = electricRangeKm();
-  const bands = S.setup.bias;
   q.innerHTML = `<h2>Indovina: su 10 dei tuoi viaggi, quanti farebbe ${X ? `un'auto con ${km(X)} km di autonomia` : "l'elettrica che hai scelto"} senza fermarsi?</h2>
-      ${choices("range_guess", Array.from({ length: 11 }, (_, i) => [i, String(i)]), b.range_guess)}
-      <h2>Indovina il conto: quanto spendi di carburante in un anno?</h2>
-      ${bandChoices("bill_thermal", bands.fuel_bill, b.bill_thermal)}
-      <h2>E quanto spenderesti con l'elettrica?</h2>
-      ${bandChoices("bill_electric", bands.power_bill, b.bill_electric)}`;
+      ${choices("range_guess", Array.from({ length: 11 }, (_, i) => [i, String(i)]), b.range_guess)}`;
   bindChoices((name, v) => {
     S.bias = { ...S.bias, [name]: v };
     if (name === "range_guess") S.bias.range_guess_km = X;   // l'autonomia mostrata nella domanda
@@ -1217,8 +1214,7 @@ function requireAnswer() {
     return null;
   }
   if (need && !(need in a)) return "Rispondi oppure scegli «Non so».";
-  if (S.step === "guess" && ["range_guess", "bill_thermal", "bill_electric"].some((k) => !(k in S.bias)))
-    return "Rispondi alle tre domande del gioco, anche con «Non so».";
+  if (S.step === "guess" && !("range_guess" in S.bias)) return "Rispondi al gioco, anche con «Non so».";
   if (S.step === "battery" && !("reserve" in S.bias)) return "Rispondi oppure scegli «Non so».";
   if (S.step === "details" && S.currentAdaptive && !(S.currentAdaptive in a)) return "Rispondi oppure scegli «Non so».";
   return null;

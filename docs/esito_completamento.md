@@ -323,7 +323,7 @@ gruppo sulla licenza di OpenEV. Il riepilogo è qui sotto, il dettaglio di ogni 
 | F2 Viaggio più lungo (km e volte) | Fatto | `test_longest_trip_and_battery_session_only` |
 | F2 «Indovina» l'autonomia, come gioco | Fatto | `test_guess_game_session_only_and_back` |
 | F2 Batteria 40/30/20/10 % → `reserve` | Fatto | `test_longest_trip_and_battery_session_only` |
-| F2 «Indovina il conto» a fasce | Fatto | `test_bias_bands_from_parameters` |
+| F2 «Indovina il conto» a fasce | Fatto, poi tolto dal sito il 17/12 su decisione del gruppo (sviluppo futuro); fasce e funzioni restano | `test_bias_bands_from_parameters` |
 | F2 Budget ≤ 8 domande | Fatto | `test_question_budget`, `test_question_budget_in_browser` |
 | F3 Funzioni pure `coverage_share`, `gap_range`, `gap_saving`, `classify_profile` | Fatto, con la prova a mano del file | `tests/test_bias.py` |
 | F4 Due moduli in quattro passi, solo se previsti | Fatto | `tests/test_bias_cases.py`, `test_report_modules_only_with_answers` |
@@ -511,6 +511,23 @@ Prove: `pytest` 389 test passati (12 nuovi in `tests/test_pilot.py`).
 | README: richieste date, decisioni del gruppo, correzioni dopo le prove | Fatto: tre sottosezioni nuove in «Uso dell'agente di programmazione». Tutti i commit sono dell'agente: le «correzioni a mano» sono quelle chieste dal gruppo dopo aver provato il sito | `README.md` |
 | Esito: una riga per punto | Fatto: «Riepilogo: una riga per punto» in cima a questa parte | questo file |
 | Fonti dei due bias con livello di lettura e data | Fatto. L'agente ha provato a leggere gli abstract il 17/12 ma la rete della sessione non raggiunge l'editore né Crossref: per Herberz 2022 e Turrentine e Kurani 2007 il livello è «non letta», per Franke e Krems 2013 «abstract» secondo la nota del gruppo | `docs/fonti.md`, «Fonti dei due bias» |
+
+## 17/12 – Solo il bias sull'autonomia
+
+Decisione del gruppo: sul sito resta solo il gioco sull'autonomia. Il divario sui costi dell'energia diventa uno
+sviluppo futuro, perché con il catalogo reale il risparmio sull'energia è piccolo (a 15.000 km l'anno, da circa
+770 € con la ricarica in box a valori negativi con la ricarica pubblica): una domanda «quanto risparmieresti»
+rischia di dare un messaggio sbagliato.
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Intervista: solo «Indovina» l'autonomia | Fatto: tolta la domanda sul conto e il disegno ⛽/⚡ | `test_guess_game_session_only_and_back` |
+| Pagina dei risultati: solo il modulo autonomia; seconda stima con una domanda | Fatto | `test_bias_modules_and_second_estimate`, `tests/test_bias_cases.py` |
+| Resoconto: nessun modulo costi anche se arrivano stime sul conto; profilo solo dall'autonomia | Fatto: `classify_range_profile` in `p5/bias.py` | `test_bias_endpoint_and_fast_mode` |
+| Vista aggregata e righe di esempio: solo autonomia | Fatto | `test_pilot_view_page_uses_example_until_five`, `docs/pilot/vista_aggregata.md` |
+| Cosa resta nel codice per il futuro | `gap_saving`, `classify_profile`, `bill_bands`, `costsModule`, fasce `bias.fuel_bill_*` e `bias.power_bill_*` | `tests/test_bias.py` |
+
+Prove: `pytest` 394 test passati.
 
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 

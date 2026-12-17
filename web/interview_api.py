@@ -636,7 +636,8 @@ def bias(body: BiasIn) -> dict:
             range_km = None
     report = bias_report(
         trips=trips, range_km=range_km, reserve=b.get("reserve"), default_share=params.value("bias.usable_share"),
-        range_guess=b.get("range_guess"), bill_thermal=b.get("bill_thermal"), bill_electric=b.get("bill_electric"),
+        # 17/12: per ora solo il bias sull'autonomia; le stime sul conto (sviluppo futuro) non entrano nel resoconto
+        range_guess=b.get("range_guess"), bill_thermal=None, bill_electric=None,
         fuel_bands=bill_bands(params, "fuel_bill"), power_bands=bill_bands(params, "power_bill"),
         model_thermal=breakdown(thermal, common)["energy"], model_electric=breakdown(electric, common)["energy"],
         range_threshold=params.value("bias.gap_range_threshold"), saving_threshold=params.value("bias.gap_saving_threshold"))

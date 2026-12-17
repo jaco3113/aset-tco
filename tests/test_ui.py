@@ -156,12 +156,13 @@ def test_tyre_answer_never_sent(ui):
 
 
 def test_guess_game_session_only_and_back(ui):
-    """16/12, fase 2: il gioco «Indovina» chiede tre risposte, nasconde i numeri, resta in sessione e Indietro lo toglie."""
+    """16/12, fase 2 (17/12: solo autonomia): il gioco «Indovina» chiede una risposta, nasconde i numeri, resta in
+    sessione e Indietro lo toglie. La domanda sul conto è uno sviluppo futuro e non compare."""
     g = ui["guess"]
     assert g["titles"][0].startswith("Indovina: su 10 dei tuoi viaggi") and "km di autonomia" in g["titles"][0]
-    assert g["titles"][1].startswith("Indovina il conto") and len(g["titles"]) == 3
+    assert len(g["titles"]) == 1 and not any("conto" in t for t in g["titles"])
     assert g["side_hidden"] is True and g["game_card"] is True and g["blocked"] is True
-    assert g["saved"]["range_guess"] == 5 and g["saved"]["bill_thermal"] == 1 and g["saved"]["bill_electric"] == 0
+    assert g["saved"]["range_guess"] == 5 and "bill_thermal" not in g["saved"]
     assert g["saved"]["range_guess_km"] > 0
     assert not {"range_guess", "bill_thermal", "bill_electric"} & set(g["after_back"])
     assert g["step_after_back"] == g["titles"][0]
@@ -182,16 +183,15 @@ def test_question_budget_in_browser(ui):
 
 
 def test_bias_modules_and_second_estimate(ui):
-    """16/12, fase 4: dopo il verdetto i moduli autonomia e costi, poi la seconda stima con pre e post in sessione."""
+    """16/12, fase 4 (17/12: solo autonomia): dopo il verdetto il modulo autonomia, poi la seconda stima con pre e post."""
     b = ui["bias_page"]
     assert b["visible"] is True
     assert b["range"].startswith("Avevi detto 5 su 10") and "quasi 10 su 10" in b["range"]
     assert b["dots"] == 10 and b["guess_dots"] == 5                     # prima la stima (5 su 10), poi il calcolo
-    assert b["hooks"][0].startswith("Quanti dei tuoi viaggi") and b["hooks"][1].startswith("Quanto ti costa")
+    assert b["hooks"][0].startswith("Quanti dei tuoi viaggi") and len(b["hooks"]) == 1
     assert b["steps"][:2] == ["hook", "play"]
-    assert b["whiskers"] == 2 and b["guess_lines"] == 2                    # intervallo del modello e stima tratteggiata
-    assert "risparmio" in b["costs"]
-    assert len(b["second"]) == 3
-    assert b["saved"]["pre"] == {"range_guess": 5, "bill_thermal": 1, "bill_electric": 0}
-    assert b["saved"]["post"] == {"range_guess": 8, "bill_thermal": 2, "bill_electric": 1}
+    assert b["costs"] is None and b["whiskers"] == 0                       # il modulo sui costi non compare
+    assert len(b["second"]) == 1
+    assert b["saved"]["pre"] == {"range_guess": 5}
+    assert b["saved"]["post"] == {"range_guess": 8}
     assert b["done"] is True

@@ -132,7 +132,8 @@ def test_report_modules_only_with_answers():
 
 
 def test_bias_endpoint_and_fast_mode():
-    """L'endpoint calcola i divari con i viaggi della settimana; in modalità veloce solo il modulo dei costi."""
+    """L'endpoint calcola il divario sull'autonomia con i viaggi della settimana. Dal 17/12 il modulo dei costi è
+    uno sviluppo futuro: anche se arrivano stime sul conto, il resoconto non lo contiene."""
     client = TestClient(app)
     setup = client.get("/api/interview/setup").json()
     pair = setup["suggested_pair"]
@@ -141,6 +142,7 @@ def test_bias_endpoint_and_fast_mode():
     bias = {"range_guess": 5, "range_guess_km": 180, "bill_thermal": 1, "bill_electric": 1, "reserve": 0.2}
     body = {"thermal_id": pair["thermal_id"], "electric_id": pair["electric_id"], "answers": {"week": week}, "bias": bias}
     rep = client.post("/api/interview/bias", json=body).json()
-    assert rep["range"]["range_km"] == 180 and rep["costs"]["model"]["thermal"] > 0 and rep["fast_mode"] is False
+    assert rep["range"]["range_km"] == 180 and rep["costs"] is None and rep["fast_mode"] is False
+    assert rep["profile"] in ("freno_autonomia", "stime_realistiche", None)
     fast = client.post("/api/interview/bias", json={**body, "answers": {"km": 15000}}).json()
-    assert fast["range"] is None and fast["costs"] is not None and fast["fast_mode"] is True
+    assert fast["range"] is None and fast["costs"] is None and fast["fast_mode"] is True

@@ -60,7 +60,7 @@ def test_pilot_fields_saved_with_consent_and_nothing_else(client, tmp_path):
     assert p["longest_km"] == 400 and p["longest_times"] == 2
     assert p["pre"] == {"range_guess": 6, "bill_thermal": 1, "bill_electric": 0}
     assert p["post"] == {"range_guess": None, "bill_thermal": None, "bill_electric": None}
-    assert p["gap_pre"]["range"] is not None and p["gap_pre"]["saving"] is not None
+    assert p["gap_pre"]["range"] is not None and p["gap_pre"]["saving"] is None   # 17/12: costi rinviati
     assert p["verdict_winner"] in ("thermal", "electric")
     assert "Mario" not in json.dumps(rec) and "Milano" not in json.dumps(rec)
 

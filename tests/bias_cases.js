@@ -8,7 +8,7 @@ const state = (guess) => ({
   thermal: "test_petrol_a", electric: "test_bev_a", step: "final", history: [],
   answers: { km: 15000, roads: "mixed", parking: "shared", years: 8,
     week: { template: "x", trips: [{ name: "Lavoro", km: 20, times_per_week: 5, round_trip: true, shares: { urban: 1 } }], long_trips: [] } },
-  bias: { range_guess: guess, range_guess_km: 300, bill_thermal: 2, bill_electric: 1, reserve: 0.3, longest_km: 400, longest_times: 60 },
+  bias: { range_guess: guess, range_guess_km: 300, reserve: 0.3, longest_km: 400, longest_times: 60 },
 });
 
 async function look(browser, guess, reduced, shot) {
