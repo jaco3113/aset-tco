@@ -38,8 +38,9 @@ const S = {
   setup: null, catalog: null, step: "bet", history: [], answers: {}, bet: { ev_wins: null, km: 15000 },
   tyre_self_efficacy: null, formulas: null, thermal: null, electric: null, pickKind: "ice", progressMax: 0,
   result: null, adaptiveAsked: [], currentAdaptive: null, jumped: false, chart: null, seq: 0,
-  episodes: {}, extra: {}, arms: null, session: null, started: null,
-  // 16/12, fase 2: risposte per i due divari. Restano solo nella sessione: mai nella richiesta al server né nel calcolo.
+  episodes: {}, extra: {}, demo: {}, arms: null, session: null, started: null,
+  // 16/12, fase 2: risposte per i due divari. Restano nella sessione: mai nella richiesta del verdetto né nel calcolo.
+  // Escono solo con il consenso (fase 5), nel contributo anonimo dopo il verdetto.
   bias: {},
 };
 
@@ -51,7 +52,7 @@ function save() {
       answers: S.answers, tyre_self_efficacy: S.tyre_self_efficacy, formulas: S.formulas, thermal: S.thermal, electric: S.electric,
       level: S.level, overrides: S.overrides, kmMode: S.kmMode, ready: S.ready, stash: S.stash,
       step: S.step, history: S.history, arrival: S.arrival, progressMax: S.progressMax, adaptiveAsked: S.adaptiveAsked,
-      episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started, bias: S.bias,
+      episodes: S.episodes, extra: S.extra, arms: S.arms, session: S.session, started: S.started, bias: S.bias, demo: S.demo,
     }));
   } catch (_) { /* storage non disponibile */ }
 }

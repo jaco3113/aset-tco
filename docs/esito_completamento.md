@@ -414,6 +414,35 @@ Corretto anche un difetto già presente: sul telefono un riquadro del racconto u
 
 Prove: `pytest` 377 test passati.
 
+## Fase 5 – Raccolta con consenso per la prova pilota
+
+| Punto | Stato | Prova |
+|---|---|---|
+| Consenso esplicito, facoltativo e separato, dopo il verdetto | Fatto: «Vuoi aiutarci con il nostro progetto? Le tue risposte restano anonime», casella da spuntare, senza spunta il pulsante resta spento e il server risponde 422 | `test_no_save_without_consent`, `docs/prove/consenso_pilota.png` |
+| Solo i campi elencati | Fatto in `p5/pilot.py::pilot_fields`: gomma, viaggio più lungo (km e volte), viaggi su 10 prima e dopo, margine della batteria, fasce di spesa prima e dopo, divari prima e dopo, profilo, vincitore del verdetto. Valori fuori scala o non previsti: scartati. Niente IP, nome, email, posizione, testo libero | `test_pilot_fields_saved_with_consent_and_nothing_else`, `test_pilot_fields_by_hand` |
+| Due fasce larghe | Fatto: fascia d'età (18–24 … 65 o più) e zona (città, periferia, paese o campagna), facoltative, con i valori in `data/privacy.yaml` | `test_clean_demo_only_allowed_values` |
+| Seconda stima salvata | Fatto: se la persona ha già dato il consenso, la seconda stima nella pagina «Come è stato calcolato» aggiorna la stessa riga (stesso codice anonimo); senza consenso non parte nessuna richiesta | `test_second_estimate_replaces_same_record` |
+| «Cancella le mie risposte» e durata | Fatto: il pulsante cancella la riga; sotto, una riga dice che le risposte restano un anno | `test_nothing_left_after_delete` |
+| Export aggregato, gruppi di almeno 5 | Fatto: `scripts/export_pilota.py` scrive `docs/pilot/aggregato.csv` con le mediane dei divari per gruppo, solo gruppi con almeno 5 persone, nessuna riga singola | `test_groups_under_five_never_in_public_aggregate` |
+| «Prova pilota» nel report | Fatto in `docs/pilot/README.md`: poche persone, campione non rappresentativo, nessuna conclusione generale | — |
+
+**Scelta del gruppo (17/12): tenere tutto, anche i gruppi sotto le 5 persone.** Lo stesso script scrive anche
+l'export completo, cioè tutte le righe (`righe.csv`) e tutti i gruppi (`gruppi_completi.csv`), in `data/raw/pilot/`,
+che è ignorata da git: resta sul computer di chi lo lancia e non si pubblica. Nel repository resta solo l'aggregato con
+la soglia di 5, come chiede il file del 16/12. Il testo del consenso ora lo dice: «Il gruppo le analizza anche una per
+una, senza nomi; in pubblico mostriamo solo gruppi di almeno 5 persone». Per questo `consent_version` passa a
+`2026-12-17`: le righe salvate con la versione precedente si riconoscono.
+
+Il verdetto resta calcolato da `POST /api/interview`, che non riceve le risposte dei giochi; il contributo le riceve solo
+dopo la spunta e calcola i divari con la stessa funzione dei moduli (`bias_report`).
+
+Corretto anche un difetto già presente: il pulsante di cancellazione si vedeva anche senza risposte salvate.
+
+Da fare da parte vostra: mettere `DATABASE_URL` su Render, altrimenti la raccolta resta spenta. Export:
+`DATABASE_URL=... python scripts/export_pilota.py`. Testo del consenso e fasce sono una proposta: da approvare.
+
+Prove: `pytest` 386 test passati (9 nuovi in `tests/test_pilot.py`).
+
 ## Da decidere prima della fase 2 (scritto dopo la fase 1)
 
 1. **Regola 5 e catalogo**: il file chiede di non toccare `data/catalog.yaml` in questo giro. Il catalogo era già

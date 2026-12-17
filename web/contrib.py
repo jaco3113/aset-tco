@@ -21,6 +21,7 @@ import yaml
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from p5.pilot import clean_demo
 from p5.experiments import assign_arm, breakeven_gap, episode_pair, quality_flags, summary_if_enough
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,7 +123,8 @@ def _clean_optional(extra: dict) -> dict:
 
 
 def build_record(answers: dict, *, region: Optional[str], bet: dict, verdict: dict, arms: dict, episodes: dict,
-                 extra: dict, duration_s: Optional[float], cars: dict, quality: dict) -> dict:
+                 extra: dict, duration_s: Optional[float], cars: dict, quality: dict,
+                 pilot: Optional[dict] = None, demo: Optional[dict] = None) -> dict:
     """Solo i campi necessari. Il comune non entra: entra la regione. La settimana entra come riassunto."""
     rec_answers = {k: answers[k] for k in ANSWER_KEYS if k in answers and isinstance(answers[k], (int, float, str, bool))}
     trips = answers.get("trips")
@@ -154,6 +156,8 @@ def build_record(answers: dict, *, region: Optional[str], bet: dict, verdict: di
         "duration_s": duration_s,
         "quality": quality_flags(duration_s, annual, min_duration_s=quality["min_duration_s"],
                                  max_annual_km=quality["max_annual_km"]),
+        "pilot": pilot,          # fase 5 del 16/12: solo i campi di p5.pilot.pilot_fields
+        "demo": demo,            # due fasce larghe, facoltative
     }
 
 
@@ -171,6 +175,8 @@ class ContribIn(BaseModel):
     episodes: dict[str, Any] = Field(default_factory=dict)
     extra: dict[str, Any] = Field(default_factory=dict)
     duration_s: Optional[float] = None
+    bias: dict[str, Any] = Field(default_factory=dict)   # giochi e stime della sessione (fase 5 del 16/12)
+    demo: dict[str, Any] = Field(default_factory=dict)   # fascia d'età e tipo di zona
 
 
 class TokenIn(BaseModel):
@@ -181,7 +187,37 @@ class TokenIn(BaseModel):
 def setup() -> dict:
     p = privacy()
     return {"active": get_store() is not None, "consent": p["consent"], "retention_days": p["retention_days"],
-            "min_group": p["min_group"], "consent_version": p["consent_version"]}
+            "min_group": p["min_group"], "consent_version": p["consent_version"], "demographics": p["demographics"]}
+
+
+def _demo_options(p: dict) -> dict:
+    return {k: [o[0] for o in v["options"]] for k, v in p["demographics"].items()}
+
+
+def _pilot(body: "ContribIn", req, winner: Optional[str]) -> dict:
+    """Campi della prova pilota: stime prima e dopo, divari calcolati con la stessa funzione dei moduli."""
+    from p5.bias import bill_bands
+    from p5.pilot import clean_guesses, pilot_fields
+    from web.interview_api import BiasIn, _data, bias as bias_report_api
+    params = _data()[0]
+    n_fuel, n_power = len(bill_bands(params, "fuel_bill")), len(bill_bands(params, "power_bill"))
+    b = body.bias if isinstance(body.bias, dict) else {}
+    tyre = b.get("tyre_self_efficacy")
+    base = {k: b.get(k) for k in ("range_guess_km", "longest_km", "longest_times", "reserve")}
+
+    def report(guesses: dict) -> Optional[dict]:
+        if all(v is None for v in guesses.values()):
+            return None
+        try:
+            return bias_report_api(BiasIn(thermal_id=req.thermal_id, electric_id=req.electric_id, answers=req.answers,
+                                          bias={**base, **guesses}))
+        except HTTPException:
+            return None
+
+    pre = clean_guesses(b.get("pre") or b, n_fuel, n_power)
+    post = clean_guesses(b.get("post"), n_fuel, n_power)
+    return pilot_fields(b, tyre, n_fuel=n_fuel, n_power=n_power, report_pre=report(pre),
+                        report_post=report(post), winner=winner)
 
 
 @router.post("/arms")
@@ -218,7 +254,8 @@ def contribute(body: ContribIn) -> dict:
                           verdict={"winner": s["winner"], "delta": s["delta"], "d_star": s["d_star"],
                                    "confidence": s["confidence"], "km": s["km"]},
                           extra=body.extra, duration_s=body.duration_s,
-                          cars={"thermal": req.thermal_id, "electric": req.electric_id}, quality=p["quality"])
+                          cars={"thermal": req.thermal_id, "electric": req.electric_id}, quality=p["quality"],
+                          pilot=_pilot(body, req, s["winner"]), demo=clean_demo(body.demo, _demo_options(p)))
     expires = store.save(h, record, date.today(), int(p["retention_days"]), str(p["consent_version"]))
     return {"saved": True, "expires": expires}
 

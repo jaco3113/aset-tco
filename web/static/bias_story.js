@@ -72,8 +72,27 @@
       d.bias = { ...d.bias, pre, post };   // pre e post per misurare quanto cambia la stima
       store(d);
       const need = [rep.range && "range_guess", rep.costs && "bill_thermal", rep.costs && "bill_electric"].filter(Boolean);
-      $("second-done").hidden = !need.every((k) => k in post);
+      const done = need.every((k) => k in post);
+      $("second-done").hidden = !done;
+      if (done) resend(d.bias);
     }));
+  }
+
+  // Fase 5: se la persona ha già dato il consenso in questa sessione, la seconda stima aggiorna le stesse risposte.
+  // Senza consenso (nessun contributo inviato) non parte nessuna richiesta.
+  async function resend(bias) {
+    let sent, token;
+    try { sent = JSON.parse(sessionStorage.getItem("p5_contrib_sent") || "null"); token = localStorage.getItem("p5_contrib_token"); }
+    catch (_) { return; }
+    if (!sent || !token || sent.consent !== true) return;
+    const body = { ...sent, token, bias: { ...sent.bias, ...bias } };
+    try {
+      const r = await fetch("/api/contrib", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok) {
+        sessionStorage.setItem("p5_contrib_sent", JSON.stringify({ ...sent, bias: body.bias }));
+        $("second-done").textContent = "Fatto: abbiamo aggiornato le tue risposte anonime con la seconda stima.";
+      }
+    } catch (_) { /* resta come prima */ }
   }
 
   async function init() {

@@ -3,6 +3,7 @@
 "use strict";
 
 const TOKEN_KEY = "p5_contrib_token";
+const SENT_KEY = "p5_contrib_sent";   // l'ultimo contributo inviato con il consenso, solo in questa sessione
 function readToken() { try { return localStorage.getItem(TOKEN_KEY); } catch (_) { return null; } }
 function writeToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (_) { /* */ } }
 function newToken() {
@@ -65,7 +66,10 @@ async function renderContrib(box) {
       <h2>${esc(c.title)}</h2>
       <p class="help">${esc(c.lead)}</p>
       <ul class="contrib-points">${c.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-      <div class="contrib-questions">${OPTIONAL_QUESTIONS.map(([name, label, opts]) => `
+      <div class="contrib-questions">${Object.entries(cfg.demographics || {}).map(([name, q]) => `
+        <div class="contrib-q"><p>${esc(q.label)} <span class="help">(facoltativo)</span></p>
+          <div class="choices choices-small" role="group">${q.options.map(([v, l]) =>
+            `<button type="button" class="choice" data-demo="${name}" data-v="${esc(v)}" aria-pressed="${(S.demo || {})[name] === v}">${esc(l)}</button>`).join("")}</div></div>`).join("")}${OPTIONAL_QUESTIONS.map(([name, label, opts]) => `
         <div class="contrib-q"><p>${esc(label)} <span class="help">(facoltativo)</span></p>
           <div class="choices choices-small" role="group">${opts.map(([v, l]) =>
             `<button type="button" class="choice" data-opt="${name}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(S.extra[name]) === JSON.stringify(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("")}
@@ -75,13 +79,19 @@ async function renderContrib(box) {
       <label class="contrib-consent"><input type="checkbox" id="contrib-ok"> ${esc(c.checkbox)}</label>
       <div class="row-buttons">
         <button type="button" class="btn btn-sage" id="contrib-send" disabled>Invia in forma anonima</button>
-        <button type="button" class="btn btn-outline" id="contrib-delete" ${token ? "" : "hidden"}>Cancella i miei dati</button>
+        <button type="button" class="btn btn-outline" id="contrib-delete" ${token ? "" : "hidden"}>Cancella le mie risposte</button>
       </div>
+      <p class="help contrib-retention">${esc(c.retention)}</p>
       <p class="note" id="contrib-msg" aria-live="polite"></p>
     </div>`;
   box.querySelectorAll("[data-opt]").forEach((b) => b.addEventListener("click", () => {
     S.extra[b.dataset.opt] = JSON.parse(b.dataset.v);
     box.querySelectorAll(`[data-opt="${b.dataset.opt}"]`).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    save();
+  }));
+  box.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
+    S.demo = { ...(S.demo || {}), [b.dataset.demo]: b.dataset.v };
+    box.querySelectorAll(`[data-demo="${b.dataset.demo}"]`).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     save();
   }));
   $("opt-payback").addEventListener("change", (e) => { const v = Number(e.target.value);
@@ -91,8 +101,12 @@ async function renderContrib(box) {
     if (!$("contrib-ok").checked) return;
     const t = readToken() || newToken();
     try {
-      const res = await api("/api/contrib", { token: t, consent: true, interview: payload(), arms: S.arms || {},
-        episodes: S.episodes || {}, extra: S.extra || {}, duration_s: S.started ? Math.round((Date.now() - S.started) / 1000) : null });
+      const body = { token: t, consent: true, interview: payload(), arms: S.arms || {},
+        episodes: S.episodes || {}, extra: S.extra || {}, duration_s: S.started ? Math.round((Date.now() - S.started) / 1000) : null,
+        bias: { ...(S.bias || {}), tyre_self_efficacy: S.tyre_self_efficacy }, demo: S.demo || {} };
+      const res = await api("/api/contrib", body);
+      // con il consenso dato, la pagina del calcolo può aggiornare le stesse risposte dopo la seconda stima
+      try { const { token: _t, ...rest } = body; sessionStorage.setItem(SENT_KEY, JSON.stringify(rest)); } catch (_) { /* */ }
       writeToken(t);
       $("contrib-delete").hidden = false;
       const until = new Date(res.expires).toLocaleDateString("it-IT");
@@ -106,8 +120,9 @@ async function renderContrib(box) {
     try {
       await api("/api/contrib/delete", { token: t });
       writeToken(null);
+      try { sessionStorage.removeItem(SENT_KEY); } catch (_) { /* */ }
       $("contrib-delete").hidden = true;
-      $("contrib-msg").textContent = "Fatto: i tuoi dati sono stati cancellati.";
+      $("contrib-msg").textContent = "Fatto: le tue risposte sono state cancellate.";
     } catch (err) { $("contrib-msg").textContent = `Non sono riuscito a cancellare: ${err.message}.`; }
   });
 }
